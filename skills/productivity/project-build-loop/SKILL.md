@@ -3,7 +3,7 @@ name: project-build-loop
 description: "Run or install a disk-backed project lifecycle workflow (the build-side counterpart to obsidian-study-loop) for cybersecurity/networking labs and coding projects. Use when the user wants to start, bootstrap, plan, track, or resume a project under ~/Documents/development/projects, run a gated discovery interview, generate a dependency-aware roadmap and numbered tasks, work a task with focused task briefs plus observations notes and per-task steps ledgers, classify a project's archetype and dual-use sensitivity tier, run multi-model consults on project artifacts, run an evidence-linked read-only reflection over completed project records, or hand a sanitized write-up to publication. The conductor owns all lifecycle state, task dependencies, git checkpoints, and gates; it routes execution to existing domain skills and treats every consult as advisory. Do not trigger for study/tutoring sessions (use obsidian-study-loop) or for one-off coding edits with no project lifecycle."
 # --- provenance ---
 category: productivity
-source: self-authored; design in docs/plans/project-orchestra-plan.md, pressure-tested via consult-orchestrator (Codex + Kimi); artifact dependency/ready-blocked and live-artifact concepts adapted from Fission-AI/OpenSpec v1.6.0 without a runtime dependency
+source: self-authored; design in docs/plans/project-orchestra-plan.md, pressure-tested via agent-orchestra, then named consult-orchestrator (Codex + Kimi); artifact dependency/ready-blocked and live-artifact concepts adapted from Fission-AI/OpenSpec v1.6.0 without a runtime dependency
 author: Sharquille Andrew
 license: MIT
 retrieved: 2026-06-27
@@ -48,7 +48,7 @@ The conductor orchestrates; it does not re-implement domain work. Route to:
   `unslop` (default prose authoring), `portable-markdown` (formatting authority),
   `humanizer` (explicit deep rewrite for publication only), `mind-map-obsidian`.
 - **Security governance:** `security-threat-model`, `build-security-policy`,
-  `security-and-hardening` (secret-scan / `.gitignore` baseline), `security-scan`,
+  `security-best-practices` (secure-coding and web hardening baseline), `security-scan`,
   `agent-repo-security`, `security-ownership-map`.
 - **Cyber domain:** the `analyzing-*`, `performing-*`, `building-*`,
   `configuring-*`, `scanning-*` skills as the archetype profile dictates.

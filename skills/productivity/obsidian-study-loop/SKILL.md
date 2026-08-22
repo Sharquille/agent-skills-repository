@@ -77,7 +77,7 @@ This skill is the study orchestrator. Use these helper skills when available:
   too heavy for routine certification notes.
 - `study-consult-panel`: an optional advisory panel for high-stakes or uncertain
   notes. It routes prose to MiMo v2.5 Pro and technical accuracy to Kimi K2.7
-  Code (read-only, via `opencode-consult`), then cross-checks them to manage
+  Code (read-only, via the `agent-orchestra` OpenCode lanes), then cross-checks them to manage
   single-model bias. It may also run a single MiMo prose lane to clean learner
   answer grammar after grading. Consult at the section level before finalizing;
   you remain the gatekeeper and re-apply `portable-markdown`. Skip silently if
