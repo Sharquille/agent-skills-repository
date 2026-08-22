@@ -441,9 +441,10 @@ quota.
 ## Compatibility
 
 Legacy prompts may still mention `codex-consult`, `opencode-consult`, or
-`consult-orchestrator`. Treat those as aliases for this skill. Their bundled
-scripts now forward to the canonical wrappers here, so existing project and
-study panels keep working with a single underlying implementation.
+`consult-orchestrator`. Treat those names as aliases for this skill. Those
+compatibility skills and their forwarding scripts have been removed; the
+wrappers in this skill's `scripts/` directory are the only implementation, so
+point any remaining reference at them directly.
 
 ## Maintainer Verification
 

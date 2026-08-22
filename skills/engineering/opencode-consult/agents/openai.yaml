@@ -1,4 +1,0 @@
-interface:
-  display_name: "OpenCode Consult"
-  short_description: "Legacy OpenCode consult wrapper"
-  default_prompt: "Use $agent-orchestra to route an OpenCode consult with an explicit provider/model."

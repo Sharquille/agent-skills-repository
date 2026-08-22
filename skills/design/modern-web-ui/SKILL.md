@@ -22,8 +22,8 @@ retrieved: 2026-06-14
 You are building a **premium, human-authored** web interface. The goal is something that looks intentional and professional — not the recognizable "AI Default Aesthetic" of purple/indigo gradients, rounded-2xl on everything, and generic card grids.
 
 Before writing any code, read the design system reference most appropriate for the project:
-- **Liquid Glass** → `/references/liquid-glass.md` — consumer apps, SaaS dashboards, creative tools
-- **Tactile Brutalism** → `/references/tactile-brutalism.md` — developer tools, security tools, CLIs, docs, utilities
+- **Liquid Glass** → `references/liquid-glass.md` — consumer apps, SaaS dashboards, creative tools
+- **Tactile Brutalism** → `references/tactile-brutalism.md` — developer tools, security tools, CLIs, docs, utilities
 
 If unsure which to use: security/homelab/technical → Tactile Brutalism. Consumer/portfolio/SaaS → Liquid Glass.
 
@@ -98,7 +98,7 @@ src/
 
 ## Step 3: CSS Techniques to Always Apply
 
-Read `/references/css-primitives.md` for full examples. Summary of what to always use:
+Read `references/css-primitives.md` for full examples. Summary of what to always use:
 
 | Technique | When |
 |-----------|------|
@@ -220,7 +220,7 @@ Before delivering, verify:
 
 ## Reference Files
 
-- `/references/liquid-glass.md` — Full Liquid Glass token system + component patterns
-- `/references/tactile-brutalism.md` — Full Tactile Brutalism token system + component patterns
-- `/references/css-primitives.md` — oklch, :has(), container queries, anchor positioning, @starting-style examples
-- `/references/anti-patterns.md` — What NOT to do (with examples)
+- `references/liquid-glass.md` — Full Liquid Glass token system + component patterns
+- `references/tactile-brutalism.md` — Full Tactile Brutalism token system + component patterns
+- `references/css-primitives.md` — oklch, :has(), container queries, anchor positioning, @starting-style examples
+- `references/anti-patterns.md` — What NOT to do (with examples)

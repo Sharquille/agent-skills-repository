@@ -1,8 +1,10 @@
 ---
 name: analyzing-threat-actor-ttps-with-mitre-attack
-description: MITRE ATT&CK is a globally-accessible knowledge base of adversary tactics,
-  techniques, and procedures (TTPs) based on real-world observations. This skill covers
-  systematically mapping threat actor beh
+description: Map observed adversary behavior to MITRE ATT&CK tactics, techniques,
+  and procedures. Use to attribute activity to known threat actors, build ATT&CK
+  Navigator layers, assess detection coverage against a technique set, and identify
+  defensive gaps. Triggers on ATT&CK, TTP mapping, technique IDs (T####), Navigator
+  layers, or threat-actor behavior profiling.
 domain: cybersecurity
 subdomain: threat-intelligence
 tags:

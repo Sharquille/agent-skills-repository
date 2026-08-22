@@ -26,9 +26,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WRAPPER=""
 for candidate in \
   "$SCRIPT_DIR/../../../engineering/agent-orchestra/scripts/consult-opencode.sh" \
-  "$SCRIPT_DIR/../../agent-orchestra/scripts/consult-opencode.sh" \
-  "$SCRIPT_DIR/../../../engineering/opencode-consult/scripts/consult-opencode.sh" \
-  "$SCRIPT_DIR/../../opencode-consult/scripts/consult-opencode.sh"
+  "$SCRIPT_DIR/../../agent-orchestra/scripts/consult-opencode.sh"
 do
   if [ -x "$candidate" ]; then
     WRAPPER="$candidate"

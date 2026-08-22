@@ -55,8 +55,8 @@ preserve Claude usage and rate limits by delegating token-heavy work to
 non-Claude models while the conductor keeps judgment. The conductor role is
 agent-agnostic: Claude Code by default, or OpenCode/Gemini CLI with the same
 duties when Claude is unavailable. The older `codex-consult`, `opencode-consult`, and
-`consult-orchestrator` skills remain as compatibility entry points; their
-scripts forward to the canonical wrappers.
+`consult-orchestrator` skills have been removed; `agent-orchestra` is the only
+entry point, and its wrappers are the canonical scripts.
 
 For large behavior-preserving ports, rewrites, migrations, codemods, or
 compiler/test-failure campaigns, pair the orchestra with

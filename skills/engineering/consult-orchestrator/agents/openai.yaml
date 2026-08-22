@@ -1,4 +1,0 @@
-interface:
-  display_name: "Consult Orchestrator"
-  short_description: "Legacy alias for Agent Orchestra"
-  default_prompt: "Use $agent-orchestra to coordinate Claude Code, Codex, and OpenCode."

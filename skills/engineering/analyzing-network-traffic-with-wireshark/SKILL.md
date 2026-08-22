@@ -1,8 +1,9 @@
 ---
 name: analyzing-network-traffic-with-wireshark
-description: 'Captures and analyzes network packet data using Wireshark and tshark
-  to identify malicious traffic patterns, diagnose protocol issues, extract artifacts,
-  and support incident response investigations on authorized network segments.
+description: 'Captures and analyzes live network traffic and PCAP/PCAPNG files with
+  Wireshark, tshark, and tcpdump for protocol statistics and troubleshooting, malicious
+  traffic and beaconing detection, file/object and IOC extraction, and scripted tshark/pyshark
+  automation on authorized network segments.
 
   '
 domain: cybersecurity
@@ -236,3 +237,22 @@ sha256sum capture.pcapng > capture_hash.txt
 - Query pattern: TXT record requests with base64-encoded subdomains
 - Response pattern: TXT records containing base64-encoded payloads
 ```
+
+## References
+
+- [PCAP forensics](references/pcap-forensics.md) covers tcpdump capture, object extraction, exfiltration and beaconing indicators, and structured reporting.
+- [tshark automation](references/tshark-automation.md) covers tshark/PyShark scripting, protocol statistics, flow and DNS anomaly detection, and IOC extraction.
+- [api-reference.md](references/api-reference.md) covers Wireshark/tshark display-filter and field syntax.
+
+## Scripts
+
+- `scripts/agent.py` — general Wireshark/tshark capture and analysis driver.
+- `scripts/tshark_analysis_agent.py` — tshark/pyshark protocol statistics, flow
+  and DNS anomaly detection, and IOC extraction; emits a JSON report.
+- `scripts/pcap_forensics_agent.py` — PCAP forensic pass: object extraction,
+  exfiltration and C2/beaconing indicators, and reporting.
+- `scripts/pcap_process.py` — capture preprocessing helper (split, filter, normalize).
+
+Run them against an authorized capture only. Each requires `tshark` on PATH;
+the tshark agent additionally uses `pyshark` when installed and degrades to
+plain `tshark` when it is not.

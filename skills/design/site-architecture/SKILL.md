@@ -200,5 +200,5 @@ graph TD
 
 ## See Also
 
-- Skill: [[security-and-hardening]] (for secure application routes)
+- Skill: [[security-best-practices]] (for secure application routes)
 - Skill: [[api-and-interface-design]] (for software API boundary planning)

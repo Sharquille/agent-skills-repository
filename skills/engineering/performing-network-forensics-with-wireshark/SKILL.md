@@ -1,7 +1,9 @@
 ---
 name: performing-network-forensics-with-wireshark
-description: Capture and analyze network traffic using Wireshark and tshark to reconstruct
-  network events, extract artifacts, and identify malicious communications.
+description: Use only for post-incident evidentiary network forensics. Validate offline
+  PCAP/PCAPNG files, verify evidence integrity with hashing and chain of custody, reconstruct
+  sessions for a case, and produce forensic reports. Do not use for ordinary packet capture
+  or traffic analysis; use analyzing-network-traffic-with-wireshark instead.
 domain: cybersecurity
 subdomain: digital-forensics
 tags:

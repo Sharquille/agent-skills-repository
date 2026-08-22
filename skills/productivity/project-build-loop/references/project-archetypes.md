@@ -16,10 +16,9 @@ Each archetype lists: default category · base-tier hint · default skill bundle
   `eve-ng-topology`, `configuring-network-segmentation-with-vlans`,
   `cisco-ios-patterns`, `network-config-validation`, `homelab-*`.
 - **passive-traffic-analysis** · networking-and-cybersecurity · T1–T2 ·
-  `performing-network-packet-capture-analysis`,
-  `performing-network-traffic-analysis-with-tshark`,
+  `analyzing-network-traffic-with-wireshark`,
   `performing-network-traffic-analysis-with-zeek`,
-  `analyzing-network-traffic-with-wireshark`.
+  `performing-network-forensics-with-wireshark`.
 - **active-interception** (MITM positioning) · networking-and-cybersecurity ·
   **T3** · routes only after authorization + isolation proof; pairs with
   detection/mitigation skills (`building-detection-rules-with-sigma`,
@@ -32,7 +31,7 @@ Each archetype lists: default category · base-tier hint · default skill bundle
   `analyzing-threat-actor-ttps-with-mitre-attack`.
 - **hardening-compliance** · networking-and-cybersecurity · T1 ·
   `hardening-linux-endpoint-with-cis-benchmark`, `auditing-cloud-with-cis-benchmarks`,
-  `configuring-pfsense-firewall-rules`, `security-and-hardening`.
+  `configuring-pfsense-firewall-rules`, `security-best-practices`.
 - **pentest-engagement** · networking-and-cybersecurity · T3 ·
   `scanning-network-with-nmap-advanced` + scoped offensive skills; requires
   written ROE before any active flag.
