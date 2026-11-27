@@ -15,6 +15,8 @@ jsDelivr, so a build needs a network connection; studying the PDF does not.
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import html
 import json
 import re
@@ -22,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from pathlib import Path
 
 import markdown
@@ -466,8 +469,46 @@ def page(title: str, body: str) -> str:
                        math_head=MATH_HEAD if math else "", math_js=MATH_JS if math else "")
 
 
+MERMAID_TAG = f'<script src="{MERMAID_JS}" integrity="{MERMAID_SRI}" crossorigin="anonymous"></script>'
+MERMAID_CACHE = Path.home() / ".cache" / "chapter-study-kit"
+
+
+def mermaid_source() -> str:
+    """The pinned Mermaid, fetched once and checked against MERMAID_SRI before use.
+
+    The check pass and the print pass are separate Chrome runs. Loading Mermaid
+    from the network in each let a slow fetch print raw diagram code after the
+    check had passed, so both runs now read the same verified local copy.
+    """
+    expected = MERMAID_SRI.split("-", 1)[1]
+    def verified(data: bytes) -> bool:
+        return base64.b64encode(hashlib.sha384(data).digest()).decode() == expected
+    cached = MERMAID_CACHE / MERMAID_JS.split("/npm/", 1)[1].replace("/", "_")
+    if cached.is_file() and verified(cached.read_bytes()):
+        return cached.read_text()
+    with urllib.request.urlopen(MERMAID_JS, timeout=60) as response:
+        data = response.read()
+    if not verified(data):
+        raise RuntimeError("downloaded Mermaid does not match MERMAID_SRI; refusing to use it")
+    MERMAID_CACHE.mkdir(parents=True, exist_ok=True)
+    part = cached.with_name(cached.name + ".part")
+    part.write_bytes(data)
+    part.replace(cached)
+    return data.decode()
+
+
+def inline_mermaid(page_html: str, source=mermaid_source) -> str:
+    """Swap the Mermaid script tag for the verified local copy, inlined."""
+    if MERMAID_TAG not in page_html:
+        return page_html
+    js = source().replace("</script", "<\\/script")
+    return page_html.replace(MERMAID_TAG, "<script>" + js + "</script>", 1)
+
+
 def rendered_ok(dom: str, expected: int, math: int = 0) -> list[str]:
     """Problems in Chrome's dumped DOM; empty means every diagram and equation drew."""
+    # The inlined Mermaid library carries its own error text; judge only the rendered page.
+    dom = re.sub(r"<script\b[^>]*>.*?</script>", "", dom, flags=re.S | re.I)
     problems = []
     typeset = dom.count('data-ok="1"')
     if typeset != math:
@@ -485,9 +526,18 @@ def rendered_ok(dom: str, expected: int, math: int = 0) -> list[str]:
 
 
 def chrome(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([str(CHROME), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                           "--virtual-time-budget=20000", "--run-all-compositor-stages-before-draw",
-                           *args], check=True, capture_output=True, text=True, timeout=180)
+    """Run headless Chrome in a throwaway profile; callers judge the output, not the exit code.
+
+    Chrome can exit 2 after writing a good page or PDF when its updater wakes
+    during shutdown ("Teardown watchdog expired"), so a non-zero exit alone is
+    not a failure: render() checks the dumped DOM and the PDF it wrote.
+    """
+    with tempfile.TemporaryDirectory() as profile:
+        return subprocess.run([str(CHROME), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                               f"--user-data-dir={profile}", "--no-first-run", "--disable-component-update",
+                               "--disable-background-networking", "--disable-sync",
+                               "--virtual-time-budget=20000", "--run-all-compositor-stages-before-draw",
+                               *args], check=False, capture_output=True, text=True, timeout=180)
 
 
 def apply_orientation(page_html: str, dom: str) -> str:
@@ -512,6 +562,7 @@ def number_maps(page_html: str) -> str:
 def render(page_html: str, expected: int, out: Path) -> None:
     if not CHROME.exists():
         raise FileNotFoundError(f"Google Chrome not found at {CHROME}")
+    page_html = inline_mermaid(page_html)
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "notebook.html"
         source.write_text(number_maps(page_html))
@@ -525,7 +576,11 @@ def render(page_html: str, expected: int, out: Path) -> None:
             raise RuntimeError(f"{out.name}: " + "; ".join(problems))
         source.write_text(apply_orientation(page_html, dom))
         pending = out.with_name(out.stem + ".pending.pdf")
-        chrome(f"--print-to-pdf={pending}", source.as_uri())
+        pending.unlink(missing_ok=True)
+        result = chrome(f"--print-to-pdf={pending}", source.as_uri())
+        if not pending.is_file() or pending.stat().st_size == 0:
+            pending.unlink(missing_ok=True)
+            raise RuntimeError(f"{out.name}: Chrome wrote no PDF (exit {result.returncode}): {result.stderr[-300:]}")
         pending.replace(out)
 
 

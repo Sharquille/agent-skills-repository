@@ -59,7 +59,7 @@ curl -fsS "https://data.jsdelivr.com/v1/packages/npm/mermaid@$V?structure=flat" 
   | python3 -c "import json,sys; print(next(f['hash'] for f in json.load(sys.stdin)['files'] if f['name'] == '/dist/mermaid.min.js'))"
 ```
 
-The last two lines must print the same SHA-256. KaTeX (`KATEX`,
+The last two lines must print the same SHA-256. The builder downloads the pinned file once into `~/.cache/chapter-study-kit/`, refuses it unless its sha384 matches `MERMAID_SRI`, and inlines it into each notebook page, so the check run and the print run use the same local copy. KaTeX (`KATEX`,
 `KATEX_CSS_SRI`, `KATEX_JS_SRI`) is pinned the same way: hash
 `dist/katex.min.css` and `dist/katex.min.js` for the new version and check both
 against the jsDelivr metadata. Then run the tests, rebuild one

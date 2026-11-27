@@ -202,6 +202,15 @@ class KitTests(unittest.TestCase):
         page, _ = notebook.overview_html(self.kit, 'C')
         self.assertIn(f'integrity="{notebook.MERMAID_SRI}" crossorigin="anonymous"', page)
 
+    def test_mermaid_is_inlined_from_the_verified_copy(self):
+        page, _ = notebook.overview_html(self.kit, 'C')
+        inlined = notebook.inline_mermaid(page, source=lambda: 'window.mermaid = {}; "</script>"')
+        self.assertNotIn(notebook.MERMAID_JS, inlined)
+        self.assertIn('<script>window.mermaid = {}; "<\\/script>"</script>', inlined)
+        self.assertEqual(notebook.inline_mermaid('<p>no maps</p>', source=lambda: 'x'), '<p>no maps</p>')
+        clean = '<title>READY</title><svg data-processed="true"></svg><script>"Syntax error in text"</script>'
+        self.assertEqual(notebook.rendered_ok(clean, 1), [])
+
     def test_map_directions_enforced(self):
         self.fill_live_contract()
         (self.section / '1.1-concept-map.mmd').write_text('flowchart TD\nA --> B\n')
