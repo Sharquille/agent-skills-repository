@@ -1,0 +1,25 @@
+You are drafting ONE module of "[Lab name]", a learning lab for [who the learner is and what they have just started doing], working under [the rule sets, e.g. two networks' rules and local law]. Attached: content.js (the exact data format; Module 1, LABS.lab1, ARENA and DIAG are the style model to copy) and the official source excerpts for your module.
+
+OUTPUT: only JavaScript source, no Markdown fences, no prose before or after, exactly one call:
+REG(<module number>, {
+  module: { level: "<one word>", lessons: [ ... ] },
+  ex: { ... },
+  lab: { ... },
+  arena: [ ... ],
+});
+
+FORMAT (copy Module 1 exactly)
+- Lesson: { id: "N.k", title, tier: 1|2, comp: "<COMPS key>", mins: 1-3, concept: max 3 sentences, model: max 2 sentences (how to reason about it), facts: [[item, rule in plain words, source label such as "[Rulebook] 11.3.2" or "Fact sheet (secondary)"], ...] 3-6 rows, example: { title, case: 1-3 sentences of a realistic synthetic case, steps: [[label, text], ...] 3-4 steps, outcome: one sentence }, micro: "<ex id>", failure: { case, what }, deeper: short HTML "<p>...</p>", check: [2-3 ex ids] }.
+- 3-4 lessons per module. Tier 1 topics get full lessons; Tier 2 topics short lessons (tier: 2, mins 1); Tier 3 none.
+- ex: mc { comp, type: "mc", diff: 1|2|3, q, opts: [[text, 1|0, reason], ...] exactly 4 options with EXACTLY ONE correct, every option a teaching reason }; multi { comp, type: "multi", diff, q, opts with 2+ correct and at least one wrong, why }; fill { comp, type: "fill", diff, q, code: "text containing ▢ once", answers: [exact strings], hints, why }. IDs "mN-<word>".
+- lab (a case file the learner works): { title: "Lab N: ...", module: N, network: "[rule set name]", comps: [...], task: one plain sentence, start: [3 short first actions], example: { title, case, approach: [3-4 steps], answer: { code, decision, deadline: "YYYY-MM-DD" }, why, bridge }, caseText: a realistic case file as plain text with \n line breaks (every fact the answer depends on must be stated in it), answer: { code: a code from the rule set's list, decision: "respond" or "accept", deadline: "YYYY-MM-DD" computed exactly from the rules, evidence: [[item, 1|0, why], ...] 5-6 items with 2-3 correct }, points: [3-4 points a strong written response makes], review: the technical point and the deadline arithmetic, goals: [3 skills] }. The worked example must be an EASIER, DIFFERENT case using the same idea.
+- arena: 4-6 items, each mc/multi/fill plus id "aN-1".., kind: one of [the arena kinds].
+
+ACCURACY (critical)
+- Use ONLY facts stated in the attached sources. Never invent rule numbers, time limits, thresholds, fees or laws. If the sources don't state something, don't teach it.
+- [The counting rule for deadlines, stated exactly.]
+- Anything the fact sheet marks SECONDARY: say "confirm in the current guide" where you state it.
+- Every case file states the facts its answer needs: the dates that start each clock, who received what, which records link to which transaction, and that no bar (such as a prior acceptance) applies.
+- [Local-law limits, e.g. which laws were not found and must not be claimed.] Never put a full card number or other sensitive identifier anywhere.
+- All organizations, people, references and amounts are synthetic.
+STYLE: plain words, short sentences, explain why. About 15% theory, 85% practice. [What the learner already knows.]
