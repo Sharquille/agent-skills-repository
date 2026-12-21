@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sync study deadlines into Apple Reminders and Apple Calendar.
 
-Reads every <Course>/Week-*/deadlines.json under --root (or the files given),
+Reads every <Course>/Week-*/ and <Course>/Weeks-*/ deadlines.json under --root (or the files given),
 plus an optional <root>/deadlines.config.json. For each open item it keeps:
 
 - one reminder in the course's Reminders list, due at the personal target
@@ -73,7 +73,8 @@ def load_config(root: Path) -> dict:
 
 
 def find_files(root: Path) -> list[Path]:
-    return sorted(root.glob("*/Week-*/deadlines.json"))
+    # Week-NN_... folders, plus combined ones such as Weeks-14-15_Finals_...
+    return sorted({*root.glob("*/Week-*/deadlines.json"), *root.glob("*/Weeks-*/deadlines.json")})
 
 
 def validate(docs: list[tuple[Path, dict]]) -> list[str]:

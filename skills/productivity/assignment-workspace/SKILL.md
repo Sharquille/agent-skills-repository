@@ -16,7 +16,7 @@ evidence, and the learner's own writing, then coach the draft to submission.
 The learner writes every graded sentence. This skill builds the scaffolding,
 finds the evidence, and checks the work.
 
-Workflow version: **1.1.0**
+Workflow version: **1.2.0**
 
 ```text
 SKILL_DIR=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/productivity/assignment-workspace
@@ -37,10 +37,13 @@ SKILL_DIR=/Users/sharquilleandrew/Documents/development/github-local/agent-skill
   comes from the course file, with the printed page (or the handout page when
   none is printed) and the paragraph number. Fix obvious scan errors and say
   so. Tell the learner to check exact wording against the original page.
-- **Local HTML in the week's `Work/` folder,** not artifacts. Follow the page
-  contract in [references/page-contract.md](references/page-contract.md).
-  Send each new page with `SendUserFile` (display `render`), because relative
-  links break when the session's folder changes.
+- **Workspaces live in the Writing Desk artifact** (https://claude.ai/artifact/KmeF4USDEpE3E6uyQUtiFP;
+  source `~/local-apps/writing-desk/writing-desk.html`). Add one object to its
+  `ASSIGNMENTS` list (prompt verbatim, sections, word range, kind) and republish
+  the same file so the link stays the same. Its AI checks flag errors with
+  minimal fixes and ask questions; they never write sentences. Readers and
+  annotated scenes stay local HTML in the week's `Work/` folder, sent with
+  `SendUserFile` (display `render`).
 - **No mixing.** One assignment per workspace. Keep group projects and
   individual work in separate pages and separate replies.
 
