@@ -689,6 +689,90 @@ class KitTests(unittest.TestCase):
             '<text x="1" y="1" font-size="10">a</text></svg>')
         self.assertEqual(validate.figure_size_warnings(self.section), [])
 
+    def test_layout_pattern_helpers_pass_the_figure_checks(self):
+        self.fill_live_contract()
+        body = svgfig.zone(6, 6, 300, 200, svgfig.NAVY, 'Network') + svgfig.zone(20, 32, 130, 160, svgfig.GREEN, 'Public')
+        body += svgfig.box(40, 60, 80, 30, svgfig.WHITE) + svgfig.badge(40, 60, 1) + svgfig.badge(40, 120, 6)
+        body += svgfig.key(320, 40, ['Gateway', 'Server', 'Data', 'Router', 'Switch', 'Client'])
+        body += svgfig.bracket(330, 10, 120, 'Customer') + svgfig.bracket(10, 120, 200, 'Provider', side='left')
+        svgfig.write(self.section / '1.1-fig-zones.svg', svgfig.figure(470, 210, body, 'Zones, a key, and owner brackets'))
+        notes = self.section / 'N-Study-Notes.md'
+        notes.write_text('# Core\n### 1. Idea\nText.\n\n![Zones and owners](1.1-fig-zones.svg)\n')
+        self.assertEqual(validate.check_figures(self.section, notes), [])
+        self.assertEqual(validate.figure_size_warnings(self.section), [])
+        for bad in (lambda: svgfig.badge(0, 0, 7), lambda: svgfig.badge(0, 0, 0), lambda: svgfig.key(0, 0, []),
+                    lambda: svgfig.key(0, 0, ['x'] * 7), lambda: svgfig.bracket(0, 50, 10, 'x'),
+                    lambda: svgfig.bracket(0, 10, 50, 'x', side='top')):
+            with self.assertRaises(ValueError):
+                bad()
+
+    def test_bundled_icons_are_vetted_and_pass_the_figure_checks(self):
+        import json, re
+        data = json.loads(svgfig.ICONS.read_text())
+        self.assertEqual(data['version'], 'v3.60.0')
+        self.assertTrue((svgfig.ICONS.parent / 'LICENSE-tabler.txt').is_file())
+        safe = re.compile(r'^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-]+$')
+        for name, icon in data['icons'].items():
+            self.assertTrue(icon['paths'], name)
+            for path in icon['paths']:
+                self.assertLessEqual(set(path), {'d', 'fill'}, name)
+                self.assertRegex(path['d'], safe, name)
+        self.fill_live_contract()
+        rows = (len(svgfig.icon_names()) + 18) // 19
+        body = ''.join(svgfig.icon(n, 10 + (i % 19) * 24, 10 + (i // 19) * 24, 20, svgfig.GREEN['ink'])
+                       for i, n in enumerate(svgfig.icon_names()))
+        body += svgfig.text(235, rows * 24 + 30, 'Server', 12)
+        svgfig.write(self.section / '1.1-fig-icons.svg', svgfig.figure(470, rows * 24 + 40, body, 'Every bundled icon'))
+        notes = self.section / 'N-Study-Notes.md'
+        notes.write_text('# Core\n### 1. Idea\nText.\n\n![Icons](1.1-fig-icons.svg)\n')
+        self.assertEqual(validate.check_figures(self.section, notes), [])
+        self.assertNotIn('currentColor', (self.section / '1.1-fig-icons.svg').read_text())
+        self.assertIn('lock', svgfig.icon_names('lock'))
+        fig = self.section / '1.1-fig-icons.svg'
+        fig.write_text(fig.read_text().replace(svgfig.GREEN['ink'], 'red', 1))
+        self.assertIn('outside the palette: red', '\n'.join(validate.check_figures(self.section, notes)))
+        for bad in (lambda: svgfig.icon('no-such-icon', 0, 0), lambda: svgfig.icon('lock', 0, 0, 40),
+                    lambda: svgfig.icon('lock', 0, 0, 20, 'red')):
+            with self.assertRaises(ValueError):
+                bad()
+
+    def test_fluent_icons_and_network_symbols_pass_the_figure_checks(self):
+        import json
+        fluent = json.loads(svgfig.ICON_SETS['fluent:'].read_text())
+        self.assertEqual(fluent['style'], 'fill')
+        self.assertTrue((svgfig.ICON_DIR / 'LICENSE-fluent.txt').is_file())
+        self.assertFalse([n for n in svgfig.icon_names() if n.startswith('brand-')])
+        self.assertIn('fluent:router', svgfig.icon_names('router'))
+        self.assertIn('layout-kanban', svgfig.icon_names('kanban'))
+        self.fill_live_contract()
+        drawn = svgfig.icon('fluent:server', 10, 10, 24, svgfig.NAVY['ink'])
+        self.assertIn('stroke="none"', drawn)
+        body = drawn + ''.join(svgfig.icon(n, 10 + (i % 18) * 25, 40 + (i // 18) * 25, 20, svgfig.PURPLE['ink'])
+                               for i, n in enumerate(svgfig.icon_names('fluent:')))
+        body += svgfig.router(60, 150) + svgfig.switch(160, 150) + svgfig.firewall(260, 150) + svgfig.access_point(370, 150)
+        body += svgfig.text(235, 190, 'Router', 11)
+        svgfig.write(self.section / '1.1-fig-net.svg', svgfig.figure(470, 200, body, 'Network symbols and Fluent icons'))
+        notes = self.section / 'N-Study-Notes.md'
+        notes.write_text('# Core\n### 1. Idea\nText.\n\n![Network](1.1-fig-net.svg)\n')
+        self.assertEqual(validate.check_figures(self.section, notes), [])
+        self.assertEqual(validate.figure_size_warnings(self.section), [])
+
+    def test_callout_labels_are_checked_for_numbers_and_size(self):
+        self.fill_live_contract()
+        notes = self.section / 'N-Study-Notes.md'
+        notes.write_text('# Core\n### 1. Idea\nText.\n\n![Port](1.1-fig-port.svg)\n')
+        fig = self.section / '1.1-fig-port.svg'
+        fig.write_text(svgfig.figure(470, 40, svgfig.callout(5, 20, 'HTTPS', ' = port 443'), 'Port label'))
+        self.assertIn('shows 443', '\n'.join(validate.check_figures(self.section, notes)))
+        fig.write_text(svgfig.figure(470, 40, svgfig.callout(5, 20, 'HTTPS', ' = lock', size=6), 'Small label'))
+        self.assertIn('prints at 6.0', '\n'.join(validate.figure_size_warnings(self.section)))
+        split = '<text x="5" y="20" font-size="11"><tspan x="5">1</tspan><tspan x="40">2</tspan></text>'
+        fig.write_text(svgfig.figure(470, 40, split, 'Two runs'))
+        self.assertEqual(validate.check_figures(self.section, notes), [])
+        override = '<text x="5" y="20" font-size="11">a <tspan font-size="6">b</tspan></text>'
+        fig.write_text(svgfig.figure(470, 40, override, 'Small run'))
+        self.assertIn('prints at 6.0', '\n'.join(validate.figure_size_warnings(self.section)))
+
     def test_security_profile_needs_a_wellformed_objective_map(self):
         self.fill_live_contract()
         hub = json.loads((self.kit / 'hub.json').read_text())

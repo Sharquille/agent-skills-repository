@@ -85,6 +85,12 @@ yourself.
 The PDFs open in GoodNotes, Notability, or any PDF reader. `Practice.md` reads
 best in Obsidian, where the answers fold away until you tap them.
 
+Figures in the notes are drawn in one fixed palette. They can use numbered
+keys, nested zones, owner brackets, side-by-side panels, router, switch,
+firewall, and access-point symbols, and 199 bundled outline icons (servers,
+locks, users, charts, kanban boards, and more). The icons ship inside the
+skill, so nothing is downloaded when a notebook is built.
+
 ## Good to know
 
 - **Free models work**, but they write rougher notes. Read the Core notes
@@ -103,4 +109,6 @@ best in Obsidian, where the answers fold away until you tap them.
 
 ## License
 
-MIT.
+MIT. The bundled icons are MIT too: Tabler Icons
+(`scripts/icons/LICENSE-tabler.txt`) and Microsoft Fluent UI System Icons
+(`scripts/icons/LICENSE-fluent.txt`).

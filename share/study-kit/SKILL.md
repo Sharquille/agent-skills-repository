@@ -16,7 +16,7 @@ license: MIT
 
 # Study kit
 
-Workflow version: **1.0.0** (shareable edition).
+Workflow version: **1.1.0** (shareable edition, from chapter-study-kit 2.30.0).
 
 Turn one **section** of a course into a kit: maps + Core notes, a `Practice.md`
 for self-test, and one notebook PDF that holds the maps and Core. Grow the
@@ -33,7 +33,9 @@ scripts from `$SKILL_DIR/scripts/`; never fetch them from the network.
 
 - macOS with Swift (Vision OCR) and Google Chrome at the default path.
 - `python3` 3.10+ with the `markdown` package for the notebook builder
-  (`brew install python` then `python3 -m pip install markdown`). The
+  (`brew install python` then `python3 -m pip install markdown`). Check with
+  `python3 -c "import markdown"`; a Homebrew upgrade to a new Python version
+  leaves the package behind, so run the install again after one. The
   validator, scaffolder, setup, and PPTX extractor are stdlib only and also
   run on 3.9.
 - Network only for a notebook build: Chrome loads a pinned, integrity-checked
