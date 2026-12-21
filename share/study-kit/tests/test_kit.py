@@ -1,0 +1,891 @@
+import ast
+import contextlib
+import importlib.util
+import io
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+import unittest.mock
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / (name + '.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+validate = load('validate_kit')
+pptx = load('extract_pptx')
+setup = load('setup_kit')
+scaffold = load('new_section')
+notebook = load('build_section_pdf')
+svgfig = load('svg_figure')
+review = load('review_brief')
+audit = load('audit_rewrite')
+
+
+class KitTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.kit = Path(self.temp.name)
+        self.section = self.kit / 'Chapter-01' / '1.1'
+        self.section.mkdir(parents=True)
+        (self.kit / 'overall-flow.mmd').write_text('flowchart LR\n S --> CH1_1\n')
+
+    def test_extract_core_rejects_empty(self):
+        with self.assertRaisesRegex(ValueError, 'no Core'):
+            notebook.extract_core('# 1.1 Retrieval\nOnly questions\n')
+
+    def test_kit_contract_requires_week_on_state(self):
+        self.fill_live_contract()
+        (self.section / 'state.json').write_text(json.dumps({'status': 'ready'}))
+        errors = '\n'.join(validate.check_kit(self.kit))
+        self.assertIn('positive integer week', errors)
+
+    def test_relative_source_links(self):
+        sources = self.kit / 'SOURCES.md'
+        (self.kit / 'A B.pptx').write_text('fixture')
+        sources.write_text('[slide](A%20B.pptx) [missing](../missing.ppt) [web](https://example.com)')
+        self.assertEqual(validate.missing_links(sources), ['../missing.ppt'])
+
+    def test_kit_contract_catches_missing_hub_and_pending(self):
+        (self.kit / 'ocr-S001.pending.txt').write_text('')
+        errors = '\n'.join(validate.check_kit(self.kit))
+        self.assertIn('Missing hub.json', errors)
+        self.assertIn('Leftover pending OCR', errors)
+        self.assertIn('missing ledger.md', errors)
+
+    def test_kit_contract_rejects_a_prefix_pinned_to_another_course(self):
+        course = Path(self.temp.name)
+        kit = course / 'IT-100' / 'Chapter-Kits'
+        kit.mkdir(parents=True)
+        (kit / 'hub.json').write_text(json.dumps({
+            'title': 'Wrong', 'prefix': 'Statistics'}))
+        pinned = {'MA-235': 'Statistics', 'IT-100': 'IT'}
+        with unittest.mock.patch.dict(validate.PREFIX_BY_COURSE, pinned):
+            errors = '\n'.join(validate.check_kit(kit))
+        self.assertIn('belongs to MA-235', errors)
+        self.assertNotIn('belongs to', '\n'.join(validate.check_kit(kit)))
+
+    def test_practice_bank_requires_source_outcomes_and_explanatory_answers(self):
+        practice = self.section / 'Practice.md'
+        plan = self.section / 'practice-plan.md'
+        practice.write_text(
+            '> [!question]- Q01. First decision?\n'
+            '> **Answer:** One. **Why:** Source reason. **Review:** Core 1.\n'
+            '> [!question]- Q02. Second decision?\n'
+            '> **Answer:** Two. **Why:** Source reason. **Review:** Core 2.\n'
+            '> [!question]- Q03. Varied second decision?\n'
+            '> **Answer:** Two. **Why:** New context. **Review:** Core 2.\n')
+        plan.write_text(
+            'Q_min = A + H = 2 + 1 = 3\n'
+            '| Outcome | Core/source anchor | Learner decision | Extra reason | Primary | Varied extra |\n'
+            '| --- | --- | --- | --- | --- | --- |\n'
+            '| 1 | Core 1 | Decide one | — | Q01 | — |\n'
+            '| 2 | Core 2 | Decide two | Contrast | Q02 | Q03 |\n')
+        self.assertEqual(validate.check_practice(practice, plan), [])
+        practice.write_text(practice.read_text().replace('Q03. Varied', 'Q04. Varied')
+                            .replace('**Why:** New context. ', ''))
+        errors = '\n'.join(validate.check_practice(practice, plan))
+        self.assertIn('question IDs must be consecutive', errors)
+        self.assertIn('Q04 needs **Why:**', errors)
+        self.assertIn('map each question ID exactly once', errors)
+
+    def test_practice_items_ask_about_ideas_not_source_locations(self):
+        practice = self.section / 'Practice.md'
+        plan = self.section / 'practice-plan.md'
+        plan.write_text(
+            'Q_min = A + H = 2 + 0 = 2\n'
+            '| Outcome | Core/source anchor | Learner decision | Extra reason | Primary | Varied extra |\n'
+            '| --- | --- | --- | --- | --- | --- |\n'
+            '| 1 | Core 1 | Decide one | — | Q01 | — |\n'
+            '| 2 | Core 2 | Decide two | — | Q02 | — |\n')
+        practice.write_text(
+            '> [!question]- Q01. Which cues does PP4 list?\n'
+            '> **Answer:** Face. **Why:** Slide 2 lists them. **Review:** Core 1, Figure 2-19.\n'
+            '> [!question]- Q02. A clerk rings you up in a lecture hall. Which distance?\n'
+            '> **Answer:** Social. **Why:** Impersonal business, not a printed letter. **Review:** Core 2.\n')
+        errors = validate.check_practice(practice, plan)
+        self.assertEqual(len(errors), 1)
+        self.assertIn('Q01 cites the source ("PP4")', errors[0])
+
+    def fill_live_contract(self):
+        (self.kit / 'hub.json').write_text(json.dumps({
+            'title': 'T', 'prefix': 'T',
+            'goodnotes_root': 'Example School', 'goodnotes_term': '2026 Fall',
+            'goodnotes_course': 'T-100 Test', 'profile': 'quantitative'}))
+        (self.kit / 'README.md').write_text('Map then Retrieval then Practice.md')
+        (self.kit / 'SOURCES.md').write_text('# sources\n')
+        (self.kit / 'overall-flow.prev.mmd').write_text((self.kit / 'overall-flow.mmd').read_text())
+        (self.kit / 'Chapter-01' / 'README.md').write_text('# Chapter 01\n')
+        (self.section / 'ledger.md').write_text('# ledger\n')
+        (self.section / 'state.json').write_text(json.dumps({
+            'status': 'ready', 'week': 1, 'coverage': 'partial', 'title': 'Data Basics'}))
+        (self.section / 'Practice.md').write_text(
+            '> [!question]- Q01. Test idea?\n'
+            '> **Answer:** Yes. **Why:** Source. **Review:** Core 1.\n')
+        (self.section / 'practice-plan.md').write_text(
+            'Q_min = A + H = 1 + 0 = 1\n'
+            '| Outcome | Core/source anchor | Learner decision | Extra reason | Primary | Varied extra |\n'
+            '| --- | --- | --- | --- | --- | --- |\n'
+            '| 1 | Core 1 | Test idea | — | Q01 | — |\n')
+        (self.section / 'N-Study-Notes.md').write_text('# Core\nRead me\n')
+        (self.section / '1.1-concept-map.mmd').write_text('flowchart LR\nA --> B\n')
+        (self.section / '1.1-decision-flow.mmd').write_text('flowchart TD\nA --> B\n')
+
+    def test_filled_contract_passes(self):
+        self.fill_live_contract()
+        self.assertEqual(validate.check_kit(self.kit), [])
+
+    def test_hub_json_without_goodnotes_route_fails_contract(self):
+        self.fill_live_contract()
+        data = json.loads((self.kit / 'hub.json').read_text())
+        del data['goodnotes_course']
+        (self.kit / 'hub.json').write_text(json.dumps(data))
+        self.assertIn('goodnotes_course', '\n'.join(validate.check_kit(self.kit)))
+
+    def test_section_folder_name_never_repeats_number(self):
+        self.assertEqual(notebook.section_folder_name('1.1', '1.1'), '1.1')
+        self.assertEqual(notebook.section_folder_name('1.1', ''), '1.1')
+        self.assertEqual(notebook.section_folder_name('3.2', '3.2 Variation'), '3.2 Variation')
+        self.assertEqual(notebook.section_folder_name('3.2', 'Variation'), '3.2 Variation')
+
+    def test_state_requires_status_coverage_and_title(self):
+        self.fill_live_contract()
+        (self.section / 'state.json').write_text(json.dumps({
+            'status': 'done', 'week': 1, 'coverage': 'most'}))
+        errors = '\n'.join(validate.check_kit(self.kit))
+        self.assertIn('status must be one of', errors)
+        self.assertIn('coverage must be one of', errors)
+        self.assertIn('human title', errors)
+
+    def test_complete_needs_every_check_passed_and_partial_is_not_a_status(self):
+        self.fill_live_contract()
+        state = {'status': 'complete', 'week': 1, 'coverage': 'partial', 'title': 'T',
+                 'verification': {'local': 'passed', 'render': 'passed', 'import': 'pending'}}
+        (self.section / 'state.json').write_text(json.dumps(state))
+        self.assertIn('complete needs verification', '\n'.join(validate.check_kit(self.kit)))
+        state['verification']['import'] = 'passed'
+        (self.section / 'state.json').write_text(json.dumps(state))
+        self.assertEqual(validate.check_kit(self.kit), [])
+        state['status'] = 'partial'
+        (self.section / 'state.json').write_text(json.dumps(state))
+        self.assertIn('status must be one of', '\n'.join(validate.check_kit(self.kit)))
+
+    def test_free_text_verification_warns_but_passes(self):
+        self.fill_live_contract()
+        (self.section / 'state.json').write_text(json.dumps({
+            'status': 'ready', 'week': 1, 'coverage': 'partial', 'title': 'T',
+            'verification': {'local': 'validate_kit passed', 'render': 'passed', 'import': 'pending'}}))
+        self.assertEqual(validate.check_kit(self.kit), [])
+        warnings = '\n'.join(validate.kit_warnings(self.kit))
+        self.assertIn('verification local should be pending, passed, or failed', warnings)
+        self.assertNotIn('render', warnings)
+
+    def test_scripts_define_each_function_once(self):
+        # A second definition silently replaces the first, so an edit to the first does nothing.
+        for script in SCRIPTS.glob('*.py'):
+            names = [node.name for node in ast.parse(script.read_text()).body
+                     if isinstance(node, (ast.FunctionDef, ast.ClassDef))]
+            duplicates = sorted({name for name in names if names.count(name) > 1})
+            self.assertEqual(duplicates, [], script.name)
+
+    def test_mermaid_is_pinned_and_integrity_checked(self):
+        self.assertRegex(notebook.MERMAID_JS, r'/mermaid@\d+\.\d+\.\d+/')
+        self.assertRegex(notebook.MERMAID_SRI, r'^sha384-[A-Za-z0-9+/]{64}$')
+        page, _ = notebook.overview_html(self.kit, 'C')
+        self.assertIn(f'integrity="{notebook.MERMAID_SRI}" crossorigin="anonymous"', page)
+
+    def test_mermaid_is_inlined_from_the_verified_copy(self):
+        page, _ = notebook.overview_html(self.kit, 'C')
+        inlined = notebook.inline_mermaid(page, source=lambda: 'window.mermaid = {}; "</script>"')
+        self.assertNotIn(notebook.MERMAID_JS, inlined)
+        self.assertIn('<script>window.mermaid = {}; "<\\/script>"</script>', inlined)
+        self.assertEqual(notebook.inline_mermaid('<p>no maps</p>', source=lambda: 'x'), '<p>no maps</p>')
+        clean = '<title>READY</title><svg data-processed="true"></svg><script>"Syntax error in text"</script>'
+        self.assertEqual(notebook.rendered_ok(clean, 1), [])
+
+    def test_map_directions_enforced(self):
+        self.fill_live_contract()
+        (self.section / '1.1-concept-map.mmd').write_text('flowchart TD\nA --> B\n')
+        (self.section / '1.1-error-flow.mmd').write_text('flowchart LR\nA --> B\n')
+        errors = '\n'.join(validate.check_kit(self.kit))
+        self.assertIn('1.1-concept-map.mmd must be flowchart LR', errors)
+        self.assertIn('1.1-error-flow.mmd must be flowchart TD', errors)
+
+    def test_map_layout_warnings(self):
+        (self.section / '1.1-steps-flow.mmd').write_text(
+            'flowchart LR\nA --> B\nB --> C\nC --> D\nD --> E\nX -.-> E\n')
+        warnings = '\n'.join(validate.map_layout_warnings(self.section))
+        self.assertIn('5-step chain in flowchart LR', warnings)
+        self.assertIn('2 starting nodes (A, X)', warnings)
+        (self.section / '1.1-steps-flow.mmd').write_text(
+            'flowchart TD\nR --> A\nR --> X\nA --> B\nB --> C\nC --> D\nD --> E\nX --> E\n')
+        self.assertEqual(validate.map_layout_warnings(self.section), [])
+
+    def test_section_check_ignores_other_sections(self):
+        self.fill_live_contract()
+        (self.kit / 'Chapter-02' / '2.1').mkdir(parents=True)
+        self.assertEqual(validate.check_section(self.section), [])
+        self.assertIn('missing ledger.md', validate.check_section(self.kit / 'Chapter-02' / '2.1'))
+
+    def test_outcome_id_format_is_explained(self):
+        self.fill_live_contract()
+        plan = self.section / 'practice-plan.md'
+        plan.write_text(plan.read_text().replace('| 1 | Core 1', '| O1 | Core 1'))
+        errors = '\n'.join(validate.check_practice(self.section / 'Practice.md', plan))
+        self.assertIn('numeric ID', errors)
+
+    def test_ledger_without_source_rows_warns_but_passes(self):
+        self.fill_live_contract()
+        self.assertEqual(validate.check_kit(self.kit), [])
+        self.assertIn('no source table rows', '\n'.join(validate.kit_warnings(self.kit)))
+        (self.section / 'ledger.md').write_text('| S001 | a | b | c | d |\n')
+        self.assertFalse([w for w in validate.kit_warnings(self.kit) if 'source table' in w])
+
+    def test_built_section_without_anki_cards_warns(self):
+        course = Path(self.temp.name) / 'MA-235'
+        kit = course / 'Chapter-Kits'
+        section = kit / 'Chapter-01' / '1.1'
+        section.mkdir(parents=True)
+        (kit / 'hub.json').write_text(json.dumps({'title': 'T', 'prefix': 'Statistics'}))
+        (section / 'state.json').write_text(json.dumps({'status': 'ready', 'week': 1}))
+        (section / 'N-Study-Notes.md').write_text('# 1.1 Core\n### 1. First\nA\n### 2. Second\nB\n# 1.1 Retrieval\n')
+        warn = lambda: '\n'.join(validate.anki_warnings(kit, [section], 'full'))
+        self.assertIn('no Anki deck', warn())
+        anki = course / '_study' / 'anki'
+        anki.mkdir(parents=True)
+        (anki / 'ma-235-ch01.json').write_text(json.dumps({'objectives': ['1.1 Core 1 · First']}))
+        self.assertIn('Core topics 2 are not', warn())
+        (anki / 'ma-235-ch01.json').write_text(json.dumps(
+            {'objectives': ['1.1 Core 1 · First'], 'retired_objectives': ['1.1 Core 2 · Second']}))
+        self.assertEqual(warn(), '')
+        (anki / 'ma-235-ch01.json').write_text(json.dumps({'objectives': ['1.1 Core 1 · First']}))
+        self.assertEqual(validate.anki_warnings(kit, [section], 'light'), [])
+
+    def test_scaffold_creates_collecting_section_and_refuses_existing(self):
+        folder = scaffold.scaffold(self.kit, '3.2', 3, 'Measures of Variation')
+        self.assertEqual(folder, self.kit / 'Chapter-03' / '3.2')
+        state = json.loads((folder / 'state.json').read_text())
+        self.assertEqual((state['status'], state['week'], state['title']),
+                         ('collecting', 3, 'Measures of Variation'))
+        self.assertEqual(validate.check_state(folder / 'state.json'), [])
+        self.assertIn('| ID | Original location |', (folder / 'ledger.md').read_text())
+        self.assertFalse((folder / 'Practice.md').exists())
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            scaffold.scaffold(self.kit, '3.2', 3, 'Again')
+        with self.assertRaisesRegex(ValueError, 'week'):
+            scaffold.scaffold(self.kit, '3.3', 0, 'X')
+
+    OVERALL = (
+        'flowchart LR\n'
+        '  classDef ch fill:#EEE\n'
+        '  S(["STATS"])\n'
+        '  CH1_1(["1.1 Basics"])\n'
+        '  IND("Individual")\n'
+        '  CH2_1(["2.1 Tables"])\n'
+        '  S --> CH1_1\n'
+        '  CH1_1 --> IND\n'
+        '  S --> CH2_1\n'
+        '  CH2_1 --> FT["Frequency table"]:::ch\n'
+        '  S --> NOTE("Course note")\n'
+        '  class CH1_1,CH2_1 ch\n'
+        '  linkStyle 1,3 stroke:#999\n')
+
+    def test_overall_split_is_per_chapter_and_lossless(self):
+        parts = dict(notebook.split_overall(self.OVERALL))
+        self.assertEqual(sorted(parts), [1, 2])
+        self.assertIn('CH1_1 --> IND', parts[1])
+        self.assertIn('S --> NOTE', parts[1])
+        self.assertNotIn('CH2_1', parts[1])
+        self.assertIn('CH2_1 --> FT["Frequency table"]:::ch', parts[2])
+        self.assertNotIn('IND', parts[2])
+        self.assertIn('class CH2_1 ch', parts[2])
+        # Edge 1 (CH1_1 --> IND) is the second edge in part 1; edge 3 is second in part 2.
+        self.assertIn('linkStyle 1 stroke:#999', parts[1])
+        self.assertIn('linkStyle 1 stroke:#999', parts[2])
+
+    def test_overall_split_refuses_unknown_syntax_and_single_chapter(self):
+        with self.assertRaisesRegex(ValueError, 'cannot be split'):
+            notebook.split_overall(self.OVERALL + '  subgraph X\n')
+        with self.assertRaisesRegex(ValueError, 'fewer than two chapters'):
+            notebook.split_overall('flowchart LR\n  S(["S"])\n  S --> CH1_1\n')
+
+    def deck(self, empty=False):
+        path = self.kit / 'example.pptx'
+        with zipfile.ZipFile(path, 'w') as z:
+            z.writestr('ppt/presentation.xml', f'<p:presentation xmlns:p="{pptx.NS["p"]}" xmlns:r="{pptx.NS["r"]}"><p:sldIdLst><p:sldId r:id="r2"/><p:sldId r:id="r1"/></p:sldIdLst></p:presentation>')
+            z.writestr('ppt/_rels/presentation.xml.rels', '<Relationships><Relationship Id="r1" Target="slides/slide1.xml"/><Relationship Id="r2" Target="slides/slide2.xml"/></Relationships>')
+            for i in [1, 2]:
+                text = '' if empty and i == 1 else f'Text {i}'
+                z.writestr(f'ppt/slides/slide{i}.xml', f'<p:sld xmlns:p="{pptx.NS["p"]}" xmlns:a="{pptx.NS["a"]}"><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:sld>')
+        return path
+
+    def test_pptx_uses_presentation_order(self):
+        text = pptx.extract(self.deck())
+        self.assertLess(text.index('Text 2'), text.index('Text 1'))
+        self.assertIn('slides: 2', text)
+
+    def test_pptx_image_only_slide_fails(self):
+        with self.assertRaisesRegex(ValueError, 'Slide 2: no extractable text'):
+            pptx.extract(self.deck(empty=True))
+
+    def concept_code(self, hubs=5, leaves=4):
+        lines = ['flowchart LR', '  S(["COURSE"])']
+        for h in range(hubs):
+            lines.append(f'  H{h}("Hub {h}")')
+            lines.append(f'  S --> H{h}')
+            for leaf in range(leaves):
+                lines.append(f'  L{h}_{leaf}("Leaf {h}.{leaf}")')
+                lines.append(f'  H{h} --> L{h}_{leaf}')
+        return '\n'.join(lines + ['  classDef root fill:#1F3A5F'])
+
+    def test_large_concept_map_gets_one_lossless_page_per_hub(self):
+        pages = notebook.split_concept(self.concept_code())
+        self.assertEqual([label for label, _ in pages], [f'Hub {h}' for h in range(5)])
+        for h, (_, code) in enumerate(pages):
+            self.assertTrue(code.startswith('flowchart LR'))
+            self.assertIn(f'S --> H{h}', code)
+            self.assertIn('classDef root', code)
+            for leaf in range(4):
+                self.assertIn(f'H{h} --> L{h}_{leaf}', code)
+            self.assertNotIn(f'H{(h + 1) % 5} -->', code)
+
+    def test_concept_split_leaves_small_or_labelled_maps_whole(self):
+        self.assertEqual(notebook.split_concept(self.concept_code(hubs=3)), [])
+        labelled = self.concept_code().replace('S --> H0', 'S -->|yes| H0')
+        self.assertEqual(notebook.split_concept(labelled), [])
+
+    def test_notebook_keeps_core_only_and_redraws_before_check(self):
+        (self.section / 'state.json').write_text(json.dumps({'week': 1, 'title': 'Data Basics'}))
+        (self.section / 'X-Study-Notes.md').write_text(
+            '# 1.1 Core\n## A. Basics\n### 1. Idea\nCore text.\n\n**TEST MOVE:** Decide.\n'
+            '# 1.1 Quiz why\nOfficial key text\n')
+        (self.section / 'x-1.1-concept-map.mmd').write_text('flowchart LR\n  S --> A\n')
+        (self.section / 'x-1.1-decision-flow.mmd').write_text('flowchart TD\n  Q --> A\n')
+        (self.section / 'x-1.1-https-flow.mmd').write_text('flowchart LR\n  K --> L\n')
+        (self.section / 'x-1.1-sigma-bridge-tool.mmd').write_text('flowchart LR\n  Z --> Y\n')
+        page, diagrams = notebook.section_html('1.1', self.section, 'MA-235 Statistics', 1, 'Data Basics')
+        self.assertEqual(diagrams, page.count('<pre class="mermaid">'))
+        self.assertEqual(diagrams, 3)
+        self.assertIn('Core text.', page)
+        self.assertIn('class="test"', page)
+        self.assertNotIn('Official key text', page)
+        self.assertIn('Map · HTTPS', page)
+        self.assertNotIn('Sigma', page)
+        self.assertLess(page.index('Quiz Sort: redraw from memory'), page.index('Quiz Sort: check'))
+        self.assertIn('1.1 Data Basics', page)
+
+    def good_figure(self, name='1.1-fig-sample.svg', label_text='Sample inside population'):
+        body = svgfig.circle(60, 60, 50, svgfig.GREEN) + svgfig.text(60, 64, label_text, 11, svgfig.NAVY['ink']) + svgfig.arrow(5, 5, 30, 30)
+        return svgfig.write(self.section / name, svgfig.figure(120, 120, body, 'A sample sits inside its population'))
+
+    def test_figure_is_inlined_and_sketch_cue_goes_to_the_margin(self):
+        self.fill_live_contract()
+        self.good_figure()
+        (self.section / 'N-Study-Notes.md').write_text(
+            '# Core\n## A. Data\n\n> [!TIP]\n> **SKETCH:** Draw the circle.\n\n### 1. Idea\nText.\n\n'
+            '![A sample inside its population](1.1-fig-sample.svg)\n\n**TEST MOVE:** Decide.\n')
+        self.assertEqual(validate.check_section(self.section), [])
+        page, _ = notebook.section_html('1.1', self.section, 'C', 1, 'T')
+        self.assertIn('<div class="fig"><svg', page)
+        self.assertIn('id="f1-ah"', page)
+        self.assertIn('url(#f1-ah)', page)
+        self.assertIn('<div class="cue"><b>SKETCH</b>Draw the circle.</div>', page)
+        (self.section / 'N-Study-Notes.md').write_text(
+            '# Core\n## A. Data\n\n### 1. Idea\n\n> [!TIP]\n> **TERMS:**\n> - **IdP**: identity provider, vouches for users\n'
+            '> - **OTP**: one-time <code>\n\nText.\n\n**TEST MOVE:** Decide.\n')
+        terms, _ = notebook.section_html('1.1', self.section, 'C', 1, 'T')
+        self.assertIn('<div class="cue terms"><b>TERMS</b><div class="term"><b>IdP</b> identity provider, vouches for users</div>'
+                      '<div class="term"><b>OTP</b> one-time &lt;code&gt;</div></div>', terms)
+        self.assertNotIn('[!TIP]', terms)
+        self.assertNotIn('![', page)
+        self.assertNotIn('[!TIP]', page)
+        self.assertIn('Scratch 3', page)
+        redraw, scratch = notebook.blank_layout({'profile': 'security'})
+        bare, _ = notebook.section_html('1.1', self.section, 'C', 1, 'T', scratch, redraw=redraw)
+        self.assertNotIn('Scratch', bare)
+        self.assertEqual(notebook.blank_layout({'profile': 'security', 'blank_pages': 'all'}), (True, 3))
+        self.assertEqual(notebook.blank_layout({'profile': 'technical'}), (True, 3))
+        self.assertEqual(notebook.blank_layout({'profile': 'quantitative', 'blank_pages': 'redraw'}), (True, 0))
+
+    def test_blank_pages_none_drops_redraw_pages_and_keeps_the_sort_map(self):
+        self.fill_live_contract()
+        (self.section / 'T-1.1-decision-flow.mmd').write_text('flowchart TD\n A --> B\n')
+        with_redraw, _ = notebook.section_html('1.1', self.section, 'C', 1, 'T', 0)
+        self.assertIn('redraw from memory', with_redraw)
+        bare, diagrams = notebook.section_html('1.1', self.section, 'C', 1, 'T', 0, redraw=False)
+        self.assertNotIn('redraw from memory', bare)
+        self.assertNotIn('class="blank', bare)
+        self.assertIn('sort maps to check your answers', bare)
+        self.assertIn('Answer Practice items', bare)
+        self.assertGreaterEqual(diagrams, 1)
+        hub = json.loads((self.kit / 'hub.json').read_text())
+        hub['blank_pages'] = 'some'
+        (self.kit / 'hub.json').write_text(json.dumps(hub))
+        self.assertIn('blank_pages must be one of', '\n'.join(validate.check_kit(self.kit)))
+
+    def test_figure_checks_catch_unsafe_offpalette_unlabelled_and_invented_numbers(self):
+        self.fill_live_contract()
+        notes = self.section / 'N-Study-Notes.md'
+        notes.write_text('# Core\n### 1. Idea\nThe poll reported 71%.\n\n![Poll](1.1-fig-poll.svg)\n')
+        fig = self.section / '1.1-fig-poll.svg'
+        fig.write_text(svgfig.figure(100, 40, svgfig.text(50, 20, 'poll: 71%'), 'Poll result'))
+        self.assertEqual(validate.check_figures(self.section, notes), [])
+        cases = {
+            '<svg role="img" aria-label="x"><script>alert(1)</script></svg>': 'script, external link',
+            '<svg role="img" aria-label="x"><a href="https://example.com">x</a></svg>': 'script, external link',
+            '<svg role="img" aria-label="x"><rect fill="#FF0000"/></svg>': 'outside the palette',
+            '<svg><text>ok</text></svg>': 'role="img"',
+            '<svg role="img" aria-label="x"><text>58%</text></svg>': 'shows 58%',
+        }
+        for svg, expected in cases.items():
+            fig.write_text(svg)
+            self.assertIn(expected, '\n'.join(validate.check_figures(self.section, notes)), svg)
+        fig.write_text(svgfig.figure(100, 40, '', 'Poll result'))
+        (self.section / '1.1-fig-stray.svg').write_text(svgfig.figure(10, 10, '', 'Stray'))
+        self.assertIn('not referenced', '\n'.join(validate.check_figures(self.section, notes)))
+        notes.write_text('# Core\n![](missing.svg)\n')
+        errors = '\n'.join(validate.check_figures(self.section, notes))
+        self.assertIn('needs alt text', errors)
+        self.assertIn('referenced but missing', errors)
+
+    WORKED = (
+        '**Worked example: A 5 on each of two dice**\n\n'
+        '**Situation:** Roll two fair dice (Example 4). What is the chance both show 5?\n\n'
+        '**Given:**\n\n| Quantity | Value | Meaning |\n| --- | --- | --- |\n'
+        '| Faces per die | 6 | equally likely |\n\n'
+        '**Steps:**\n\n'
+        '1. One die: $P(5) = \\frac{1}{6}$.\n'
+        '2. Independent, formula (4): $\\frac{1}{6} \\cdot \\frac{1}{6} = \\frac{1}{36}$.\n'
+        '3. As a decimal: $1 \\div 36 \\approx 0.028$.\n\n'
+        '**Answer:** The chance is 1/36, about 0.028.\n\n'
+        '**Check:** 0.028 is between 0 and 1.\n')
+
+    def test_worked_example_traces_every_number(self):
+        self.assertEqual(validate.check_worked_examples(self.WORKED), [])
+        recheck = self.WORKED.replace('**Check:** 0.028 is between 0 and 1.', '**Check:** $36 \\times 0.028 = 1.008$, about 1.')
+        self.assertEqual(validate.check_worked_examples(recheck), [])
+        sneaky = self.WORKED.replace('**Check:** 0.028 is between 0 and 1.', '**Check:** $7 \\times 0.028 = 0.196$.')
+        self.assertIn('7 appears with no source', '\n'.join(validate.check_worked_examples(sneaky)))
+        after = self.WORKED + '\n**TEST MOVE:** Multiply.\n\n![Dice](stats-5.2-fig-dice.svg)\n'
+        self.assertEqual(validate.check_worked_examples(after), [])
+        invented = self.WORKED.replace('about 0.028.', 'about 0.028, or 3 in 100.')
+        self.assertIn('3 appears with no source', '\n'.join(validate.check_worked_examples(invented)))
+        unshown = self.WORKED.replace('3. As a decimal: $1 \\div 36 \\approx 0.028$.\n', '')
+        self.assertIn('0.028 appears with no source', '\n'.join(validate.check_worked_examples(unshown)))
+        self.assertIn('needs Given, Check', '\n'.join(validate.check_worked_examples(
+            self.WORKED.replace('**Given:**', 'Given:').replace('**Check:**', 'Check:'))))
+        moved = self.WORKED.replace('**Answer:**', '**Tmp:**').replace('**Steps:**', '**Answer:**').replace('**Tmp:**', '**Steps:**')
+        self.assertIn('parts must run', '\n'.join(validate.check_worked_examples(moved)))
+
+    def test_math_is_protected_from_markdown_and_prices_stay_text(self):
+        found = notebook.protect_math('Use `$C$1`, pay $5 and $10, macOS ($$) | ($$), then $x_1 * y_2$ and\n$$P(A^c) = 1 - P(A)$$')[1]
+        self.assertEqual(found, [('x_1 * y_2', False), ('P(A^c) = 1 - P(A)', True)])
+        notes = self.section / 'M-Study-Notes.md'
+        notes.write_text('# T\n## A\n### 1. X\nSee $a_1 * b_2$.\n\n$$\\frac{1}{6}$$\n')
+        body = notebook.core_html(notes)
+        self.assertIn('<span class="tex" data-tex="a_1 * b_2"></span>', body)
+        self.assertIn('<div class="tex display" data-tex="\\frac{1}{6}"></div>', body)
+        self.assertNotIn('<em>', body)
+        self.assertIn('katex.min.js', notebook.page('t', body))
+        self.assertIn('"\\\\frac": "\\\\dfrac"', notebook.MATH_JS)  # JS must see \\frac, not a form feed
+        self.assertNotIn('katex', notebook.page('t', '<p>no math</p>'))
+        self.assertIn('0 of 1 equations typeset', notebook.rendered_ok('<title>READY</title>', 0, 1))
+        self.assertIn('KaTeX reported an equation error',
+                      notebook.rendered_ok('<title>READY</title><span class="tex tex-error"></span>', 0, 0))
+        self.assertEqual(notebook.rendered_ok('<title>READY</title><style>.tex-error{}</style><span data-ok="1">', 0, 1), [])
+
+    def test_profile_is_required_and_drives_warnings(self):
+        self.fill_live_contract()
+        hub = json.loads((self.kit / 'hub.json').read_text())
+        del hub['profile']
+        (self.kit / 'hub.json').write_text(json.dumps(hub))
+        self.assertIn('needs a profile', '\n'.join(validate.check_kit(self.kit)))
+        hub['profile'] = 'technical'
+        (self.kit / 'hub.json').write_text(json.dumps(hub))
+        (self.section / 'N-Study-Notes.md').write_text('# Core\n## A\n### 1. Idea\nText.\n\n**TEST MOVE:** Do.\n'
+                                                      '### 2. Next\nText.\n\n**Builds on:** Core 1.\n\n'
+                                                      '**Why it matters:** Same again.\n\n**TEST MOVE:** Do.\n')
+        self.assertEqual(validate.check_kit(self.kit), [])
+        warnings = '\n'.join(validate.kit_warnings(self.kit))
+        self.assertNotIn('need a Why it works', warnings)
+        self.assertIn('headings 2 have more than one Why / Builds on line', warnings)
+        self.assertIn('no margin TERMS boxes', warnings)
+        terms = ''.join(f'> - **T{i}**: term {i}\n' for i in range(7))
+        (self.section / 'N-Study-Notes.md').write_text(f'# Core\n### 1. Idea\n\n> [!TIP]\n> **TERMS:**\n{terms}\nText.\n')
+        warnings = '\n'.join(validate.kit_warnings(self.kit))
+        self.assertNotIn('TERMS boxes,', warnings)
+        self.assertIn('1 TERMS boxes hold more than 6 terms', warnings)
+        hub['profile'] = 'quantitative'
+        (self.kit / 'hub.json').write_text(json.dumps(hub))
+        (self.section / 'N-Study-Notes.md').write_text('# Core\n### 1. Idea\n$P(A)$\n\n**TEST MOVE:** Do.\n')
+        warnings = '\n'.join(validate.kit_warnings(self.kit))
+        self.assertIn('no Symbols table', warnings)
+        self.assertIn('headings 1 need a Why it works', warnings)
+        self.assertNotIn('TERMS', warnings)
+
+    def research_kit(self, root):
+        kit = Path(self.temp.name) / root / 'Chapter-Kits'
+        section = kit / 'Chapter-04' / '4.2'
+        section.mkdir(parents=True)
+        (section / 'N-Study-Notes.md').write_text(
+            '# Core\n### 1. Tokens\n\n> [!NOTE]\n> **CURRENT EXAM (W002):** New wording.\n')
+        (kit / 'relevance.md').write_text(
+            '# Relevance\n\nResearch: web (2026-10-08). Exam: SY0-701.\n\n'
+            '| ID | Rank | Exam | Title | Publisher | URL | Retrieved |\n| --- | --- | --- | --- | --- | --- | --- |\n'
+            '| W001 | A | SY0-701 | Objectives | CompTIA | https://x | 2026-10-08 |\n'
+            '| W002 | A | SY0-801 | Objectives | CompTIA | https://y | 2026-10-08 |\n'
+            '| W003 | B | any | SP 800-63B | NIST | https://z | 2026-10-08 |\n'
+            '| W004 | D | SY0-701 | Exam experience post | Reddit | https://r | 2026-10-08 |\n')
+        return kit, [section]
+
+    def test_sources_only_kits_are_locked_out_of_web_research(self):
+        kit, folders = self.research_kit('School/2027-Spring/IT-100')
+        hub = {'relevance_research': 'web', 'sources_only': True}
+        errors = '\n'.join(validate.check_relevance_research(kit, folders, hub))
+        self.assertIn('relevance_research cannot be web', errors)
+        self.assertIn('cannot list web sources', errors)
+        self.assertIn('CURRENT EXAM callout in a sources-only', errors)
+
+    def test_web_research_is_pinned_to_the_studied_exam(self):
+        kit, folders = self.research_kit('IT-Certifications/ComptiaSec+')
+        errors = '\n'.join(validate.check_relevance_research(kit, folders, {'relevance_research': 'web'}))
+        self.assertIn('needs exam', errors)
+        hub = {'relevance_research': 'web', 'exam': 'SY0-701'}
+        errors = '\n'.join(validate.check_relevance_research(kit, folders, hub))
+        self.assertIn('W002, which covers SY0-801, not the studied SY0-701', errors)
+        notes = folders[0] / 'N-Study-Notes.md'
+        notes.write_text(notes.read_text().replace('W002', 'W003'))
+        self.assertEqual(validate.check_relevance_research(kit, folders, hub), [])
+        self.assertIn('W004', dict(validate.WEB_SOURCE_ROW.findall((kit / 'relevance.md').read_text())))
+        notes.write_text(notes.read_text().replace('W003', 'W009'))
+        self.assertIn('W009, which relevance.md does not list',
+                      '\n'.join(validate.check_relevance_research(kit, folders, hub)))
+        self.assertIn('need hub.json relevance_research set to web',
+                      '\n'.join(validate.check_relevance_research(kit, folders, {'relevance_research': 'off'})))
+        self.assertIn('must be one of', '\n'.join(validate.check_relevance_research(kit, [], {'relevance_research': 'yes'})))
+
+    def test_high_yield_prints_as_a_highlight_and_warns_when_overused(self):
+        self.fill_live_contract()
+        hy = '> [!IMPORTANT]\n> **HIGH YIELD:** Domain 4 <28%>.\n\n'
+        (self.section / 'N-Study-Notes.md').write_text(
+            f'# Core\n## A\n### 1. One\n\n{hy}Text.\n\n**TEST MOVE:** Do.\n### 2. Two\n\n{hy}Text.\n\n**TEST MOVE:** Do.\n'
+            '### 3. Three\nText.\n\n**TEST MOVE:** Do.\n')
+        self.assertIn('2 of 3 headings are HIGH YIELD', '\n'.join(validate.profile_warnings(self.section, 'technical')))
+        page, _ = notebook.section_html('1.1', self.section, 'C', 1, 'T', 0, 'Studying SY0-701 · notes revised 2026-10-08')
+        self.assertIn('<p class="hy"><b>HIGH YIELD</b> Domain 4 &lt;28%&gt;.</p>', page)
+        self.assertIn('<p class="basis">Studying SY0-701 · notes revised 2026-10-08</p>', page)
+        state = {'revised': '2026-10-08'}
+        (self.kit / 'relevance.md').write_text('Research: web (2026-10-07). Exam: SY0-701.\n')
+        self.assertEqual(notebook.study_basis(self.kit, {'exam': 'SY0-701', 'study_basis': 'Security Pro 8.0'}, state),
+                         'Studying SY0-701 · Security Pro 8.0 · notes revised 2026-10-08 · relevance checked 2026-10-07 (web)')
+        (self.section / 'state.json').write_text(json.dumps({
+            'status': 'ready', 'week': 1, 'coverage': 'partial', 'title': 'Data Basics', 'revised': '8 Oct'}))
+        self.assertIn('revised must be a YYYY-MM-DD date', '\n'.join(validate.check_state(self.section / 'state.json')))
+
+    def test_revised_sections_need_a_second_review(self):
+        self.fill_live_contract()
+        passed = {'local': 'passed', 'render': 'passed', 'import': 'passed'}
+        state = {'status': 'complete', 'week': 1, 'coverage': 'partial', 'title': 'Data Basics',
+                 'verification': dict(passed)}
+        (self.section / 'state.json').write_text(json.dumps(state))
+        self.assertEqual(validate.check_state(self.section / 'state.json'), [])
+        self.assertNotIn('second review', '\n'.join(validate.kit_warnings(self.kit)))
+        state['revised'] = '2026-10-08'
+        (self.section / 'state.json').write_text(json.dumps(state))
+        self.assertIn('needs verification review passed', '\n'.join(validate.check_state(self.section / 'state.json')))
+        state['status'] = 'ready'
+        (self.section / 'state.json').write_text(json.dumps(state))
+        self.assertIn('second review pending', '\n'.join(validate.kit_warnings(self.kit)))
+        state['verification']['review'] = 'passed'
+        (self.section / 'state.json').write_text(json.dumps(state))
+        self.assertNotIn('second review', '\n'.join(validate.kit_warnings(self.kit)))
+
+    def test_review_brief_is_self_contained_and_keeps_paths_local(self):
+        self.fill_live_contract()
+        (self.section / 'ledger.md').write_text(
+            '# ledger\n\n| S101 | `~/Downloads/private.pdf` | p. 1 |\n\n## Earned\n\n- Soft token: sent by SMS (S101 p. 1)\n')
+        (self.section / 'N-Study-Notes.md').write_text('# Core\n### 1. Idea\nText.\n\n# 1.1 Retrieval\nHidden.\n')
+        text = review.brief(self.section, None)
+        self.assertIn('===== LEDGER =====', text)
+        self.assertIn('Soft token - sent by SMS', text)
+        self.assertNotIn('Downloads', text)
+        self.assertNotIn('Hidden.', text)
+        self.assertNotIn('OLD CORE', text)
+        old = self.section.parent / 'old.md'
+        old.write_text('# Core\n### 1. Idea\nOld text.\n')
+        self.assertIn('===== OLD CORE =====\n\n# Core\n### 1. Idea\nOld text.', review.brief(self.section, old))
+
+    def test_rewritten_sections_are_held_to_say_it_once(self):
+        self.fill_live_contract()
+        (self.kit / 'relevance.md').write_text(
+            '## Objective verbs\n\n| Objective | Verb |\n| --- | --- |\n'
+            '| 2.5 | Explain the purpose of mitigation techniques |\n| 4.5 | Given a scenario, modify enterprise capabilities |\n')
+        long_tag = '*Builds on 4.1 Core 7*: ' + ' '.join(['word'] * 30) + '.'
+        notes = ('# Core\n### 1. Rules\n\n> [!IMPORTANT]\n> **HIGH YIELD:** Objective 2.5 Hardening (Domain 2, 22%) is scenario-style; the source teaches the rule the table draws.\n\n'
+                 'Firewall rules process packets from the top of the list downward always.\n'
+                 'Firewall rules always process packets from the top of the list downward.\n\n'
+                 + long_tag + '\n\n**TEST MOVE:** Do.\n'
+                 '### 2. Fine\n\n> [!IMPORTANT]\n> **HIGH YIELD:** Objectives 2.5 ACLs and 4.5 Rules (Domains 2 and 4), with 4.5 scenario-style; the source teaches first match.\n\nText.\n\n**TEST MOVE:** Do.\n')
+        (self.section / 'N-Study-Notes.md').write_text(notes)
+        state = json.loads((self.section / 'state.json').read_text())
+        self.assertNotIn('twice', '\n'.join(validate.profile_warnings(self.section, 'security')))
+        state['revised'] = '2026-10-09'
+        (self.section / 'state.json').write_text(json.dumps(state))
+        warnings = '\n'.join(validate.profile_warnings(self.section, 'security'))
+        self.assertIn('headings 1 have a Builds on line over 25 words', warnings)
+        self.assertIn('headings 1 state a sentence twice', warnings)
+        self.assertIn('heading 1: HIGH YIELD points at a table or figure', warnings)
+        self.assertIn('heading 1: HIGH YIELD calls 2.5 scenario-style', warnings)
+        self.assertNotIn('heading 2:', warnings)
+
+    def test_audit_rewrite_reports_what_a_rewrite_lost(self):
+        before = self.kit / 'before'
+        after = self.kit / 'after'
+        for folder, core, questions in ((before, '# Core\n### 1. A\n' + 'word ' * 100 + '\n![f](a.svg)\n### 2. B\nText.\n', 3),
+                                        (after, '# Core\n### 1. A\n' + 'word ' * 98 + '\n### 3. B\nText.\n', 2)):
+            folder.mkdir()
+            (folder / 'N-Study-Notes.md').write_text(core)
+            (folder / 'Practice.md').write_text(''.join(f'> [!question]- Q0{i}. x?\n> **Review:** Core 2\n' for i in range(questions)))
+        (after / 'ledger.md').write_text('## Relevance\n')
+        problems, facts = audit.audit(before, after)
+        text = '\n'.join(problems)
+        self.assertIn("heading numbers changed", text)
+        self.assertIn('figures dropped from Core: a.svg', text)
+        self.assertIn('Practice items fell from 3 to 2', text)
+        self.assertIn('Review pointers name missing headings: Core 2', text)
+        self.assertIn('Core cut only', text)
+        self.assertIn('no Context section', text)
+        self.assertIn('cut)', facts[0])
+
+    def test_review_brief_carries_exam_weights_and_verbs(self):
+        self.fill_live_contract()
+        (self.kit / 'relevance.md').write_text('## Domain weights\n\n| 2.0 Threats | 22% |\n\n## Objective verbs\n\n| 2.5 | Explain x |\n\n## Sources\n\nW001\n')
+        (self.section / 'N-Study-Notes.md').write_text('# Core\n### 1. Idea\nText.\n')
+        text = review.brief(self.section, None)
+        self.assertIn('| 2.0 Threats | 22% |', text)
+        self.assertIn('| 2.5 | Explain x |', text)
+        self.assertNotIn('W001', text)
+        self.assertIn('6. HIGH YIELD', text)
+
+    def test_wide_figures_and_small_labels_warn(self):
+        (self.section / 'wide.svg').write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 300" role="img" aria-label="x">'
+            '<text x="1" y="1" font-size="10">a</text></svg>')
+        warnings = '\n'.join(validate.figure_size_warnings(self.section))
+        self.assertIn('prints at 6.4', warnings)
+        (self.section / 'wide.svg').write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 300" role="img" aria-label="x">'
+            '<text x="1" y="1" font-size="10">a</text></svg>')
+        self.assertEqual(validate.figure_size_warnings(self.section), [])
+
+    def test_security_profile_needs_a_wellformed_objective_map(self):
+        self.fill_live_contract()
+        hub = json.loads((self.kit / 'hub.json').read_text())
+        hub['profile'] = 'security'
+        (self.kit / 'hub.json').write_text(json.dumps(hub))
+        self.assertIn('needs objectives.md', '\n'.join(validate.check_kit(self.kit)))
+        (self.kit / 'objectives.md').write_text(
+            '| Objective | Item | Course sections | Status | Where in the notes |\n| --- | --- | --- | --- | --- |\n'
+            '| 1.1 | Technical | 1.1, 1.2 | covered | 1.1 Core 3 |\n'
+            '| 1.2 | Bollards | 1.1, 6.1 | later module | Module 6 |\n')
+        self.assertEqual(validate.check_kit(self.kit), [])
+        (self.kit / 'objectives.md').write_text(
+            '| 1.1 | Technical | 1.1 | done | 1.1 |\n| 1.2 | Honeypot | 1.1 | covered | 9.9 Core 1 |\n')
+        errors = '\n'.join(validate.check_kit(self.kit))
+        self.assertIn('status must be one of', errors)
+        self.assertIn('Where must name sections on hand', errors)
+
+    def test_security_acronyms_need_an_abbreviations_row_and_a_current_map(self):
+        self.fill_live_contract()
+        folders = validate.section_folders(self.kit)
+        self.assertIn('add acronyms.md', '\n'.join(validate.acronym_warnings(self.kit, folders)))
+        (self.section / 'N-Study-Notes.md').write_text(
+            '# Core\n\n**Abbreviations**\n\n| Short form | Stands for | Meaning |\n| --- | --- | --- |\n'
+            '| CSO, CISO | Chief Security Officer, Chief Information Security Officer | x |\n\n'
+            '### 1. Roles\nThe CISO and the CSO read the ACL. AES-256 protects it.\n')
+        (self.kit / 'acronyms.md').write_text(
+            '| Acronym | Spelled out | Where |\n| --- | --- | --- |\n'
+            '| ACL | Access Control List | 1.1 |\n| CISO | Chief Information Security Officer | 1.1 |\n'
+            '| AES | Advanced Encryption Standard | later module |\n| AES-256 | AES 256-bit | 1.1 |\n'
+            '| XSS | Cross-site Scripting | later module |\n'
+            '| PCI DSS | Payment Card Industry Data Security Standard | later module |\n| TACACS+ | Terminal Access Controller Access Control System Plus | later module |\n')
+        self.assertTrue({'PCI DSS', 'TACACS+'} <= {r[0] for r in validate.read_acronyms(self.kit)})
+        warnings = '\n'.join(validate.acronym_warnings(self.kit, folders))
+        self.assertIn('without a TERMS entry: ACL, AES-256', warnings)
+        self.assertNotIn('CISO,', warnings)
+        (self.section / 'N-Study-Notes.md').write_text(
+            '# Core\n\n### 1. Roles\n\n> [!TIP]\n> **TERMS:**\n> - **ACL**: Access Control List, who may do what\n'
+            '> - **CSO, CISO**: security officers\n> - **AES-256**: a 256-bit key cipher\n\n'
+            'The CISO and the CSO read the ACL. AES-256 protects it.\n')
+        self.assertNotIn('without a TERMS entry', '\n'.join(validate.acronym_warnings(self.kit, folders)))
+        self.assertNotIn('stale', warnings)
+        (self.kit / 'acronyms.md').write_text(
+            '| Acronym | Spelled out | Where |\n| --- | --- | --- |\n| ACL | Access Control List | later module |\n')
+        self.assertIn('stale for 1 acronyms', '\n'.join(validate.acronym_warnings(self.kit, folders)))
+
+    def test_orientation_is_fixed_before_printing(self):
+        page = notebook.MAP_SECTION + 'a</section>' + notebook.MAP_SECTION + 'b</section>'
+        numbered = notebook.number_maps(page)
+        self.assertIn('data-map="0"', numbered)
+        self.assertIn('data-map="1"', numbered)
+        dom = ('<section class="map landscape" data-map="0" data-orient="portrait">'
+               '<section class="map landscape" data-map="1" data-orient="landscape">')
+        fixed = notebook.apply_orientation(page, dom)
+        self.assertEqual(fixed.count('<section class="map portrait">'), 1)
+        self.assertEqual(fixed.count('<section class="map landscape">'), 1)
+        self.assertLess(fixed.index('map portrait'), fixed.index('map landscape'))
+        self.assertNotIn('classList.replace', notebook.PAGE)
+        # Overflow on map pages and a last-of-type break rule keep Core full size and drop the blank last page.
+        self.assertIn('overflow:hidden', notebook.PAGE)
+        self.assertIn('section:last-of-type', notebook.PAGE)
+
+    def test_render_check_reports_undrawn_diagrams(self):
+        good = '<title>READY</title>' + '<pre data-processed="true">' * 2
+        self.assertEqual(notebook.rendered_ok(good, 2), [])
+        problems = notebook.rendered_ok('<title>x</title><pre data-processed="true">', 2)
+        self.assertIn('1 of 2 Mermaid diagrams rendered', problems)
+        self.assertIn('page did not finish rendering', problems)
+
+    def test_notebook_goes_to_matching_week_work_folder(self):
+        course = self.kit / 'course'
+        for name in ('Week-04_2026-09-28_to_2026-10-04', 'Weeks-14-15_Finals_2026-12-07_to_2026-12-17'):
+            (course / name).mkdir(parents=True)
+        self.assertEqual(notebook.week_work(course, 4).parent.name, 'Week-04_2026-09-28_to_2026-10-04')
+        self.assertEqual(notebook.week_work(course, 15).parent.name, 'Weeks-14-15_Finals_2026-12-07_to_2026-12-17')
+        self.assertEqual(notebook.week_work(course, 5), course / 'Week-05_Notebooks' / 'Work')
+        self.assertEqual(notebook.pdf_name(Path('IT-100'), '4.1', 'The Web'), 'IT-100_4.1_The-Web_GoodNotes.pdf')
+
+    def test_notebook_refuses_collecting_section_before_rendering(self):
+        (self.kit / 'hub.json').write_text(json.dumps({'goodnotes_course': 'T-100 Test'}))
+        (self.section / 'state.json').write_text(json.dumps({'status': 'collecting', 'week': 1, 'title': 'T'}))
+        with patch.object(notebook.validate_kit, 'check_kit', return_value=[]), \
+                patch.object(notebook, 'render') as render:
+            with self.assertRaisesRegex(ValueError, 'collecting'):
+                notebook.build(self.kit, None, False)
+        render.assert_not_called()
+
+    def test_notebook_refuses_kit_that_fails_contract(self):
+        with patch.object(notebook, 'render') as render:
+            with self.assertRaisesRegex(ValueError, 'kit contract failed'):
+                notebook.build(self.kit, None, False)
+        render.assert_not_called()
+    def test_course_overview_notebook_has_one_page_per_chapter(self):
+        (self.kit / 'overall-flow.mmd').write_text(
+            'flowchart LR\nS["COURSE"]\nS --> CH1_1\nCH1_1["1.1 A"]\nCH1_1 --> X["x"]\n'
+            'S --> CH2_1\nCH2_1["2.1 B"]\nCH2_1 --> Y["y"]\n')
+        page, diagrams = notebook.overview_html(self.kit, 'MA-235 Statistics')
+        self.assertEqual(diagrams, 3)
+        self.assertEqual(page.count('<pre class="mermaid">'), 3)
+        self.assertIn('Overall map · Chapter 2', page)
+        (self.kit / 'overall-flow.mmd').write_text('flowchart LR\nS --> CH1_1\n')
+        self.assertEqual(notebook.overview_html(self.kit, 'MA-235 Statistics')[1], 1)
+
+    def test_core_drops_quiz_why_and_retrieval(self):
+        core = notebook.extract_core('# 1.1 Core\nKeep this.\n\n# 1.1 Quiz why\nOfficial stem\n\n# 1.1 Retrieval\nPrompt\n')
+        self.assertEqual(core, '# 1.1 Core\nKeep this.\n')
+
+    def test_alert_label_joins_first_paragraph_without_literal_quote_marker(self):
+        notes = self.section / '1.1-Study-Notes.md'
+        notes.write_text('# 1.1 Core\n\n> [!NOTE]\n> The slides define it.\n>\n> Second paragraph.\n\n'
+                         '> [!tip]\n>\n> After a blank line.\n')
+        body = notebook.core_html(notes)
+        self.assertNotIn('&gt;', body)
+        self.assertIn('<p><strong>NOTE:</strong> The slides define it.</p>\n<p>Second paragraph.</p>', body)
+        self.assertIn('<p><strong>TIP:</strong> After a blank line.</p>', body)
+
+    def test_map_title_drops_course_tag_and_restores_acronyms(self):
+        for name in ('it-3.1-address-flow.mmd', 'stats-3.1-address-flow.mmd', '3.1-address-flow.mmd'):
+            self.assertEqual(notebook.map_title('3.1', Path(name)), 'Address')
+        self.assertEqual(notebook.map_title('4.1', Path('it-4.1-https-flow.mmd')), 'HTTPS')
+        self.assertEqual(notebook.map_title('4.1', Path('it-4.1-error-flow.mmd')), 'Error Sort')
+        self.assertEqual(notebook.map_title('4.1', Path('it-4.1-decision-flow.mmd')), 'Quiz Sort')
+
+    def test_notebook_needs_exactly_one_canonical_notes_file(self):
+        (self.section / 'A-Study-Notes.md').write_text('# Core\nA\n')
+        (self.section / 'B-Study-Notes.md').write_text('# Core\nB\n')
+        with self.assertRaisesRegex(ValueError, 'exactly one'):
+            notebook.section_html('1.1', self.section, 'C', 1, 'T')
+
+    def test_render_retries_once_then_refuses_without_printing(self):
+        good = '<title>READY</title><pre data-processed="true">'
+        out = self.kit / 'n.pdf'
+        calls = []
+
+        def fake_chrome(*args):
+            calls.append(args[0])
+            if args[0] == '--dump-dom':
+                return unittest.mock.Mock(stdout='' if calls.count('--dump-dom') == 1 else good)
+            Path(args[0].split('=', 1)[1]).write_text('pdf')
+            return unittest.mock.Mock(stdout='')
+        with patch.object(notebook, 'CHROME', Path(sys.executable)), patch.object(notebook, 'chrome', fake_chrome):
+            notebook.render('<html></html>', 1, out)
+        self.assertEqual(out.read_text(), 'pdf')
+        self.assertEqual(calls.count('--dump-dom'), 2)
+        out.write_text('previous')
+        with patch.object(notebook, 'CHROME', Path(sys.executable)), \
+                patch.object(notebook, 'chrome', lambda *a: unittest.mock.Mock(stdout='')):
+            with self.assertRaisesRegex(RuntimeError, '0 of 1 Mermaid diagrams'):
+                notebook.render('<html></html>', 1, out)
+        self.assertEqual(out.read_text(), 'previous')
+
+
+class SetupTests(unittest.TestCase):
+    def setUp(self):
+        import os, tempfile
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
+        self.env = dict(os.environ, STUDY_KIT_CONFIG=str(self.tmp / 'cfg' / 'config.json'))
+        self.script = Path(__file__).resolve().parents[1] / 'scripts' / 'setup_kit.py'
+
+    def run_setup(self, *args):
+        import subprocess, sys
+        return subprocess.run([sys.executable, str(self.script), *args],
+                              env=self.env, capture_output=True, text=True)
+
+    def test_show_before_init_says_not_set_up(self):
+        self.assertIn('Not set up', self.run_setup('show').stdout)
+        self.assertIn('No study folder saved', self.run_setup('where', '--code', 'BIO-101').stderr)
+
+    def test_init_lists_missing_folder_and_creates_only_with_flag(self):
+        root = self.tmp / 'Study'
+        dry = self.run_setup('init', '--study-root', str(root))
+        self.assertEqual(dry.returncode, 2)
+        self.assertIn(str(root), dry.stdout)
+        self.assertFalse(root.exists())
+        self.assertFalse((self.tmp / 'cfg' / 'config.json').exists())
+        made = self.run_setup('init', '--study-root', str(root), '--school', 'Example', '--create')
+        self.assertEqual(made.returncode, 0, made.stderr)
+        self.assertTrue(root.is_dir())
+        self.assertIn('"school": "Example"', self.run_setup('show').stdout)
+
+    def test_course_creates_a_kit_that_keeps_existing_files(self):
+        root = self.tmp / 'Study'
+        self.run_setup('init', '--study-root', str(root), '--create')
+        args = ('course', '--code', 'BIO-101', '--title', 'Biology', '--profile', 'technical')
+        self.assertEqual(self.run_setup(*args).returncode, 2)
+        kit = root / 'BIO-101' / 'Chapter-Kits'
+        self.assertFalse(kit.exists())
+        self.assertEqual(self.run_setup(*args, '--create').returncode, 0)
+        hub = json.loads((kit / 'hub.json').read_text())
+        self.assertTrue(hub['sources_only'])
+        self.assertEqual(hub['profile'], 'technical')
+        self.assertTrue((root / 'BIO-101' / '00-Course-Guide').is_dir())
+        (kit / 'README.md').write_text('mine')
+        self.run_setup(*args, '--create')
+        self.assertEqual((kit / 'README.md').read_text(), 'mine')
+        self.assertEqual(self.run_setup('where', '--code', 'BIO-101').stdout.strip(), str(kit))
+        self.assertNotEqual(self.run_setup('where', '--code', '../x').returncode, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()
