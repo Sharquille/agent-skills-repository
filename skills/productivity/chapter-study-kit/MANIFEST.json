@@ -1,6 +1,6 @@
 {
   "files": {
-    "SKILL.md": "80ad2f71d1a57317b0a57ba4939b5006a165f2d63e3c18def2de725c26d2d578",
+    "SKILL.md": "938a0f1ecd51cd6ccd4acb7db72590022700d9d8d3752e46a9c17dd563d69ff5",
     "references/consult-panel.md": "5b7fcdf21baf26022751e3455a97ef5ae7b761bde6ce28896c2baf155bbbe8c2",
     "references/course-profiles.md": "41de7409ad543387bc96688c828b0798d12b15b0f72c151e2116105db08af2d5",
     "references/expanding-map.md": "e5cd65fa3181f418f2a1b9312289f83b472d259d57ebfdd7a446dfa7d8a2cb62",
@@ -11,20 +11,22 @@
     "references/relevance-research.md": "180833457800494ec739925ab1647aa231a1ce4aab4466bbe47c537f0b71a1b3",
     "references/sol-review.md": "30226fb0a4f27937d136a90bf41f3bd66d0b6f48e7582ad086e4b965af21d67f",
     "references/source-and-batch-contract.md": "e446ac77e863196bb5d90952d0129abc3c56cce69b537b9e53a7c89127581396",
-    "references/visual-language.md": "a9d909c0b7890dd0f49185c0d8be3611346dc0369f1c5cd2553192e30e8d4116",
+    "references/visual-language.md": "02a2a29c5d49bfd1ecc353bf7fb1275b6482fdfd90fcec711e103826ab13296f",
     "scripts/acronym_map.py": "ee959007b2f6262e2b2de49348a4f05d7b71c61b37e01febe1d7ea47db34d79f",
     "scripts/audit_rewrite.py": "b9e997e9fa70286b915fe42fc4c23b6066aa79ae1b9124b78ccd335ed02ef6bb",
     "scripts/build_section_pdf.py": "ab9234b8242f3373faf3133f08cd6e581bf0ffb5723f2614745becd94a90f910",
     "scripts/extract_pptx.py": "610aa2f02c54dfa117c2e26ab57743fa45552449fe87240704b83478903eae27",
+    "scripts/icons/LICENSE-fluent.txt": "55de19c17e7f2944c09e44e61628c902e1dc10b79681dfe8f0563fc4c4528680",
     "scripts/icons/LICENSE-tabler.txt": "0d04d0954e18975d6f8878d18cd3a9361d54f46b77be9dbbe4eeb384045cd839",
-    "scripts/icons/tabler-outline.json": "15f001f6d6ffc7b4c4365511a30fb6d8706e60e813de599cc161be30577df931",
+    "scripts/icons/fluent-regular.json": "1b17ba895c316b049d1d58b5d54ada17fa9dc09004192fa386056b37151db79b",
+    "scripts/icons/tabler-outline.json": "934f1a5645231c13b5f9beab2ccc8328718379c4d52ac369f7867ffb3eb946ad",
     "scripts/new_section.py": "438e68d07018b15dc8db11ce8facc259507d5ba9216e4f6e3addfdfabf9cb1b3",
     "scripts/ocr_pdf.swift": "9ca7fc099e5326f879d19d307034e777b6bb0030c9bf2bf03ec7f7ca925f6524",
     "scripts/review_brief.py": "2c76127f441ae5e64702a9243c48c44809c6926a46e2afe9d457071e8fb4bbcc",
-    "scripts/svg_figure.py": "3d1986803f68cb7713681d4b2fa53b8cd59017c38bd55ebb664ad002576b443f",
+    "scripts/svg_figure.py": "5a9f044672540205faec89c7dd1b37e740f3af9ecc2f84cb5ba7457ee8a1f2ec",
     "scripts/sync_skill.py": "aa42424eb86465910f93f23f62df191fd651a0657edf0768629538d379134a61",
     "scripts/validate_kit.py": "708b0f082ec611d8dd2a9437b3b2b1a0a0dbbf8e89a18864cf8d419ff1b0e34d",
-    "tests/test_kit.py": "9b29c99c437abb276b2133de1f8446c90c7a3e1f648212d3ca0d5ffb76305806"
+    "tests/test_kit.py": "7197ba82afe6a48b14a1f592e98724a59ba083fb0ede394a3d0cd096dee51e24"
   },
-  "version": "2.29.0"
+  "version": "2.30.0"
 }

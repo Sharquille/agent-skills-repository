@@ -748,10 +748,11 @@ class KitTests(unittest.TestCase):
                 self.assertLessEqual(set(path), {'d', 'fill'}, name)
                 self.assertRegex(path['d'], safe, name)
         self.fill_live_contract()
+        rows = (len(svgfig.icon_names()) + 18) // 19
         body = ''.join(svgfig.icon(n, 10 + (i % 19) * 24, 10 + (i // 19) * 24, 20, svgfig.GREEN['ink'])
                        for i, n in enumerate(svgfig.icon_names()))
-        body += svgfig.text(235, 150, 'Server', 12)
-        svgfig.write(self.section / '1.1-fig-icons.svg', svgfig.figure(470, 160, body, 'Every bundled icon'))
+        body += svgfig.text(235, rows * 24 + 30, 'Server', 12)
+        svgfig.write(self.section / '1.1-fig-icons.svg', svgfig.figure(470, rows * 24 + 40, body, 'Every bundled icon'))
         notes = self.section / 'N-Study-Notes.md'
         notes.write_text('# Core\n### 1. Idea\nText.\n\n![Icons](1.1-fig-icons.svg)\n')
         self.assertEqual(validate.check_figures(self.section, notes), [])
@@ -764,6 +765,27 @@ class KitTests(unittest.TestCase):
                     lambda: svgfig.icon('lock', 0, 0, 20, 'red')):
             with self.assertRaises(ValueError):
                 bad()
+
+    def test_fluent_icons_and_network_symbols_pass_the_figure_checks(self):
+        import json
+        fluent = json.loads(svgfig.ICON_SETS['fluent:'].read_text())
+        self.assertEqual(fluent['style'], 'fill')
+        self.assertTrue((svgfig.ICON_DIR / 'LICENSE-fluent.txt').is_file())
+        self.assertFalse([n for n in svgfig.icon_names() if n.startswith('brand-')])
+        self.assertIn('fluent:router', svgfig.icon_names('router'))
+        self.assertIn('layout-kanban', svgfig.icon_names('kanban'))
+        self.fill_live_contract()
+        drawn = svgfig.icon('fluent:server', 10, 10, 24, svgfig.NAVY['ink'])
+        self.assertIn('stroke="none"', drawn)
+        body = drawn + ''.join(svgfig.icon(n, 10 + (i % 18) * 25, 40 + (i // 18) * 25, 20, svgfig.PURPLE['ink'])
+                               for i, n in enumerate(svgfig.icon_names('fluent:')))
+        body += svgfig.router(60, 150) + svgfig.switch(160, 150) + svgfig.firewall(260, 150) + svgfig.access_point(370, 150)
+        body += svgfig.text(235, 190, 'Router', 11)
+        svgfig.write(self.section / '1.1-fig-net.svg', svgfig.figure(470, 200, body, 'Network symbols and Fluent icons'))
+        notes = self.section / 'N-Study-Notes.md'
+        notes.write_text('# Core\n### 1. Idea\nText.\n\n![Network](1.1-fig-net.svg)\n')
+        self.assertEqual(validate.check_figures(self.section, notes), [])
+        self.assertEqual(validate.figure_size_warnings(self.section), [])
 
     def test_callout_labels_are_checked_for_numbers_and_size(self):
         self.fill_live_contract()

@@ -137,12 +137,17 @@ the `svg_figure.py` helpers named here.
 
 ### Icons
 
-`svg_figure.py` bundles 95 outline icons from Tabler Icons v3.60.0 (MIT,
-`scripts/icons/LICENSE-tabler.txt`), the family most of Excalidraw's interface
-icons come from. The
-path data sits in `scripts/icons/tabler-outline.json`; nothing is fetched at
-build time. Find one with `icon_names("lock")` (it searches names, categories,
-and tags) and draw it with `icon(name, x, y, size, ink)`.
+`svg_figure.py` bundles two MIT icon sets as vetted path data in
+`scripts/icons/`; nothing is fetched at build time.
+
+| Set | Names | Style | Covers |
+| --- | --- | --- | --- |
+| Tabler Icons v3.60.0 (`tabler-outline.json`), the family most of Excalidraw's interface icons come from | plain, `server` | outline, stroked | networking, devices, security, people, writing, stats, payments, project management (`layout-kanban`, `timeline`, `checklist`, `hierarchy`, `git-branch`) |
+| Microsoft Fluent UI System Icons, Regular 24 (`fluent-regular.json`) | `fluent:server` | Regular (outline shapes drawn as filled paths), modern | the same topics in Microsoft's style, plus `fluent:gantt_chart`, `fluent:flowchart`, `fluent:virtual_network` |
+
+Find one with `icon_names("lock")` (it searches names, categories, and tags)
+and draw it with `icon(name, x, y, size, ink)`. Use one set per course so the
+figures match.
 
 - **An icon marks a part; the label names it.** Put the icon inside or beside a
   part that already carries its course-term label. Never let an icon stand in
@@ -156,9 +161,26 @@ and tags) and draw it with `icon(name, x, y, size, ink)`.
   size 16 to 24 on a 470-wide canvas (12 to 32 is accepted).
 - **Analogy pictures stay hand-drawn.** Icons do not replace the truck, the
   post office, or another drawn object.
-- To add an icon, fetch its outline SVG from the same Tabler tag, check it
-  holds only `<path>` elements, and add it to the JSON with its tags; then
-  rerun the tests.
+- To add an icon, fetch its SVG from the same pinned Tabler tag or Fluent
+  commit recorded in the JSON, check it holds only `<path>` elements, and add
+  it with its tags; then rerun the tests.
+- **No vendor topology packs or brand logos.** The two bundled sets are MIT
+  licensed, Fluent included. Cisco topology icons may be used only
+  unaltered, Azure architecture icons may not be changed, and draw.io's vendor
+  libraries carry their vendors' terms. Recolouring any of them into the
+  palette alters them, so none is bundled, and Tabler's `brand-*` logos are
+  left out too.
+
+### Network symbols
+
+Network diagrams draw a router as a circle of arrows, a switch as a box of
+arrows running in opposite directions, and a firewall as a brick wall. `svg_figure.py` draws these
+conventional shapes in the palette: `router()`, `switch()`, `firewall()`, and
+`access_point()`; hosts use the `device-desktop`, `device-laptop`, and
+`server` icons (`fluent:desktop`, `fluent:laptop`, and `fluent:server` in a
+Fluent course). Use them when the source draws a topology (IT-100, CCNA), with
+a course-term label beside each symbol, and the same symbol for the same
+device in every figure of the course.
 
 ### Analogy picture (only when the source shows layers)
 
