@@ -1,0 +1,2705 @@
+{
+ "source": "Tabler Icons outline set (the family most of Excalidraw's interface icons come from)",
+ "version": "v3.60.0",
+ "url": "https://github.com/tabler/tabler-icons/tree/v3.60.0/icons/outline",
+ "license": "MIT, see LICENSE-tabler.txt",
+ "viewBox": "0 0 24 24",
+ "stroke_width": 2,
+ "icons": {
+  "alert-triangle": {
+   "category": "System",
+   "tags": [
+    "warning",
+    "caution",
+    "danger",
+    "error",
+    "hazard",
+    "exclamation",
+    "attention",
+    "risk",
+    "notice",
+    "alert",
+    "triangle"
+   ],
+   "paths": [
+    {
+     "d": "M12 9v4"
+    },
+    {
+     "d": "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"
+    },
+    {
+     "d": "M12 16h.01"
+    }
+   ]
+  },
+  "app-window": {
+   "category": "System",
+   "tags": [
+    "browser",
+    "application",
+    "interface",
+    "webpage",
+    "website",
+    "desktop",
+    "program",
+    "software",
+    "screen",
+    "app",
+    "window"
+   ],
+   "paths": [
+    {
+     "d": "M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"
+    },
+    {
+     "d": "M6 8h.01"
+    },
+    {
+     "d": "M9 8h.01"
+    }
+   ]
+  },
+  "arrows-exchange": {
+   "category": "Arrows",
+   "tags": [
+    "swap",
+    "switch",
+    "transfer",
+    "trade",
+    "horizontal",
+    "pointer",
+    "navigation",
+    "direction",
+    "arrows",
+    "exchange"
+   ],
+   "paths": [
+    {
+     "d": "M7 10h14l-4 -4"
+    },
+    {
+     "d": "M17 14h-14l4 4"
+    }
+   ]
+  },
+  "arrows-left-right": {
+   "category": "Arrows",
+   "tags": [
+    "left-right",
+    "horizontal",
+    "swap",
+    "exchange",
+    "bidirectional",
+    "pointer",
+    "navigation",
+    "direction",
+    "arrows",
+    "left",
+    "right"
+   ],
+   "paths": [
+    {
+     "d": "M21 17l-18 0"
+    },
+    {
+     "d": "M6 10l-3 -3l3 -3"
+    },
+    {
+     "d": "M3 7l18 0"
+    },
+    {
+     "d": "M18 20l3 -3l-3 -3"
+    }
+   ]
+  },
+  "ban": {
+   "category": "System",
+   "tags": [
+    "block",
+    "forbidden",
+    "prohibited",
+    "banned",
+    "not-allowed",
+    "denied",
+    "no-entry",
+    "restricted",
+    "cancel",
+    "ban"
+   ],
+   "paths": [
+    {
+     "d": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"
+    },
+    {
+     "d": "M5.7 5.7l12.6 12.6"
+    }
+   ]
+  },
+  "battery": {
+   "category": "Devices",
+   "tags": [
+    "power",
+    "energy",
+    "charge",
+    "level",
+    "phone",
+    "mobile",
+    "empty",
+    "battery"
+   ],
+   "paths": [
+    {
+     "d": "M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2"
+    }
+   ]
+  },
+  "book": {
+   "category": "Document",
+   "tags": [
+    "read",
+    "reading",
+    "library",
+    "education",
+    "study",
+    "literature",
+    "novel",
+    "ebook",
+    "book"
+   ],
+   "paths": [
+    {
+     "d": "M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"
+    },
+    {
+     "d": "M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"
+    },
+    {
+     "d": "M3 6l0 13"
+    },
+    {
+     "d": "M12 6l0 13"
+    },
+    {
+     "d": "M21 6l0 13"
+    }
+   ]
+  },
+  "briefcase": {
+   "category": "Design",
+   "tags": [
+    "briefcase",
+    "business",
+    "work",
+    "job",
+    "portfolio",
+    "bag",
+    "office",
+    "suitcase",
+    "career"
+   ],
+   "paths": [
+    {
+     "d": "M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9"
+    },
+    {
+     "d": "M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2"
+    },
+    {
+     "d": "M12 12l0 .01"
+    },
+    {
+     "d": "M3 13a20 20 0 0 0 18 0"
+    }
+   ]
+  },
+  "bug": {
+   "category": "Development",
+   "tags": [
+    "bug",
+    "debug",
+    "error",
+    "issue",
+    "insect",
+    "beetle",
+    "problem",
+    "fix",
+    "software",
+    "defect"
+   ],
+   "paths": [
+    {
+     "d": "M9 9v-1a3 3 0 0 1 6 0v1"
+    },
+    {
+     "d": "M8 9h8a6 6 0 0 1 1 3v3a5 5 0 0 1 -10 0v-3a6 6 0 0 1 1 -3"
+    },
+    {
+     "d": "M3 13l4 0"
+    },
+    {
+     "d": "M17 13l4 0"
+    },
+    {
+     "d": "M12 20l0 -6"
+    },
+    {
+     "d": "M4 19l3.35 -2"
+    },
+    {
+     "d": "M20 19l-3.35 -2"
+    },
+    {
+     "d": "M4 7l3.75 2.4"
+    },
+    {
+     "d": "M20 7l-3.75 2.4"
+    }
+   ]
+  },
+  "building-bank": {
+   "category": "Buildings",
+   "tags": [
+    "bank",
+    "finance",
+    "money",
+    "institution",
+    "government",
+    "courthouse",
+    "museum",
+    "columns",
+    "building"
+   ],
+   "paths": [
+    {
+     "d": "M3 21l18 0"
+    },
+    {
+     "d": "M3 10l18 0"
+    },
+    {
+     "d": "M5 6l7 -3l7 3"
+    },
+    {
+     "d": "M4 10l0 11"
+    },
+    {
+     "d": "M20 10l0 11"
+    },
+    {
+     "d": "M8 14l0 3"
+    },
+    {
+     "d": "M12 14l0 3"
+    },
+    {
+     "d": "M16 14l0 3"
+    }
+   ]
+  },
+  "building-broadcast-tower": {
+   "category": "Buildings",
+   "tags": [
+    "broadcast-tower",
+    "radio-tower",
+    "antenna",
+    "tower",
+    "transmitter",
+    "signal",
+    "broadcast",
+    "communication",
+    "building"
+   ],
+   "paths": [
+    {
+     "d": "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
+    },
+    {
+     "d": "M16.616 13.924a5 5 0 1 0 -9.23 0"
+    },
+    {
+     "d": "M20.307 15.469a9 9 0 1 0 -16.615 0"
+    },
+    {
+     "d": "M9 21l3 -9l3 9"
+    },
+    {
+     "d": "M10 19h4"
+    }
+   ]
+  },
+  "building": {
+   "category": "Buildings",
+   "tags": [
+    "building",
+    "office",
+    "city",
+    "architecture",
+    "skyscraper",
+    "real-estate",
+    "company",
+    "apartment",
+    "tower"
+   ],
+   "paths": [
+    {
+     "d": "M3 21l18 0"
+    },
+    {
+     "d": "M9 8l1 0"
+    },
+    {
+     "d": "M9 12l1 0"
+    },
+    {
+     "d": "M9 16l1 0"
+    },
+    {
+     "d": "M14 8l1 0"
+    },
+    {
+     "d": "M14 12l1 0"
+    },
+    {
+     "d": "M14 16l1 0"
+    },
+    {
+     "d": "M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16"
+    }
+   ]
+  },
+  "bulb": {
+   "category": "Design",
+   "tags": [
+    "bulb",
+    "lightbulb",
+    "light",
+    "idea",
+    "lamp",
+    "tip",
+    "hint",
+    "creativity",
+    "innovation"
+   ],
+   "paths": [
+    {
+     "d": "M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"
+    },
+    {
+     "d": "M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"
+    },
+    {
+     "d": "M9.7 17l4.6 0"
+    }
+   ]
+  },
+  "calculator": {
+   "category": "Devices",
+   "tags": [
+    "calculator",
+    "math",
+    "calculate",
+    "calculation",
+    "accounting",
+    "arithmetic",
+    "numbers",
+    "finance"
+   ],
+   "paths": [
+    {
+     "d": "M4 5a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -14"
+    },
+    {
+     "d": "M8 8a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1l0 -1"
+    },
+    {
+     "d": "M8 14l0 .01"
+    },
+    {
+     "d": "M12 14l0 .01"
+    },
+    {
+     "d": "M16 14l0 .01"
+    },
+    {
+     "d": "M8 17l0 .01"
+    },
+    {
+     "d": "M12 17l0 .01"
+    },
+    {
+     "d": "M16 17l0 .01"
+    }
+   ]
+  },
+  "calendar": {
+   "category": "System",
+   "tags": [
+    "calendar",
+    "date",
+    "schedule",
+    "event",
+    "day",
+    "month",
+    "planner",
+    "agenda",
+    "appointment",
+    "calender"
+   ],
+   "paths": [
+    {
+     "d": "M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"
+    },
+    {
+     "d": "M16 3v4"
+    },
+    {
+     "d": "M8 3v4"
+    },
+    {
+     "d": "M4 11h16"
+    }
+   ]
+  },
+  "cash": {
+   "category": "E-commerce",
+   "tags": [
+    "cash",
+    "money",
+    "payment",
+    "currency",
+    "finance",
+    "dollar",
+    "banknote",
+    "pay",
+    "bill"
+   ],
+   "paths": [
+    {
+     "d": "M7 15h-3a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v3"
+    },
+    {
+     "d": "M7 10a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"
+    },
+    {
+     "d": "M12 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"
+    }
+   ]
+  },
+  "certificate": {
+   "category": "Document",
+   "tags": [
+    "certificate",
+    "diploma",
+    "award",
+    "document",
+    "license",
+    "qualification",
+    "achievement",
+    "credential",
+    "badge",
+    "seal"
+   ],
+   "paths": [
+    {
+     "d": "M12 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"
+    },
+    {
+     "d": "M13 17.5v4.5l2 -1.5l2 1.5v-4.5"
+    },
+    {
+     "d": "M10 19h-5a2 2 0 0 1 -2 -2v-10c0 -1.1 .9 -2 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -1 1.73"
+    },
+    {
+     "d": "M6 9l12 0"
+    },
+    {
+     "d": "M6 12l3 0"
+    },
+    {
+     "d": "M6 15l2 0"
+    }
+   ]
+  },
+  "chart-bar": {
+   "category": "Charts",
+   "tags": [
+    "chart",
+    "graph",
+    "statistics",
+    "analytics",
+    "data",
+    "report",
+    "diagram",
+    "bar-chart",
+    "bars",
+    "histogram",
+    "column",
+    "visualization",
+    "bar"
+   ],
+   "paths": [
+    {
+     "d": "M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6"
+    },
+    {
+     "d": "M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10"
+    },
+    {
+     "d": "M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14"
+    },
+    {
+     "d": "M4 20h14"
+    }
+   ]
+  },
+  "chart-line": {
+   "category": "Charts",
+   "tags": [
+    "chart",
+    "graph",
+    "statistics",
+    "analytics",
+    "data",
+    "report",
+    "diagram",
+    "line-chart",
+    "trend",
+    "growth",
+    "visualization",
+    "line"
+   ],
+   "paths": [
+    {
+     "d": "M4 19l16 0"
+    },
+    {
+     "d": "M4 15l4 -6l4 2l4 -5l4 4"
+    }
+   ]
+  },
+  "chart-pie": {
+   "category": "Charts",
+   "tags": [
+    "chart",
+    "graph",
+    "statistics",
+    "analytics",
+    "data",
+    "report",
+    "diagram",
+    "pie-chart",
+    "pie",
+    "percentage",
+    "visualization"
+   ],
+   "paths": [
+    {
+     "d": "M10 3.2a9 9 0 1 0 10.8 10.8a1 1 0 0 0 -1 -1h-6.8a2 2 0 0 1 -2 -2v-7a.9 .9 0 0 0 -1 -.8"
+    },
+    {
+     "d": "M15 3.5a9 9 0 0 1 5.5 5.5h-4.5a1 1 0 0 1 -1 -1v-4.5"
+    }
+   ]
+  },
+  "check": {
+   "category": "System",
+   "tags": [
+    "check",
+    "checkmark",
+    "tick",
+    "done",
+    "yes",
+    "ok",
+    "confirm",
+    "success",
+    "approve",
+    "correct",
+    "complete"
+   ],
+   "paths": [
+    {
+     "d": "M5 12l5 5l10 -10"
+    }
+   ]
+  },
+  "clock": {
+   "category": "System",
+   "tags": [
+    "time",
+    "watch",
+    "hour",
+    "schedule",
+    "timer",
+    "clock-face",
+    "history",
+    "pending",
+    "wall-clock",
+    "minutes",
+    "clock"
+   ],
+   "paths": [
+    {
+     "d": "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"
+    },
+    {
+     "d": "M12 7v5l3 3"
+    }
+   ]
+  },
+  "cloud-computing": {
+   "category": "Computers",
+   "tags": [
+    "cloud-computing",
+    "server",
+    "network",
+    "hosting",
+    "data-center",
+    "saas",
+    "online",
+    "infrastructure",
+    "cloud",
+    "computing"
+   ],
+   "paths": [
+    {
+     "d": "M6.657 16c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878"
+    },
+    {
+     "d": "M12 16v5"
+    },
+    {
+     "d": "M16 16v4a1 1 0 0 0 1 1h4"
+    },
+    {
+     "d": "M8 16v4a1 1 0 0 1 -1 1h-4"
+    }
+   ]
+  },
+  "cloud-download": {
+   "category": "System",
+   "tags": [
+    "download",
+    "cloud-download",
+    "save",
+    "sync",
+    "backup",
+    "cloud",
+    "storage",
+    "online",
+    "server"
+   ],
+   "paths": [
+    {
+     "d": "M19 18a3.5 3.5 0 0 0 0 -7h-1a5 4.5 0 0 0 -11 -2a4.6 4.4 0 0 0 -2.1 8.4"
+    },
+    {
+     "d": "M12 13l0 9"
+    },
+    {
+     "d": "M9 19l3 3l3 -3"
+    }
+   ]
+  },
+  "cloud-upload": {
+   "category": "System",
+   "tags": [
+    "upload",
+    "cloud-upload",
+    "sync",
+    "backup",
+    "publish",
+    "cloud",
+    "storage",
+    "online",
+    "server"
+   ],
+   "paths": [
+    {
+     "d": "M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1"
+    },
+    {
+     "d": "M9 15l3 -3l3 3"
+    },
+    {
+     "d": "M12 12l0 9"
+    }
+   ]
+  },
+  "cloud": {
+   "category": "Weather",
+   "tags": [
+    "weather",
+    "cloudy",
+    "cloud-storage",
+    "online",
+    "server",
+    "sync",
+    "internet",
+    "overcast",
+    "forecast",
+    "icloud",
+    "cloud"
+   ],
+   "paths": [
+    {
+     "d": "M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878"
+    }
+   ]
+  },
+  "code": {
+   "category": "Text",
+   "tags": [
+    "brackets",
+    "angle-brackets",
+    "html",
+    "source",
+    "programming",
+    "developer",
+    "coding",
+    "embed",
+    "markup",
+    "tag",
+    "code"
+   ],
+   "paths": [
+    {
+     "d": "M7 8l-4 4l4 4"
+    },
+    {
+     "d": "M17 8l4 4l-4 4"
+    },
+    {
+     "d": "M14 4l-4 16"
+    }
+   ]
+  },
+  "coin": {
+   "category": "E-commerce",
+   "tags": [
+    "coin",
+    "dollar",
+    "money",
+    "cash",
+    "currency",
+    "payment",
+    "finance",
+    "price",
+    "change",
+    "token"
+   ],
+   "paths": [
+    {
+     "d": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"
+    },
+    {
+     "d": "M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1"
+    },
+    {
+     "d": "M12 7v10"
+    }
+   ]
+  },
+  "cpu": {
+   "category": "Devices",
+   "tags": [
+    "cpu",
+    "processor",
+    "chip",
+    "microchip",
+    "hardware",
+    "computer",
+    "semiconductor",
+    "core",
+    "integrated-circuit"
+   ],
+   "paths": [
+    {
+     "d": "M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12"
+    },
+    {
+     "d": "M9 9h6v6h-6l0 -6"
+    },
+    {
+     "d": "M3 10h2"
+    },
+    {
+     "d": "M3 14h2"
+    },
+    {
+     "d": "M10 3v2"
+    },
+    {
+     "d": "M14 3v2"
+    },
+    {
+     "d": "M21 10h-2"
+    },
+    {
+     "d": "M21 14h-2"
+    },
+    {
+     "d": "M14 21v-2"
+    },
+    {
+     "d": "M10 21v-2"
+    }
+   ]
+  },
+  "credit-card": {
+   "category": "E-commerce",
+   "tags": [
+    "credit-card",
+    "card",
+    "payment",
+    "pay",
+    "debit-card",
+    "bank-card",
+    "checkout",
+    "purchase",
+    "billing",
+    "money",
+    "visa",
+    "mastercard",
+    "credit"
+   ],
+   "paths": [
+    {
+     "d": "M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8"
+    },
+    {
+     "d": "M3 10l18 0"
+    },
+    {
+     "d": "M7 15l.01 0"
+    },
+    {
+     "d": "M11 15l2 0"
+    }
+   ]
+  },
+  "database": {
+   "category": "Database",
+   "tags": [
+    "database",
+    "db",
+    "data",
+    "storage",
+    "sql",
+    "server",
+    "records",
+    "table",
+    "backend",
+    "disk"
+   ],
+   "paths": [
+    {
+     "d": "M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0"
+    },
+    {
+     "d": "M4 6v6a8 3 0 0 0 16 0v-6"
+    },
+    {
+     "d": "M4 12v6a8 3 0 0 0 16 0v-6"
+    }
+   ]
+  },
+  "device-desktop": {
+   "category": "Devices",
+   "tags": [
+    "desktop",
+    "monitor",
+    "computer",
+    "screen",
+    "pc",
+    "display",
+    "workstation",
+    "device",
+    "imac"
+   ],
+   "paths": [
+    {
+     "d": "M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10"
+    },
+    {
+     "d": "M7 20h10"
+    },
+    {
+     "d": "M9 16v4"
+    },
+    {
+     "d": "M15 16v4"
+    }
+   ]
+  },
+  "device-laptop": {
+   "category": "Devices",
+   "tags": [
+    "laptop",
+    "notebook",
+    "macbook",
+    "computer",
+    "pc",
+    "portable",
+    "workstation",
+    "screen",
+    "device"
+   ],
+   "paths": [
+    {
+     "d": "M3 19l18 0"
+    },
+    {
+     "d": "M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"
+    }
+   ]
+  },
+  "device-mobile": {
+   "category": "Devices",
+   "tags": [
+    "phone",
+    "smartphone",
+    "iphone",
+    "android",
+    "cellphone",
+    "cell-phone",
+    "mobile-phone",
+    "handset",
+    "device",
+    "app",
+    "mobile"
+   ],
+   "paths": [
+    {
+     "d": "M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14"
+    },
+    {
+     "d": "M11 4h2"
+    },
+    {
+     "d": "M12 17v.01"
+    }
+   ]
+  },
+  "dice-5": {
+   "category": "Games",
+   "tags": [
+    "dice",
+    "die",
+    "five",
+    "number-5",
+    "game",
+    "board-game",
+    "random",
+    "roll",
+    "gambling",
+    "chance"
+   ],
+   "paths": [
+    {
+     "d": "M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14"
+    },
+    {
+     "d": "M8 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0",
+     "fill": true
+    },
+    {
+     "d": "M15 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0",
+     "fill": true
+    },
+    {
+     "d": "M15 15.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0",
+     "fill": true
+    },
+    {
+     "d": "M8 15.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0",
+     "fill": true
+    },
+    {
+     "d": "M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0",
+     "fill": true
+    }
+   ]
+  },
+  "eye": {
+   "category": "System",
+   "tags": [
+    "eye",
+    "view",
+    "visibility",
+    "show",
+    "see",
+    "preview",
+    "visible",
+    "watch",
+    "vision",
+    "password-show"
+   ],
+   "paths": [
+    {
+     "d": "M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"
+    },
+    {
+     "d": "M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"
+    }
+   ]
+  },
+  "file-text": {
+   "category": "Document",
+   "tags": [
+    "text",
+    "document",
+    "txt",
+    "doc",
+    "article",
+    "page",
+    "notes",
+    "file",
+    "content",
+    "paper"
+   ],
+   "paths": [
+    {
+     "d": "M14 3v4a1 1 0 0 0 1 1h4"
+    },
+    {
+     "d": "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"
+    },
+    {
+     "d": "M9 9l1 0"
+    },
+    {
+     "d": "M9 13l6 0"
+    },
+    {
+     "d": "M9 17l6 0"
+    }
+   ]
+  },
+  "file": {
+   "category": "Document",
+   "tags": [
+    "file",
+    "document",
+    "page",
+    "paper",
+    "doc",
+    "sheet",
+    "blank",
+    "new-file",
+    "draft"
+   ],
+   "paths": [
+    {
+     "d": "M14 3v4a1 1 0 0 0 1 1h4"
+    },
+    {
+     "d": "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"
+    }
+   ]
+  },
+  "filter": {
+   "category": "System",
+   "tags": [
+    "filter",
+    "funnel",
+    "filtering",
+    "sort",
+    "refine",
+    "narrow",
+    "search-options",
+    "query",
+    "conditions"
+   ],
+   "paths": [
+    {
+     "d": "M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227"
+    }
+   ]
+  },
+  "fingerprint": {
+   "category": "System",
+   "tags": [
+    "fingerprint",
+    "biometric",
+    "touch-id",
+    "authentication",
+    "identity",
+    "security",
+    "unlock",
+    "scan",
+    "login",
+    "id"
+   ],
+   "paths": [
+    {
+     "d": "M18.9 7a8 8 0 0 1 1.1 5v1a6 6 0 0 0 .8 3"
+    },
+    {
+     "d": "M8 11a4 4 0 0 1 8 0v1a10 10 0 0 0 2 6"
+    },
+    {
+     "d": "M12 11v2a14 14 0 0 0 2.5 8"
+    },
+    {
+     "d": "M8 15a18 18 0 0 0 1.8 6"
+    },
+    {
+     "d": "M4.9 19a22 22 0 0 1 -.9 -7v-1a8 8 0 0 1 12 -6.95"
+    }
+   ]
+  },
+  "flag": {
+   "category": "Map",
+   "tags": [
+    "flag",
+    "report",
+    "banner",
+    "milestone",
+    "mark",
+    "country",
+    "goal",
+    "nation",
+    "finish"
+   ],
+   "paths": [
+    {
+     "d": "M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9"
+    },
+    {
+     "d": "M5 21v-7"
+    }
+   ]
+  },
+  "folder": {
+   "category": "Document",
+   "tags": [
+    "folder",
+    "directory",
+    "dir",
+    "files",
+    "archive",
+    "project",
+    "category",
+    "organize",
+    "storage"
+   ],
+   "paths": [
+    {
+     "d": "M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"
+    }
+   ]
+  },
+  "home": {
+   "category": "Buildings",
+   "tags": [
+    "home",
+    "house",
+    "homepage",
+    "main",
+    "start",
+    "dashboard",
+    "building",
+    "residence",
+    "real-estate"
+   ],
+   "paths": [
+    {
+     "d": "M5 12l-2 0l9 -9l9 9l-2 0"
+    },
+    {
+     "d": "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"
+    },
+    {
+     "d": "M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"
+    }
+   ]
+  },
+  "id-badge-2": {
+   "category": "System",
+   "tags": [
+    "id-badge",
+    "badge",
+    "employee",
+    "identity",
+    "identification",
+    "pass",
+    "lanyard",
+    "name-tag",
+    "access-card",
+    "id"
+   ],
+   "paths": [
+    {
+     "d": "M7 12h3v4h-3l0 -4"
+    },
+    {
+     "d": "M10 6h-6a1 1 0 0 0 -1 1v12a1 1 0 0 0 1 1h16a1 1 0 0 0 1 -1v-12a1 1 0 0 0 -1 -1h-6"
+    },
+    {
+     "d": "M10 4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -3"
+    },
+    {
+     "d": "M14 16h2"
+    },
+    {
+     "d": "M14 12h4"
+    }
+   ]
+  },
+  "key": {
+   "category": "Design",
+   "tags": [
+    "key",
+    "password",
+    "login",
+    "access",
+    "authentication",
+    "unlock",
+    "security",
+    "credential",
+    "api-key"
+   ],
+   "paths": [
+    {
+     "d": "M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0"
+    },
+    {
+     "d": "M15 9h.01"
+    }
+   ]
+  },
+  "keyboard": {
+   "category": "Devices",
+   "tags": [
+    "keyboard",
+    "typing",
+    "input",
+    "keys",
+    "computer",
+    "hardware",
+    "device",
+    "type"
+   ],
+   "paths": [
+    {
+     "d": "M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8"
+    },
+    {
+     "d": "M6 10l0 .01"
+    },
+    {
+     "d": "M10 10l0 .01"
+    },
+    {
+     "d": "M14 10l0 .01"
+    },
+    {
+     "d": "M18 10l0 .01"
+    },
+    {
+     "d": "M6 14l0 .01"
+    },
+    {
+     "d": "M18 14l0 .01"
+    },
+    {
+     "d": "M10 14l4 .01"
+    }
+   ]
+  },
+  "link": {
+   "category": "Text",
+   "tags": [
+    "link",
+    "url",
+    "hyperlink",
+    "chain",
+    "anchor",
+    "connection",
+    "href",
+    "attach"
+   ],
+   "paths": [
+    {
+     "d": "M9 15l6 -6"
+    },
+    {
+     "d": "M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"
+    },
+    {
+     "d": "M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"
+    }
+   ]
+  },
+  "list-numbers": {
+   "category": "Text",
+   "tags": [
+    "numbered-list",
+    "ordered-list",
+    "ol",
+    "numbers",
+    "list",
+    "text-editor"
+   ],
+   "paths": [
+    {
+     "d": "M11 6h9"
+    },
+    {
+     "d": "M11 12h9"
+    },
+    {
+     "d": "M12 18h8"
+    },
+    {
+     "d": "M4 16a2 2 0 1 1 4 0c0 .591 -.5 1 -1 1.5l-3 2.5h4"
+    },
+    {
+     "d": "M6 10v-6l-2 2"
+    }
+   ]
+  },
+  "lock-open": {
+   "category": "System",
+   "tags": [
+    "unlock",
+    "unlocked",
+    "open",
+    "lock",
+    "padlock",
+    "security",
+    "access"
+   ],
+   "paths": [
+    {
+     "d": "M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"
+    },
+    {
+     "d": "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
+    },
+    {
+     "d": "M8 11v-5a4 4 0 0 1 8 0"
+    }
+   ]
+  },
+  "lock": {
+   "category": "System",
+   "tags": [
+    "lock",
+    "padlock",
+    "locked",
+    "security",
+    "secure",
+    "password",
+    "private",
+    "protected"
+   ],
+   "paths": [
+    {
+     "d": "M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6"
+    },
+    {
+     "d": "M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"
+    },
+    {
+     "d": "M8 11v-4a4 4 0 1 1 8 0v4"
+    }
+   ]
+  },
+  "mail": {
+   "category": "Communication",
+   "tags": [
+    "mail",
+    "email",
+    "envelope",
+    "message",
+    "inbox",
+    "letter",
+    "e-mail",
+    "contact"
+   ],
+   "paths": [
+    {
+     "d": "M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"
+    },
+    {
+     "d": "M3 7l9 6l9 -6"
+    }
+   ]
+  },
+  "map-pin": {
+   "category": "Map",
+   "tags": [
+    "pin",
+    "marker",
+    "location",
+    "place",
+    "gps",
+    "map",
+    "point",
+    "poi",
+    "destination"
+   ],
+   "paths": [
+    {
+     "d": "M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"
+    },
+    {
+     "d": "M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0"
+    }
+   ]
+  },
+  "math-function": {
+   "category": "Math",
+   "tags": [
+    "function",
+    "fx",
+    "formula",
+    "equation",
+    "spreadsheet",
+    "excel",
+    "mathematics",
+    "expression",
+    "math"
+   ],
+   "paths": [
+    {
+     "d": "M3 19a2 2 0 0 0 2 2c2 0 2 -4 3 -9s1 -9 3 -9a2 2 0 0 1 2 2"
+    },
+    {
+     "d": "M5 12h6"
+    },
+    {
+     "d": "M15 12l6 6"
+    },
+    {
+     "d": "M15 18l6 -6"
+    }
+   ]
+  },
+  "message": {
+   "category": "Communication",
+   "tags": [
+    "chat",
+    "comment",
+    "speech-bubble",
+    "conversation",
+    "sms",
+    "text-message",
+    "reply",
+    "communication",
+    "dm",
+    "messaging",
+    "feedback",
+    "inbox",
+    "message"
+   ],
+   "paths": [
+    {
+     "d": "M8 9h8"
+    },
+    {
+     "d": "M8 13h6"
+    },
+    {
+     "d": "M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12"
+    }
+   ]
+  },
+  "messages": {
+   "category": "Communication",
+   "tags": [
+    "chat",
+    "conversation",
+    "comments",
+    "discussion",
+    "dialogue",
+    "thread",
+    "speech-bubbles",
+    "forum",
+    "group-chat",
+    "communication",
+    "messages"
+   ],
+   "paths": [
+    {
+     "d": "M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10"
+    },
+    {
+     "d": "M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2"
+    }
+   ]
+  },
+  "microphone": {
+   "category": "Media",
+   "tags": [
+    "mic",
+    "record",
+    "voice",
+    "audio",
+    "sound",
+    "speak",
+    "podcast",
+    "recording",
+    "dictation",
+    "input",
+    "microphone"
+   ],
+   "paths": [
+    {
+     "d": "M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5"
+    },
+    {
+     "d": "M5 10a7 7 0 0 0 14 0"
+    },
+    {
+     "d": "M8 21l8 0"
+    },
+    {
+     "d": "M12 17l0 4"
+    }
+   ]
+  },
+  "network": {
+   "category": "Computers",
+   "tags": [
+    "internet",
+    "connection",
+    "globe",
+    "web",
+    "world-wide",
+    "lan",
+    "wifi",
+    "online",
+    "communication",
+    "network"
+   ],
+   "paths": [
+    {
+     "d": "M6 9a6 6 0 1 0 12 0a6 6 0 0 0 -12 0"
+    },
+    {
+     "d": "M12 3c1.333 .333 2 2.333 2 6s-.667 5.667 -2 6"
+    },
+    {
+     "d": "M12 3c-1.333 .333 -2 2.333 -2 6s.667 5.667 2 6"
+    },
+    {
+     "d": "M6 9h12"
+    },
+    {
+     "d": "M3 20h7"
+    },
+    {
+     "d": "M14 20h7"
+    },
+    {
+     "d": "M10 20a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"
+    },
+    {
+     "d": "M12 15v3"
+    }
+   ]
+  },
+  "notebook": {
+   "category": "Document",
+   "tags": [
+    "notepad",
+    "journal",
+    "diary",
+    "book",
+    "notes",
+    "writing",
+    "study",
+    "planner",
+    "notebook"
+   ],
+   "paths": [
+    {
+     "d": "M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18"
+    },
+    {
+     "d": "M13 8l2 0"
+    },
+    {
+     "d": "M13 12l2 0"
+    }
+   ]
+  },
+  "package": {
+   "category": "E-commerce",
+   "tags": [
+    "box",
+    "parcel",
+    "delivery",
+    "shipping",
+    "product",
+    "cube",
+    "container",
+    "3d",
+    "package"
+   ],
+   "paths": [
+    {
+     "d": "M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5"
+    },
+    {
+     "d": "M12 12l8 -4.5"
+    },
+    {
+     "d": "M12 12l0 9"
+    },
+    {
+     "d": "M12 12l-8 -4.5"
+    },
+    {
+     "d": "M16 5.25l-8 4.5"
+    }
+   ]
+  },
+  "packages": {
+   "category": "Development",
+   "tags": [
+    "boxes",
+    "parcels",
+    "delivery",
+    "shipping",
+    "products",
+    "stack",
+    "inventory",
+    "warehouse",
+    "packages"
+   ],
+   "paths": [
+    {
+     "d": "M7 16.5l-5 -3l5 -3l5 3v5.5l-5 3l0 -5.5"
+    },
+    {
+     "d": "M2 13.5v5.5l5 3"
+    },
+    {
+     "d": "M7 16.545l5 -3.03"
+    },
+    {
+     "d": "M17 16.5l-5 -3l5 -3l5 3v5.5l-5 3l0 -5.5"
+    },
+    {
+     "d": "M12 19l5 3"
+    },
+    {
+     "d": "M17 16.5l5 -3"
+    },
+    {
+     "d": "M12 13.5v-5.5l-5 -3l5 -3l5 3v5.5"
+    },
+    {
+     "d": "M7 5.03v5.455"
+    },
+    {
+     "d": "M12 8l5 -3"
+    }
+   ]
+  },
+  "pencil": {
+   "category": "Design",
+   "tags": [
+    "edit",
+    "write",
+    "draw",
+    "modify",
+    "pen",
+    "compose",
+    "update",
+    "change",
+    "rename",
+    "sketch",
+    "annotate",
+    "pencil"
+   ],
+   "paths": [
+    {
+     "d": "M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"
+    },
+    {
+     "d": "M13.5 6.5l4 4"
+    }
+   ]
+  },
+  "plug-connected": {
+   "category": "Devices",
+   "tags": [
+    "connected",
+    "plugged-in",
+    "plugin",
+    "connection",
+    "integration",
+    "link",
+    "power",
+    "socket",
+    "cable",
+    "online",
+    "plug"
+   ],
+   "paths": [
+    {
+     "d": "M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5"
+    },
+    {
+     "d": "M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5"
+    },
+    {
+     "d": "M3 21l2.5 -2.5"
+    },
+    {
+     "d": "M18.5 5.5l2.5 -2.5"
+    },
+    {
+     "d": "M10 11l-2 2"
+    },
+    {
+     "d": "M13 14l-2 2"
+    }
+   ]
+  },
+  "printer": {
+   "category": "Devices",
+   "tags": [
+    "print",
+    "printing",
+    "paper",
+    "office",
+    "fax",
+    "device",
+    "document",
+    "hardcopy",
+    "printer"
+   ],
+   "paths": [
+    {
+     "d": "M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2"
+    },
+    {
+     "d": "M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4"
+    },
+    {
+     "d": "M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4"
+    }
+   ]
+  },
+  "quote": {
+   "category": "Text",
+   "tags": [
+    "quotation",
+    "quotation-marks",
+    "blockquote",
+    "citation",
+    "testimonial",
+    "cite",
+    "text",
+    "punctuation",
+    "quote"
+   ],
+   "paths": [
+    {
+     "d": "M10 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5"
+    },
+    {
+     "d": "M19 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5"
+    }
+   ]
+  },
+  "receipt": {
+   "category": "Document",
+   "tags": [
+    "bill",
+    "invoice",
+    "payment",
+    "purchase",
+    "transaction",
+    "money",
+    "shopping",
+    "paper",
+    "total",
+    "tax",
+    "receipt"
+   ],
+   "paths": [
+    {
+     "d": "M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2m4 -14h6m-6 4h6m-2 4h2"
+    }
+   ]
+  },
+  "refresh": {
+   "category": "Arrows",
+   "tags": [
+    "reload",
+    "sync",
+    "update",
+    "reset",
+    "arrows",
+    "loader",
+    "spinner",
+    "restart",
+    "refresh"
+   ],
+   "paths": [
+    {
+     "d": "M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"
+    },
+    {
+     "d": "M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"
+    }
+   ]
+  },
+  "router": {
+   "category": "Devices",
+   "tags": [
+    "wifi",
+    "wireless",
+    "modem",
+    "internet",
+    "network",
+    "access-point",
+    "lan",
+    "router"
+   ],
+   "paths": [
+    {
+     "d": "M3 15a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -4"
+    },
+    {
+     "d": "M17 17l0 .01"
+    },
+    {
+     "d": "M13 17l0 .01"
+    },
+    {
+     "d": "M15 13l0 -2"
+    },
+    {
+     "d": "M11.75 8.75a4 4 0 0 1 6.5 0"
+    },
+    {
+     "d": "M8.5 6.5a8 8 0 0 1 13 0"
+    }
+   ]
+  },
+  "scale": {
+   "category": "System",
+   "tags": [
+    "balance",
+    "scales",
+    "justice",
+    "law",
+    "weigh",
+    "libra",
+    "legal",
+    "equality",
+    "scale"
+   ],
+   "paths": [
+    {
+     "d": "M7 20l10 0"
+    },
+    {
+     "d": "M6 6l6 -1l6 1"
+    },
+    {
+     "d": "M12 3l0 17"
+    },
+    {
+     "d": "M9 12l-3 -6l-3 6a3 3 0 0 0 6 0"
+    },
+    {
+     "d": "M21 12l-3 -6l-3 6a3 3 0 0 0 6 0"
+    }
+   ]
+  },
+  "school": {
+   "category": "Map",
+   "tags": [
+    "graduation",
+    "education",
+    "student",
+    "mortarboard",
+    "university",
+    "college",
+    "academic",
+    "hat",
+    "learning"
+   ],
+   "paths": [
+    {
+     "d": "M22 9l-10 -4l-10 4l10 4l10 -4v6"
+    },
+    {
+     "d": "M6 10.6v5.4a6 3 0 0 0 12 0v-5.4"
+    }
+   ]
+  },
+  "search": {
+   "category": "System",
+   "tags": [
+    "find",
+    "magnifier",
+    "magnifying-glass",
+    "lookup",
+    "zoom",
+    "explore",
+    "query",
+    "browse",
+    "search"
+   ],
+   "paths": [
+    {
+     "d": "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"
+    },
+    {
+     "d": "M21 21l-6 -6"
+    }
+   ]
+  },
+  "server-2": {
+   "category": "Devices",
+   "tags": [
+    "database",
+    "hosting",
+    "datacenter",
+    "backend",
+    "storage",
+    "rack",
+    "cloud",
+    "server"
+   ],
+   "paths": [
+    {
+     "d": "M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"
+    },
+    {
+     "d": "M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"
+    },
+    {
+     "d": "M7 8l0 .01"
+    },
+    {
+     "d": "M7 16l0 .01"
+    },
+    {
+     "d": "M11 8h6"
+    },
+    {
+     "d": "M11 16h6"
+    }
+   ]
+  },
+  "server": {
+   "category": "Devices",
+   "tags": [
+    "database",
+    "hosting",
+    "datacenter",
+    "backend",
+    "storage",
+    "rack",
+    "cloud",
+    "server"
+   ],
+   "paths": [
+    {
+     "d": "M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"
+    },
+    {
+     "d": "M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"
+    },
+    {
+     "d": "M7 8l0 .01"
+    },
+    {
+     "d": "M7 16l0 .01"
+    }
+   ]
+  },
+  "settings": {
+   "category": "System",
+   "tags": [
+    "cog",
+    "gear",
+    "preferences",
+    "configuration",
+    "options",
+    "config",
+    "setup",
+    "control",
+    "settings"
+   ],
+   "paths": [
+    {
+     "d": "M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"
+    },
+    {
+     "d": "M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"
+    }
+   ]
+  },
+  "shield-check": {
+   "category": "System",
+   "tags": [
+    "security",
+    "protection",
+    "protect",
+    "verified",
+    "secured",
+    "safe",
+    "approved",
+    "check",
+    "tick",
+    "guard",
+    "safety",
+    "secure",
+    "shield"
+   ],
+   "paths": [
+    {
+     "d": "M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06"
+    },
+    {
+     "d": "M15 19l2 2l4 -4"
+    }
+   ]
+  },
+  "shield-lock": {
+   "category": "System",
+   "tags": [
+    "security",
+    "protection",
+    "protect",
+    "lock",
+    "locked",
+    "private",
+    "encrypted",
+    "password",
+    "guard",
+    "safety",
+    "secure",
+    "shield"
+   ],
+   "paths": [
+    {
+     "d": "M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"
+    },
+    {
+     "d": "M11 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
+    },
+    {
+     "d": "M12 12l0 2.5"
+    }
+   ]
+  },
+  "shield": {
+   "category": "System",
+   "tags": [
+    "security",
+    "protection",
+    "protect",
+    "guard",
+    "safety",
+    "secure",
+    "defense",
+    "antivirus",
+    "shield"
+   ],
+   "paths": [
+    {
+     "d": "M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"
+    }
+   ]
+  },
+  "speakerphone": {
+   "category": "Media",
+   "tags": [
+    "megaphone",
+    "bullhorn",
+    "loudspeaker",
+    "announcement",
+    "marketing",
+    "promotion",
+    "broadcast",
+    "speakerphone"
+   ],
+   "paths": [
+    {
+     "d": "M18 8a3 3 0 0 1 0 6"
+    },
+    {
+     "d": "M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5"
+    },
+    {
+     "d": "M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8"
+    }
+   ]
+  },
+  "spy": {
+   "category": "System",
+   "tags": [
+    "incognito",
+    "private-browsing",
+    "privacy",
+    "anonymous",
+    "secret",
+    "agent",
+    "detective",
+    "spy"
+   ],
+   "paths": [
+    {
+     "d": "M3 11h18"
+    },
+    {
+     "d": "M5 11v-4a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v4"
+    },
+    {
+     "d": "M4 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"
+    },
+    {
+     "d": "M14 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"
+    },
+    {
+     "d": "M10 17h4"
+    }
+   ]
+  },
+  "table": {
+   "category": "Database",
+   "tags": [
+    "spreadsheet",
+    "grid",
+    "data",
+    "rows",
+    "columns",
+    "sheet",
+    "excel",
+    "cells",
+    "database",
+    "table"
+   ],
+   "paths": [
+    {
+     "d": "M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14"
+    },
+    {
+     "d": "M3 10h18"
+    },
+    {
+     "d": "M10 3v18"
+    }
+   ]
+  },
+  "target": {
+   "category": "Map",
+   "tags": [
+    "bullseye",
+    "aim",
+    "goal",
+    "focus",
+    "objective",
+    "crosshair",
+    "target",
+    "goals"
+   ],
+   "paths": [
+    {
+     "d": "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
+    },
+    {
+     "d": "M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"
+    },
+    {
+     "d": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"
+    }
+   ]
+  },
+  "terminal-2": {
+   "category": "Development",
+   "tags": [
+    "console",
+    "command-line",
+    "cli",
+    "shell",
+    "prompt",
+    "bash",
+    "cmd",
+    "command",
+    "window",
+    "code",
+    "terminal"
+   ],
+   "paths": [
+    {
+     "d": "M8 9l3 3l-3 3"
+    },
+    {
+     "d": "M13 15l3 0"
+    },
+    {
+     "d": "M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -12"
+    }
+   ]
+  },
+  "topology-star-3": {
+   "category": "Computers",
+   "tags": [
+    "topology",
+    "network",
+    "star",
+    "hub",
+    "nodes",
+    "connection",
+    "diagram",
+    "infrastructure",
+    "lan"
+   ],
+   "paths": [
+    {
+     "d": "M10 19a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"
+    },
+    {
+     "d": "M18 5a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"
+    },
+    {
+     "d": "M10 5a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"
+    },
+    {
+     "d": "M6 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"
+    },
+    {
+     "d": "M18 19a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"
+    },
+    {
+     "d": "M14 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"
+    },
+    {
+     "d": "M22 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0"
+    },
+    {
+     "d": "M6 12h4"
+    },
+    {
+     "d": "M14 12h4"
+    },
+    {
+     "d": "M15 7l-2 3"
+    },
+    {
+     "d": "M9 7l2 3"
+    },
+    {
+     "d": "M11 14l-2 3"
+    },
+    {
+     "d": "M13 14l2 3"
+    }
+   ]
+  },
+  "transfer": {
+   "category": "System",
+   "tags": [
+    "transfer",
+    "swap",
+    "exchange",
+    "arrows",
+    "move",
+    "send",
+    "receive",
+    "transaction"
+   ],
+   "paths": [
+    {
+     "d": "M20 10h-16l5.5 -6"
+    },
+    {
+     "d": "M4 14h16l-5.5 6"
+    }
+   ]
+  },
+  "trash": {
+   "category": "System",
+   "tags": [
+    "delete",
+    "remove",
+    "bin",
+    "garbage",
+    "rubbish",
+    "waste-basket",
+    "trash-can",
+    "recycle-bin",
+    "trash"
+   ],
+   "paths": [
+    {
+     "d": "M4 7l16 0"
+    },
+    {
+     "d": "M10 11l0 6"
+    },
+    {
+     "d": "M14 11l0 6"
+    },
+    {
+     "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"
+    },
+    {
+     "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"
+    }
+   ]
+  },
+  "user-shield": {
+   "category": "System",
+   "tags": [
+    "person",
+    "account",
+    "profile",
+    "avatar",
+    "member",
+    "security",
+    "protection",
+    "admin",
+    "privacy",
+    "secure",
+    "guard",
+    "shield"
+   ],
+   "paths": [
+    {
+     "d": "M6 21v-2a4 4 0 0 1 4 -4h2"
+    },
+    {
+     "d": "M22 16c0 4 -2.5 6 -3.5 6s-3.5 -2 -3.5 -6c1 0 2.5 -.5 3.5 -1.5c1 1 2.5 1.5 3.5 1.5"
+    },
+    {
+     "d": "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"
+    }
+   ]
+  },
+  "user": {
+   "category": "System",
+   "tags": [
+    "person",
+    "account",
+    "profile",
+    "avatar",
+    "member",
+    "people",
+    "human",
+    "login",
+    "identity",
+    "user"
+   ],
+   "paths": [
+    {
+     "d": "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"
+    },
+    {
+     "d": "M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"
+    }
+   ]
+  },
+  "users-group": {
+   "category": "System",
+   "tags": [
+    "people",
+    "group",
+    "team",
+    "persons",
+    "community",
+    "organization",
+    "members",
+    "crowd"
+   ],
+   "paths": [
+    {
+     "d": "M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"
+    },
+    {
+     "d": "M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1"
+    },
+    {
+     "d": "M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"
+    },
+    {
+     "d": "M17 10h2a2 2 0 0 1 2 2v1"
+    },
+    {
+     "d": "M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"
+    },
+    {
+     "d": "M3 13v-1a2 2 0 0 1 2 -2h2"
+    }
+   ]
+  },
+  "users": {
+   "category": "System",
+   "tags": [
+    "people",
+    "group",
+    "team",
+    "persons",
+    "accounts",
+    "members",
+    "community",
+    "user",
+    "users"
+   ],
+   "paths": [
+    {
+     "d": "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"
+    },
+    {
+     "d": "M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"
+    },
+    {
+     "d": "M16 3.13a4 4 0 0 1 0 7.75"
+    },
+    {
+     "d": "M21 21v-2a4 4 0 0 0 -3 -3.85"
+    }
+   ]
+  },
+  "virus": {
+   "category": "Health",
+   "tags": [
+    "virus",
+    "bacteria",
+    "germ",
+    "infection",
+    "disease",
+    "covid",
+    "bug",
+    "pathogen"
+   ],
+   "paths": [
+    {
+     "d": "M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"
+    },
+    {
+     "d": "M12 7v-4"
+    },
+    {
+     "d": "M11 3h2"
+    },
+    {
+     "d": "M15.536 8.464l2.828 -2.828"
+    },
+    {
+     "d": "M17.657 4.929l1.414 1.414"
+    },
+    {
+     "d": "M17 12h4"
+    },
+    {
+     "d": "M21 11v2"
+    },
+    {
+     "d": "M15.535 15.536l2.829 2.828"
+    },
+    {
+     "d": "M19.071 17.657l-1.414 1.414"
+    },
+    {
+     "d": "M12 17v4"
+    },
+    {
+     "d": "M13 21h-2"
+    },
+    {
+     "d": "M8.465 15.536l-2.829 2.828"
+    },
+    {
+     "d": "M6.343 19.071l-1.413 -1.414"
+    },
+    {
+     "d": "M7 12h-4"
+    },
+    {
+     "d": "M3 13v-2"
+    },
+    {
+     "d": "M8.464 8.464l-2.828 -2.828"
+    },
+    {
+     "d": "M4.929 6.343l1.414 -1.413"
+    }
+   ]
+  },
+  "wallet": {
+   "category": "E-commerce",
+   "tags": [
+    "wallet",
+    "money",
+    "payment",
+    "purse",
+    "finance",
+    "cash",
+    "billfold",
+    "bricks"
+   ],
+   "paths": [
+    {
+     "d": "M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12"
+    },
+    {
+     "d": "M20 12v4h-4a2 2 0 0 1 0 -4h4"
+    }
+   ]
+  },
+  "wifi": {
+   "category": "Devices",
+   "tags": [
+    "wifi",
+    "wi-fi",
+    "wireless",
+    "internet",
+    "network",
+    "signal",
+    "connection",
+    "hotspot"
+   ],
+   "paths": [
+    {
+     "d": "M12 18l.01 0"
+    },
+    {
+     "d": "M9.172 15.172a4 4 0 0 1 5.656 0"
+    },
+    {
+     "d": "M6.343 12.343a8 8 0 0 1 11.314 0"
+    },
+    {
+     "d": "M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0"
+    }
+   ]
+  },
+  "world-www": {
+   "category": "Map",
+   "tags": [
+    "www",
+    "website",
+    "web",
+    "internet",
+    "url",
+    "domain",
+    "browser",
+    "globe",
+    "world"
+   ],
+   "paths": [
+    {
+     "d": "M19.5 7a9 9 0 0 0 -7.5 -4a8.991 8.991 0 0 0 -7.484 4"
+    },
+    {
+     "d": "M11.5 3a16.989 16.989 0 0 0 -1.826 4"
+    },
+    {
+     "d": "M12.5 3a16.989 16.989 0 0 1 1.828 4"
+    },
+    {
+     "d": "M19.5 17a9 9 0 0 1 -7.5 4a8.991 8.991 0 0 1 -7.484 -4"
+    },
+    {
+     "d": "M11.5 21a16.989 16.989 0 0 1 -1.826 -4"
+    },
+    {
+     "d": "M12.5 21a16.989 16.989 0 0 0 1.828 -4"
+    },
+    {
+     "d": "M2 10l1 4l1.5 -4l1.5 4l1 -4"
+    },
+    {
+     "d": "M17 10l1 4l1.5 -4l1.5 4l1 -4"
+    },
+    {
+     "d": "M9.5 10l1 4l1.5 -4l1.5 4l1 -4"
+    }
+   ]
+  },
+  "world": {
+   "category": "Map",
+   "tags": [
+    "globe",
+    "earth",
+    "world",
+    "internet",
+    "global",
+    "web",
+    "international",
+    "language",
+    "planet"
+   ],
+   "paths": [
+    {
+     "d": "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"
+    },
+    {
+     "d": "M3.6 9h16.8"
+    },
+    {
+     "d": "M3.6 15h16.8"
+    },
+    {
+     "d": "M11.5 3a17 17 0 0 0 0 18"
+    },
+    {
+     "d": "M12.5 3a17 17 0 0 1 0 18"
+    }
+   ]
+  },
+  "writing": {
+   "category": "Text",
+   "tags": [
+    "writing",
+    "pen",
+    "write",
+    "note",
+    "edit",
+    "compose",
+    "document",
+    "signing"
+   ],
+   "paths": [
+    {
+     "d": "M20 17v-12c0 -1.121 -.879 -2 -2 -2s-2 .879 -2 2v12l2 2l2 -2"
+    },
+    {
+     "d": "M16 7h4"
+    },
+    {
+     "d": "M18 19h-13a2 2 0 1 1 0 -4h4a2 2 0 1 0 0 -4h-3"
+    }
+   ]
+  },
+  "x": {
+   "category": "System",
+   "tags": [
+    "close",
+    "cancel",
+    "remove",
+    "delete",
+    "dismiss",
+    "exit",
+    "clear",
+    "cross",
+    "times",
+    "multiply",
+    "x"
+   ],
+   "paths": [
+    {
+     "d": "M18 6l-12 12"
+    },
+    {
+     "d": "M6 6l12 12"
+    }
+   ]
+  }
+ }
+}

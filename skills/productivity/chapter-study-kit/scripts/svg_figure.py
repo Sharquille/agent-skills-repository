@@ -8,6 +8,9 @@ Stdlib only; no network.
 """
 from __future__ import annotations
 
+import json
+from functools import lru_cache
+import re
 from pathlib import Path
 
 # Same meaning, same colour, in every figure (references/visual-language.md).
@@ -105,6 +108,49 @@ def bracket(x: float, y1: float, y2: float, label: str, side: str = "right") -> 
     path = (f'<path d="M{x + tip},{y1} H{x} V{y2} H{x + tip}" fill="none" '
             f'stroke="{MUTED}" stroke-width="1.4"/>')
     return path + text(tx, (y1 + y2) / 2 + 4, label, 11, INK, anchor, "bold")
+
+
+# Icons: Tabler outline path data bundled beside this script (references/visual-language.md#icons).
+ICONS = Path(__file__).resolve().parent / "icons" / "tabler-outline.json"
+
+
+ICON_PATH = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-]+$")
+PALETTE_INKS = {c[k] for c in (GREEN, NAVY, PURPLE, PURPLE_LEAF, PEACH, WHITE) for k in ("fill", "stroke", "ink")}
+PALETTE_INKS |= {INK, MUTED, ARROW}
+
+
+@lru_cache(maxsize=1)
+def _icon_set() -> dict:
+    icons = json.loads(ICONS.read_text())["icons"]
+    for name, data in icons.items():
+        for p in data["paths"]:
+            if set(p) - {"d", "fill"} or not ICON_PATH.match(p["d"]):
+                raise ValueError(f"bundled icon {name!r} has path data outside the vetted charset")
+    return icons
+
+
+def icon_names(query: str = "") -> list[str]:
+    """Bundled icon names whose name, category, or tags contain `query` (all of them when empty)."""
+    q = query.lower()
+    return sorted(n for n, v in _icon_set().items()
+                  if not q or q in n or q in v["category"].lower() or any(q in t.lower() for t in v["tags"]))
+
+
+def icon(name: str, x: float, y: float, size: float = 20, ink: str = ARROW) -> str:
+    """A bundled outline icon with its top-left corner at (x, y), drawn in one palette ink.
+
+    It marks a part that already has its course-term label; it never replaces the label.
+    """
+    data = _icon_set().get(name)
+    if data is None:
+        raise ValueError(f"no bundled icon {name!r}; search with icon_names()")
+    if ink.upper() not in {c.upper() for c in PALETTE_INKS}:
+        raise ValueError(f"icon ink {ink!r} is not a palette colour")
+    if not 12 <= size <= 32:
+        raise ValueError("draw icons 12 to 32 wide on a 470-wide figure")
+    body = "".join(f'<path d="{d["d"]}"' + (f' fill="{ink}"' if d.get("fill") else "") + "/>" for d in data["paths"])
+    return (f'<g transform="translate({x} {y}) scale({size / 24:.4g})" fill="none" stroke="{ink}" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</g>')
 
 # Analogy-picture parts (references/visual-language.md#analogy-picture-only-when-the-source-shows-layers).
 # Every course reuses the same road and wheels so the pictures line up.

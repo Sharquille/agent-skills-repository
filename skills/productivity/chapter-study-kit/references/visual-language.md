@@ -135,6 +135,31 @@ the `svg_figure.py` helpers named here.
 - **Twin panels.** Same size, same scale, and shared parts in the same place,
   so the eye sees only what changed. Name both states in the course's words.
 
+### Icons
+
+`svg_figure.py` bundles 95 outline icons from Tabler Icons v3.60.0 (MIT,
+`scripts/icons/LICENSE-tabler.txt`), the family most of Excalidraw's interface
+icons come from. The
+path data sits in `scripts/icons/tabler-outline.json`; nothing is fetched at
+build time. Find one with `icon_names("lock")` (it searches names, categories,
+and tags) and draw it with `icon(name, x, y, size, ink)`.
+
+- **An icon marks a part; the label names it.** Put the icon inside or beside a
+  part that already carries its course-term label. Never let an icon stand in
+  for a label or a key entry.
+- **Only where it speeds recognition**: a server, a database, a user, a lock,
+  a document. A figure that reads fine without icons gets none; an icon that
+  only fills space is decoration (rule 5).
+- **Same icon, same meaning, in every figure of a course**, and one icon per
+  part.
+- **Ink from the part's palette row** (a server icon in green ink on IT-100),
+  size 16 to 24 on a 470-wide canvas (12 to 32 is accepted).
+- **Analogy pictures stay hand-drawn.** Icons do not replace the truck, the
+  post office, or another drawn object.
+- To add an icon, fetch its outline SVG from the same Tabler tag, check it
+  holds only `<path>` elements, and add it to the JSON with its tags; then
+  rerun the tests.
+
 ### Analogy picture (only when the source shows layers)
 
 When one idea runs on another, draw a real, everyday object whose parts depend
@@ -224,7 +249,7 @@ anchor points for the cargo, cab, wheels, and rear plate), `padlock()`,
 `envelope()`, `callout()`, and `leader()`, on a 470-wide canvas with the road
 top at y 214, palette colours only, labels 10 or larger. Render it and check that no label overlaps a line or another label.
 
-Build figures with `scripts/svg_figure.py` (palette, labels, boxes, circles,
+Build figures with `scripts/svg_figure.py` (palette, labels, boxes, circles, icons,
 arrows, accessible `<svg>`), save each as `<prefix>-<section>-fig-<idea>.svg`
 beside the notes, and embed it on its own line with alt text that states the
 idea: `![Levels of measurement as a staircase](stats-1.1-fig-levels.svg)`.

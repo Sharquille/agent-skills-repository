@@ -736,6 +736,35 @@ class KitTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bad()
 
+    def test_bundled_icons_are_vetted_and_pass_the_figure_checks(self):
+        import json, re
+        data = json.loads(svgfig.ICONS.read_text())
+        self.assertEqual(data['version'], 'v3.60.0')
+        self.assertTrue((svgfig.ICONS.parent / 'LICENSE-tabler.txt').is_file())
+        safe = re.compile(r'^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-]+$')
+        for name, icon in data['icons'].items():
+            self.assertTrue(icon['paths'], name)
+            for path in icon['paths']:
+                self.assertLessEqual(set(path), {'d', 'fill'}, name)
+                self.assertRegex(path['d'], safe, name)
+        self.fill_live_contract()
+        body = ''.join(svgfig.icon(n, 10 + (i % 19) * 24, 10 + (i // 19) * 24, 20, svgfig.GREEN['ink'])
+                       for i, n in enumerate(svgfig.icon_names()))
+        body += svgfig.text(235, 150, 'Server', 12)
+        svgfig.write(self.section / '1.1-fig-icons.svg', svgfig.figure(470, 160, body, 'Every bundled icon'))
+        notes = self.section / 'N-Study-Notes.md'
+        notes.write_text('# Core\n### 1. Idea\nText.\n\n![Icons](1.1-fig-icons.svg)\n')
+        self.assertEqual(validate.check_figures(self.section, notes), [])
+        self.assertNotIn('currentColor', (self.section / '1.1-fig-icons.svg').read_text())
+        self.assertIn('lock', svgfig.icon_names('lock'))
+        fig = self.section / '1.1-fig-icons.svg'
+        fig.write_text(fig.read_text().replace(svgfig.GREEN['ink'], 'red', 1))
+        self.assertIn('outside the palette: red', '\n'.join(validate.check_figures(self.section, notes)))
+        for bad in (lambda: svgfig.icon('no-such-icon', 0, 0), lambda: svgfig.icon('lock', 0, 0, 40),
+                    lambda: svgfig.icon('lock', 0, 0, 20, 'red')):
+            with self.assertRaises(ValueError):
+                bad()
+
     def test_callout_labels_are_checked_for_numbers_and_size(self):
         self.fill_live_contract()
         notes = self.section / 'N-Study-Notes.md'

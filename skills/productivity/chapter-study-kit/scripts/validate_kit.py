@@ -83,6 +83,9 @@ FIGURE_COLORS = {
 FIGURE_FORBIDDEN = re.compile(
     r"<script|<foreignObject|<image\b|<iframe|\bon[a-z]+\s*=|javascript:|@import"
     r"|(?:xlink:)?href\s*=\s*\"(?!#)|url\(\s*(?!#)", re.I)
+# Paint attributes must be palette hex; named colours (red, white) bypass the hex check.
+FIGURE_PAINT = re.compile(r'\b(?:fill|stroke|stop-color|color)\s*[=:]\s*"?([^";\s>]+)')
+PAINT_OK = {"none", "transparent", "inherit", "currentcolor"}
 # A multi-digit, decimal, or percent value in a figure must come from the notes or ledger.
 FIGURE_NUMBER = re.compile(r"\d+(?:[.,]\d+)?%?")
 # A label's text, including bold <tspan> runs such as a callout's course term.
@@ -116,8 +119,9 @@ def check_figures(folder: Path, notes: Path) -> list[str]:
         if not re.search(r'<svg[^>]*\brole="img"', svg) or not re.search(r'<svg[^>]*\baria-label="[^"]+"', svg):
             errors.append(f"figure {name} needs role=\"img\" and an aria-label on <svg>")
         odd = sorted({c.upper() for c in re.findall(r"#[0-9A-Fa-f]{6}\b", svg)} - FIGURE_COLORS)
-        if odd:
-            errors.append(f"figure {name} uses colours outside the palette: {', '.join(odd)}")
+        named = sorted({v for v in FIGURE_PAINT.findall(svg) if not v.startswith(("#", "url(#")) and v.lower() not in PAINT_OK})
+        if odd or named:
+            errors.append(f"figure {name} uses colours outside the palette: {', '.join(odd + named)}")
         labels = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", x)) for x in FIGURE_LABEL.findall(svg))
         for number in sorted(set(FIGURE_NUMBER.findall(labels))):
             digits = re.sub(r"\D", "", number)
