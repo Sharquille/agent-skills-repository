@@ -180,6 +180,14 @@ Assume nothing about the vocabulary:
 - **A section with several formulas** opens with a **Which rule do I use?** table: the question's key word, the one deciding question, the formula, and what it does in plain words.
 - When the slides print no numeric example for a formula, build one from earned numbers, label it derived, and check it a second way.
 
+When the order of rules decides the result (firewall or access-list rules,
+permission precedence, first match wins), add a **Rule trace** after the rule
+table: one input, each rule checked in order with its outcome, where checking
+stops, and the result. Show the rule table once. The Rule trace is that
+procedure's worked example (Shape rule above), and it is the step Practice
+fades. Label it `**Rule trace:**`, not `**Worked example:**`: that label
+starts the five-part calculation check.
+
 A section that uses notation (`P(A)`, `P(A | B)`, `Aᶜ`, `x-bar`, `σ`) starts
 its Core with a **Symbols** table: symbol, how to read it aloud, and what it
 means. Write math as `$...$` inline and `$$...$$` on its own line; Obsidian and

@@ -17,7 +17,8 @@ truth. If versions differ, use the canonical instructions and report drift.
 ## Release steps
 
 1. Bump `Workflow version` in SKILL.md.
-2. Run the tests: `python3 -m unittest discover -s "$SKILL_DIR/tests"`.
+2. Run the tests: `"$PY" -m unittest discover -s "$SKILL_DIR/tests"` (`PY` is
+   the Python that imports `markdown`; see SKILL.md Requirements).
 3. Regenerate `MANIFEST.json` from the reviewed SKILL.md, references, scripts,
    and tests (caches excluded):
 

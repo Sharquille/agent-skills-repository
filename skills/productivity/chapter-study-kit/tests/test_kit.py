@@ -719,6 +719,39 @@ class KitTests(unittest.TestCase):
             '<text x="1" y="1" font-size="10">a</text></svg>')
         self.assertEqual(validate.figure_size_warnings(self.section), [])
 
+    def test_layout_pattern_helpers_pass_the_figure_checks(self):
+        self.fill_live_contract()
+        body = svgfig.zone(6, 6, 300, 200, svgfig.NAVY, 'Network') + svgfig.zone(20, 32, 130, 160, svgfig.GREEN, 'Public')
+        body += svgfig.box(40, 60, 80, 30, svgfig.WHITE) + svgfig.badge(40, 60, 1) + svgfig.badge(40, 120, 6)
+        body += svgfig.key(320, 40, ['Gateway', 'Server', 'Data', 'Router', 'Switch', 'Client'])
+        body += svgfig.bracket(330, 10, 120, 'Customer') + svgfig.bracket(10, 120, 200, 'Provider', side='left')
+        svgfig.write(self.section / '1.1-fig-zones.svg', svgfig.figure(470, 210, body, 'Zones, a key, and owner brackets'))
+        notes = self.section / 'N-Study-Notes.md'
+        notes.write_text('# Core\n### 1. Idea\nText.\n\n![Zones and owners](1.1-fig-zones.svg)\n')
+        self.assertEqual(validate.check_figures(self.section, notes), [])
+        self.assertEqual(validate.figure_size_warnings(self.section), [])
+        for bad in (lambda: svgfig.badge(0, 0, 7), lambda: svgfig.badge(0, 0, 0), lambda: svgfig.key(0, 0, []),
+                    lambda: svgfig.key(0, 0, ['x'] * 7), lambda: svgfig.bracket(0, 50, 10, 'x'),
+                    lambda: svgfig.bracket(0, 10, 50, 'x', side='top')):
+            with self.assertRaises(ValueError):
+                bad()
+
+    def test_callout_labels_are_checked_for_numbers_and_size(self):
+        self.fill_live_contract()
+        notes = self.section / 'N-Study-Notes.md'
+        notes.write_text('# Core\n### 1. Idea\nText.\n\n![Port](1.1-fig-port.svg)\n')
+        fig = self.section / '1.1-fig-port.svg'
+        fig.write_text(svgfig.figure(470, 40, svgfig.callout(5, 20, 'HTTPS', ' = port 443'), 'Port label'))
+        self.assertIn('shows 443', '\n'.join(validate.check_figures(self.section, notes)))
+        fig.write_text(svgfig.figure(470, 40, svgfig.callout(5, 20, 'HTTPS', ' = lock', size=6), 'Small label'))
+        self.assertIn('prints at 6.0', '\n'.join(validate.figure_size_warnings(self.section)))
+        split = '<text x="5" y="20" font-size="11"><tspan x="5">1</tspan><tspan x="40">2</tspan></text>'
+        fig.write_text(svgfig.figure(470, 40, split, 'Two runs'))
+        self.assertEqual(validate.check_figures(self.section, notes), [])
+        override = '<text x="5" y="20" font-size="11">a <tspan font-size="6">b</tspan></text>'
+        fig.write_text(svgfig.figure(470, 40, override, 'Small run'))
+        self.assertIn('prints at 6.0', '\n'.join(validate.figure_size_warnings(self.section)))
+
     def test_security_profile_needs_a_wellformed_objective_map(self):
         self.fill_live_contract()
         hub = json.loads((self.kit / 'hub.json').read_text())

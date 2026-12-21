@@ -71,6 +71,8 @@ definition or an argument in prose; a literature section may need none.
    decision and does not describe the picture again
    ([notes-contract.md](notes-contract.md#say-it-once)). The TEST MOVE stays.
 2. **Labels on the picture, in the course's words** from Core and the ledger.
+   Put a label beside its part, with a short leader if needed. Only when the
+   labels still collide, number the parts instead (see the numbered key below).
    Numbers come only from the notes or ledger; `validate_kit.py` rejects a
    multi-digit, decimal, or percent value it cannot find there. Placeholders
    that only show a pattern (`Climber 1`, `here k = 4`) read as examples.
@@ -108,6 +110,30 @@ definition or an argument in prose; a literature section may need none.
 
    Use `**RECALL:**` for a list to write from memory. The notebook prints it in
    the writing margin; Obsidian shows a tip callout.
+
+### Layout patterns
+
+Four layouts cover most technical figures. Each still shows one idea, and
+every label, zone, and owner comes from Core or the ledger. Build them with
+the `svg_figure.py` helpers named here.
+
+| Pattern | Use it when | Don't use it when | Helpers |
+| --- | --- | --- | --- |
+| **Numbered key** | Labels would collide with the parts even with leaders | Labels fit beside the parts; the figure needs more than six numbers (split it) | `badge()`, `key()` |
+| **Nested zones** | The source teaches containment: a network inside a boundary, a subnet inside a network, a trust boundary | The boxes are only a grouping; nesting goes deeper than three levels | `zone()` |
+| **Owner brackets** | One stack of layers splits between owners (who manages, who is responsible) | Ownership changes by task or the spans overlap: use a table | `bracket()` |
+| **Twin panels** | The reader learns the idea by seeing one change: without vs with, before vs after | The two sides differ in more than the one condition: use a table | `zone()` per panel |
+
+- **Numbered key.** Up to six navy badges on the parts, and the key inside the
+  same SVG, one course term per number. Badge numbers only index the key; show
+  an order with arrows, not with the numbers.
+- **Nested zones.** Draw outer zones first. Name each zone inside its top-left
+  edge. Tint a zone only with a colour that already means something in this
+  course's row of the colour table above.
+- **Owner brackets.** Label every layer inside its box. Each bracket spans one
+  continuous run of layers, with the owner's name outside the stack.
+- **Twin panels.** Same size, same scale, and shared parts in the same place,
+  so the eye sees only what changed. Name both states in the course's words.
 
 ### Analogy picture (only when the source shows layers)
 

@@ -85,6 +85,8 @@ FIGURE_FORBIDDEN = re.compile(
     r"|(?:xlink:)?href\s*=\s*\"(?!#)|url\(\s*(?!#)", re.I)
 # A multi-digit, decimal, or percent value in a figure must come from the notes or ledger.
 FIGURE_NUMBER = re.compile(r"\d+(?:[.,]\d+)?%?")
+# A label's text, including bold <tspan> runs such as a callout's course term.
+FIGURE_LABEL = re.compile(r"<text\b[^>]*>(.*?)</text>", re.S)
 
 
 def check_figures(folder: Path, notes: Path) -> list[str]:
@@ -116,7 +118,7 @@ def check_figures(folder: Path, notes: Path) -> list[str]:
         odd = sorted({c.upper() for c in re.findall(r"#[0-9A-Fa-f]{6}\b", svg)} - FIGURE_COLORS)
         if odd:
             errors.append(f"figure {name} uses colours outside the palette: {', '.join(odd)}")
-        labels = " ".join(html.unescape(x) for x in re.findall(r"<text[^>]*>([^<]*)</text>", svg))
+        labels = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", x)) for x in FIGURE_LABEL.findall(svg))
         for number in sorted(set(FIGURE_NUMBER.findall(labels))):
             digits = re.sub(r"\D", "", number)
             if (len(digits) >= 2 or "%" in number or "." in number) and number not in evidence:
@@ -429,7 +431,8 @@ def figure_size_warnings(folder: Path) -> list[str]:
     for svg_path in sorted(folder.glob("*.svg")):
         svg = svg_path.read_text()
         width = re.search(r'<svg[^>]*viewBox="[\d.]+ [\d.]+ ([\d.]+) ', svg)
-        sizes = [float(s) for s in re.findall(r'<text[^>]*font-size="([\d.]+)"[^>]*>\s*[^<\s]', svg)]
+        sizes = [float(s) for s in re.findall(r'<text[^>]*font-size="([\d.]+)"[^>]*>\s*(?:<tspan[^>]*>\s*)?[^<\s]', svg)]
+        sizes += [float(s) for s in re.findall(r'<tspan[^>]*font-size="([\d.]+)"[^>]*>\s*[^<\s]', svg)]
         if not width or not sizes:
             continue
         scale = min(1.0, 470 / float(width.group(1)))

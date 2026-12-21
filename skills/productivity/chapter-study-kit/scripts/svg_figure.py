@@ -72,6 +72,40 @@ def write(path: Path, svg: str) -> Path:
     return path
 
 
+
+# Layout patterns (references/visual-language.md#layout-patterns).
+BADGE_MAX = 6
+
+
+def badge(cx: float, cy: float, n: int, r: float = 9) -> str:
+    """A navy numbered disc that indexes a key; only where part labels would collide."""
+    if not 1 <= n <= BADGE_MAX:
+        raise ValueError(f"use one to {BADGE_MAX} badges; split a busier figure")
+    return circle(cx, cy, r, dict(fill=ARROW, stroke=ARROW)) + text(cx, cy + 4, str(n), 11, "#FFFFFF", weight="bold")
+
+
+def key(x: float, y: float, terms: list[str], size: float = 10.5, gap: float = 20) -> str:
+    """The numbered key for badges, inside the same figure: one course term per number."""
+    if not 1 <= len(terms) <= BADGE_MAX:
+        raise ValueError(f"a key holds one to {BADGE_MAX} terms")
+    return "".join(badge(x + 9, y + i * gap, i + 1) + text(x + 24, y + i * gap + 4, term, size, INK, "start")
+                   for i, term in enumerate(terms))
+
+
+def zone(x: float, y: float, w: float, h: float, c: dict, title: str) -> str:
+    """A dashed containment boundary named inside its top-left corner. Draw outer zones first."""
+    return box(x, y, w, h, c, rx=4, dash=True) + text(x + 10, y + 17, title, 11, c["ink"], "start", "bold")
+
+
+def bracket(x: float, y1: float, y2: float, label: str, side: str = "right") -> str:
+    """An owner bracket spanning one continuous run of layers, labelled outside the stack."""
+    if side not in {"right", "left"} or y2 <= y1:
+        raise ValueError("a bracket needs side right or left and y2 below y1")
+    tip, tx, anchor = (-7, x + 10, "start") if side == "right" else (7, x - 10, "end")
+    path = (f'<path d="M{x + tip},{y1} H{x} V{y2} H{x + tip}" fill="none" '
+            f'stroke="{MUTED}" stroke-width="1.4"/>')
+    return path + text(tx, (y1 + y2) / 2 + 4, label, 11, INK, anchor, "bold")
+
 # Analogy-picture parts (references/visual-language.md#analogy-picture-only-when-the-source-shows-layers).
 # Every course reuses the same road and wheels so the pictures line up.
 ROAD_H = 34
