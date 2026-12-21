@@ -8,6 +8,9 @@ Stdlib only; no network.
 """
 from __future__ import annotations
 
+import json
+from functools import lru_cache
+import re
 from pathlib import Path
 
 # Same meaning, same colour, in every figure (references/visual-language.md).
@@ -70,6 +73,161 @@ def write(path: Path, svg: str) -> Path:
         raise ValueError("figures are .svg files beside the section notes")
     path.write_text(svg)
     return path
+
+
+
+# Layout patterns (references/visual-language.md#layout-patterns).
+BADGE_MAX = 6
+
+
+def badge(cx: float, cy: float, n: int, r: float = 9) -> str:
+    """A navy numbered disc that indexes a key; only where part labels would collide."""
+    if not 1 <= n <= BADGE_MAX:
+        raise ValueError(f"use one to {BADGE_MAX} badges; split a busier figure")
+    return circle(cx, cy, r, dict(fill=ARROW, stroke=ARROW)) + text(cx, cy + 4, str(n), 11, "#FFFFFF", weight="bold")
+
+
+def key(x: float, y: float, terms: list[str], size: float = 10.5, gap: float = 20) -> str:
+    """The numbered key for badges, inside the same figure: one course term per number."""
+    if not 1 <= len(terms) <= BADGE_MAX:
+        raise ValueError(f"a key holds one to {BADGE_MAX} terms")
+    return "".join(badge(x + 9, y + i * gap, i + 1) + text(x + 24, y + i * gap + 4, term, size, INK, "start")
+                   for i, term in enumerate(terms))
+
+
+def zone(x: float, y: float, w: float, h: float, c: dict, title: str) -> str:
+    """A dashed containment boundary named inside its top-left corner. Draw outer zones first."""
+    return box(x, y, w, h, c, rx=4, dash=True) + text(x + 10, y + 17, title, 11, c["ink"], "start", "bold")
+
+
+def bracket(x: float, y1: float, y2: float, label: str, side: str = "right") -> str:
+    """An owner bracket spanning one continuous run of layers, labelled outside the stack."""
+    if side not in {"right", "left"} or y2 <= y1:
+        raise ValueError("a bracket needs side right or left and y2 below y1")
+    tip, tx, anchor = (-7, x + 10, "start") if side == "right" else (7, x - 10, "end")
+    path = (f'<path d="M{x + tip},{y1} H{x} V{y2} H{x + tip}" fill="none" '
+            f'stroke="{MUTED}" stroke-width="1.4"/>')
+    return path + text(tx, (y1 + y2) / 2 + 4, label, 11, INK, anchor, "bold")
+
+
+# Icons: vetted path data bundled beside this script (references/visual-language.md#icons).
+# Tabler outline icons keep their plain names; Fluent icons are named "fluent:<name>".
+ICON_DIR = Path(__file__).resolve().parent / "icons"
+ICONS = ICON_DIR / "tabler-outline.json"
+ICON_SETS = {"": ICONS, "fluent:": ICON_DIR / "fluent-regular.json"}
+ICON_PATH = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-]+$")
+PALETTE_INKS = {c[k] for c in (GREEN, NAVY, PURPLE, PURPLE_LEAF, PEACH, WHITE) for k in ("fill", "stroke", "ink")}
+PALETTE_INKS |= {INK, MUTED, ARROW}
+
+
+@lru_cache(maxsize=1)
+def _icon_set() -> dict:
+    icons = {}
+    for prefix, path in ICON_SETS.items():
+        doc = json.loads(path.read_text())
+        style = doc.get("style", "stroke")
+        if style not in {"stroke", "fill"}:
+            raise ValueError(f"{path.name}: style must be stroke or fill")
+        for name, data in doc["icons"].items():
+            for p in data["paths"]:
+                if set(p) - {"d", "fill"} or not ICON_PATH.match(p["d"]):
+                    raise ValueError(f"bundled icon {name!r} has path data outside the vetted charset")
+            icons[prefix + name] = dict(data, style=style)
+    return icons
+
+
+def icon_names(query: str = "") -> list[str]:
+    """Bundled icon names whose name, category, or tags contain `query` (all of them when empty)."""
+    q = query.lower()
+    return sorted(n for n, v in _icon_set().items()
+                  if not q or q in n or q in v["category"].lower() or any(q in t.lower() for t in v["tags"]))
+
+
+def icon(name: str, x: float, y: float, size: float = 20, ink: str = ARROW) -> str:
+    """A bundled icon with its top-left corner at (x, y), drawn in one palette ink.
+
+    It marks a part that already has its course-term label; it never replaces the label.
+    """
+    data = _icon_set().get(name)
+    if data is None:
+        raise ValueError(f"no bundled icon {name!r}; search with icon_names()")
+    if ink.upper() not in {c.upper() for c in PALETTE_INKS}:
+        raise ValueError(f"icon ink {ink!r} is not a palette colour")
+    if not 12 <= size <= 32:
+        raise ValueError("draw icons 12 to 32 wide on a 470-wide figure")
+    move = f'transform="translate({x} {y}) scale({size / 24:.4g})"'
+    if data["style"] == "fill":
+        return f'<g {move} fill="{ink}" stroke="none">' + "".join(f'<path d="{d["d"]}"/>' for d in data["paths"]) + "</g>"
+    body = "".join(f'<path d="{d["d"]}"' + (f' fill="{ink}"' if d.get("fill") else "") + "/>" for d in data["paths"])
+    return (f'<g {move} fill="none" stroke="{ink}" stroke-width="2" stroke-linecap="round" '
+            f'stroke-linejoin="round">{body}</g>')
+
+
+# Network symbols: the shapes network diagrams use by convention (a router is a circle of
+# arrows, a switch a box of crossing arrows, a firewall a brick wall). Drawn here in the
+# palette, not copied from any vendor's icon artwork.
+def _head(x: float, y: float, dx: float, dy: float, ink: str, s: float = 4.5) -> str:
+    """A small filled arrowhead at (x, y) pointing along (dx, dy)."""
+    n = (dx * dx + dy * dy) ** 0.5 or 1
+    ux, uy = dx / n, dy / n
+    bx, by = x - ux * s * 1.6, y - uy * s * 1.6
+    return (f'<path d="M{x:.1f},{y:.1f} L{bx - uy * s:.1f},{by + ux * s:.1f} '
+            f'L{bx + uy * s:.1f},{by - ux * s:.1f} z" fill="{ink}"/>')
+
+
+def _shaft(x1: float, y1: float, x2: float, y2: float, ink: str) -> str:
+    return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{ink}" stroke-width="2"/>'
+
+
+def router(cx: float, cy: float, r: float = 20, c: dict = NAVY) -> str:
+    """Router symbol: a circle with arrows pointing in on one axis and out on the other."""
+    ink, a, gap, s = c["stroke"], r * 0.72, r * 0.2, r * 0.22
+    out = circle(cx, cy, r, c)
+    for sx in (-1, 1):   # horizontal arrows point in
+        out += _shaft(cx + sx * a, cy, cx + sx * (gap + s), cy, ink) + _head(cx + sx * gap, cy, -sx, 0, ink, s)
+    for sy in (-1, 1):   # vertical arrows point out
+        out += _shaft(cx, cy + sy * gap, cx, cy + sy * (a - s), ink) + _head(cx, cy + sy * a, 0, sy, ink, s)
+    return out
+
+
+def switch(cx: float, cy: float, w: float = 48, h: float = 34, c: dict = NAVY) -> str:
+    """Switch symbol: a box with two rows of arrows running in opposite directions."""
+    ink, x0, x1 = c["stroke"], cx - w * 0.32, cx + w * 0.32
+    out = box(cx - w / 2, cy - h / 2, w, h, c, rx=4)
+    for row, d in ((-h * 0.2, 1), (h * 0.2, -1)):
+        a, b = (x0, x1) if d > 0 else (x1, x0)
+        out += _shaft(a, cy + row, b - d * 5, cy + row, ink) + _head(b, cy + row, d, 0, ink)
+    return out
+
+
+def firewall(cx: float, cy: float, w: float = 48, h: float = 34, c: dict = PEACH) -> str:
+    """Firewall symbol: a brick wall."""
+    ink, x, y = c["stroke"], cx - w / 2, cy - h / 2
+    out = box(x, y, w, h, c, rx=2)
+    rows = 3
+    for i in range(1, rows):
+        out += _shaft(x, y + i * h / rows, x + w, y + i * h / rows, ink).replace('stroke-width="2"', 'stroke-width="1.2"')
+    for i in range(rows):
+        off = 0 if i % 2 == 0 else w / 4
+        for k in range(1, 3):
+            bx = x + off + k * w / 2 - w / 4
+            if x < bx < x + w:
+                out += (f'<line x1="{bx:.1f}" y1="{y + i * h / rows:.1f}" x2="{bx:.1f}" y2="{y + (i + 1) * h / rows:.1f}" '
+                        f'stroke="{ink}" stroke-width="1.2"/>')
+    return out
+
+
+def access_point(cx: float, cy: float, w: float = 40, h: float = 18, c: dict = NAVY) -> str:
+    """Wireless access point symbol: a small box with radio waves on both sides."""
+    ink = c["stroke"]
+    out = box(cx - w / 2, cy - h / 2, w, h, c, rx=4) + circle(cx, cy, 2.5, dict(fill=ink, stroke=ink), sw=1)
+    for k in (1, 2):
+        r = 6 + k * 6
+        for sx in (-1, 1):
+            x0 = cx + sx * (w / 2 + 2)
+            out += (f'<path d="M{x0 + sx * (r - 6):.1f},{cy - r * 0.6:.1f} A{r},{r} 0 0 {1 if sx > 0 else 0} '
+                    f'{x0 + sx * (r - 6):.1f},{cy + r * 0.6:.1f}" fill="none" stroke="{ink}" stroke-width="1.6"/>')
+    return out
 
 
 # Analogy-picture parts (references/visual-language.md#analogy-picture-only-when-the-source-shows-layers).

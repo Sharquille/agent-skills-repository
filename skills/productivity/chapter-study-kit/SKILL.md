@@ -23,7 +23,7 @@ retrieved: 2026-09-23
 
 # Chapter study kit
 
-Workflow version: **2.27.0**. Read the canonical version before executing a synced copy.
+Workflow version: **2.30.0**. Read the canonical version before executing a synced copy.
 
 Turn one **section** into a kit: maps + Core notes, Obsidian `Practice.md`
 for self-test, and one GoodNotes notebook PDF that holds the maps and Core. Grow the overall course map only with
@@ -43,10 +43,13 @@ manifest, synced copies, Mermaid bump):
 ## Requirements
 
 - macOS with Swift (Vision OCR) and Google Chrome at the default path.
-- `python3` 3.10+ with the `markdown` package for the notebook builder; the
-  Homebrew `python3` qualifies, `/usr/bin/python3` (3.9, no `markdown`) does
-  not. The validator, scaffolder, PPTX extractor, and sync script are stdlib
-  only and also run on 3.9.
+- Python 3.10+ with the `markdown` package for the notebook builder. Check
+  with `python3 -c "import markdown"`; a Homebrew upgrade to a new minor
+  version leaves the package behind, so use the versioned interpreter that
+  still has it (for example `python3.14`). `/usr/bin/python3` (3.9, no
+  `markdown`) does not qualify. Set `PY` to that interpreter
+  (`PY=python3.14`); the notebook build and the skill's tests need it. The validator, scaffolder, PPTX extractor, and
+  sync script are stdlib only and also run on 3.9.
 - Network only for a notebook build: Chrome loads a pinned, integrity-checked
   Mermaid, and KaTeX when Core has math, from jsDelivr. Notes, maps, and
   sources never leave the Mac.
@@ -367,7 +370,7 @@ publishing; report them.
 ```sh
 python3 "$SKILL_DIR/scripts/validate_kit.py" --kit "$KIT"
 python3 "$SKILL_DIR/scripts/validate_kit.py" --sources "$KIT/SOURCES.md"
-python3 "$SKILL_DIR/scripts/build_section_pdf.py" --kit "$KIT" --section 3.2
+"$PY" "$SKILL_DIR/scripts/build_section_pdf.py" --kit "$KIT" --section 3.2
 ```
 
 `validate_kit.py --section` takes a folder path; `build_section_pdf.py
