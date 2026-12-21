@@ -17,7 +17,7 @@ The point is Claude-usage economics: Claude subscriptions rate-limit fast when
 Claude reads whole repos, writes bulk code, or chews through long diffs.
 Delegating that work to the default three-stage pipeline — OpenCode Go's latest
 DeepSeek V4 Flash at `max` implements, `gpt-5.6-luna` at `max` supervises and
-critiques, and `gpt-5.6-sol` at `xhigh` overviews — plus the default consult
+critiques, and `gpt-6.2-sol` at `xhigh` overviews — plus the default consult
 panel, where Sol is the primary strategic consultant and Kimi K3 supplies an
 independent technical view,
 moves the token burn onto Codex/OpenCode Go quota instead, while Claude — the

@@ -11,12 +11,12 @@ OPENCODE_IMPLEMENT="$SCRIPT_DIR/opencode-implement.sh"
 
 DEFAULT_WORKER_MODEL="${ORCHESTRA_WORKER_MODEL:-opencode-go/deepseek-v4.1-flash}"
 DEFAULT_WORKER_REASONING="${ORCHESTRA_WORKER_REASONING:-max}"
-DEFAULT_CONSULT_MODEL="${ORCHESTRA_CONSULT_MODEL:-gpt-5.6-sol}"
+DEFAULT_CONSULT_MODEL="${ORCHESTRA_CONSULT_MODEL:-gpt-6.2-sol}"
 DEFAULT_CONSULT_REASONING="${ORCHESTRA_CONSULT_REASONING:-xhigh}"
 DEFAULT_SPECIALIST_MODEL="${ORCHESTRA_SPECIALIST_MODEL:-opencode-go/kimi-k3}"
 DEFAULT_CRITIC_MODEL="${ORCHESTRA_CRITIC_MODEL:-gpt-5.6-luna}"
 DEFAULT_CRITIC_REASONING="${ORCHESTRA_CRITIC_REASONING:-max}"
-DEFAULT_OVERVIEW_MODEL="${ORCHESTRA_OVERVIEW_MODEL:-gpt-5.6-sol}"
+DEFAULT_OVERVIEW_MODEL="${ORCHESTRA_OVERVIEW_MODEL:-gpt-6.2-sol}"
 DEFAULT_OVERVIEW_REASONING="${ORCHESTRA_OVERVIEW_REASONING:-xhigh}"
 
 usage() {
@@ -66,7 +66,7 @@ need_value() { [ "$2" -ge 2 ] || die "$1 requires a value"; }
 normalize_model() {
   case "$1" in
     auto|'') printf '' ;;
-    sol|gpt-5.6) printf 'gpt-5.6-sol' ;;
+    sol|gpt-6.2) printf 'gpt-6.2-sol' ;;
     terra) printf 'gpt-5.6-terra' ;;
     luna) printf 'gpt-5.6-luna' ;;
     *) printf '%s' "$1" ;;
@@ -102,7 +102,7 @@ Default pipeline
   overviewer  codex     $DEFAULT_OVERVIEW_MODEL  reasoning=$DEFAULT_OVERVIEW_REASONING
 
 Codex aliases
-  sol   -> gpt-5.6-sol
+  sol   -> gpt-6.2-sol
   terra -> gpt-5.6-terra
   luna  -> gpt-5.6-luna
 

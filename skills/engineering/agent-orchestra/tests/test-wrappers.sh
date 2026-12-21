@@ -166,7 +166,7 @@ pass "accepted plan records are validated"
 fake_bin="$TMP_ROOT/fake-bin"
 fake_codex_home="$TMP_ROOT/codex-home"
 mkdir -p "$fake_bin" "$fake_codex_home"
-printf 'model = "gpt-5.6-sol"\nmodel_reasoning_effort = "high"\n\n[agents]\nenabled = true\nmax_concurrent_threads_per_session = 100\ndefault_subagent_model = "gpt-5.6-luna"\ndefault_subagent_reasoning_effort = "max"\n' >"$fake_codex_home/config.toml"
+printf 'model = "gpt-6.2-sol"\nmodel_reasoning_effort = "high"\n\n[agents]\nenabled = true\nmax_concurrent_threads_per_session = 100\ndefault_subagent_model = "gpt-5.6-luna"\ndefault_subagent_reasoning_effort = "max"\n' >"$fake_codex_home/config.toml"
 
 cat >"$fake_bin/codex" <<'EOF'
 #!/usr/bin/env bash
@@ -267,9 +267,9 @@ case "$doctor_calls" in
   *) pass "doctor performs no model invocation" ;;
 esac
 
-printf "model = 'gpt-5.6-sol'\nmodel_reasoning_effort = high\n" >"$fake_codex_home/config.toml"
+printf "model = 'gpt-6.2-sol'\nmodel_reasoning_effort = high\n" >"$fake_codex_home/config.toml"
 single_quote_output="$(PATH="$fake_bin:$PATH" CODEX_HOME="$fake_codex_home" "$SCRIPTS_DIR/orchestra-doctor.sh" --require-ready 2>&1)" || fail "single-quoted config preflight failed"
-assert_contains "$single_quote_output" "configured-model=gpt-5.6-sol" "doctor parses single-quoted Codex model values"
+assert_contains "$single_quote_output" "configured-model=gpt-6.2-sol" "doctor parses single-quoted Codex model values"
 assert_contains "$single_quote_output" "reasoning=high" "doctor parses unquoted Codex effort values"
 assert_contains "$single_quote_output" "codex-native-subagents enabled=not-configured" "doctor distinguishes missing native subagent defaults"
 
@@ -387,12 +387,12 @@ assert_contains "$inspection_output" "could not inspect repository" "scope inspe
 selector="$SCRIPTS_DIR/orchestra-agent.sh"
 selector_list="$($selector --list)"
 assert_contains "$selector_list" "read-only Sol + Kimi panel" "selector presents the default consult panel"
-assert_contains "$selector_list" "gpt-5.6-sol  reasoning=xhigh" "selector presents Sol/xhigh as the primary consultant"
+assert_contains "$selector_list" "gpt-6.2-sol  reasoning=xhigh" "selector presents Sol/xhigh as the primary consultant"
 assert_contains "$selector_list" "opencode-go/kimi-k3  reasoning=provider-default" "selector presents Kimi K3 as the independent consultant"
 assert_contains "$selector_list" "latest Go DeepSeek V4 Flash" "selector presents the latest Go worker route"
 assert_contains "$selector_list" "reasoning=max" "selector presents max reasoning for the worker"
 assert_contains "$selector_list" "gpt-5.6-luna  reasoning=max" "selector presents Luna/max critique"
-assert_contains "$selector_list" "gpt-5.6-sol  reasoning=xhigh" "selector presents Sol/xhigh overview"
+assert_contains "$selector_list" "gpt-6.2-sol  reasoning=xhigh" "selector presents Sol/xhigh overview"
 assert_contains "$selector_list" "opencode-go/kimi-k3" "selector presents Kimi K3 as the optional specialist"
 assert_not_contains "$selector_list" "minimax" "selector removes MiniMax routes"
 
@@ -402,23 +402,23 @@ selector_dry="$(PATH="$fake_bin:$PATH" CODEX_HOME="$fake_codex_home" FAKE_CALL_L
   "$selector" implement --dry-run --allow-write --scope allowed --no-plan-gate -- "bounded edit")"
 assert_contains "$selector_dry" "model=opencode-go/deepseek-v4.1-flash reasoning=max" "dry-run resolves Go DeepSeek/max as worker"
 assert_contains "$selector_dry" "model=gpt-5.6-luna reasoning=max" "dry-run resolves Luna/max critic"
-assert_contains "$selector_dry" "model=gpt-5.6-sol reasoning=xhigh" "dry-run resolves Sol/xhigh overview"
+assert_contains "$selector_dry" "model=gpt-6.2-sol reasoning=xhigh" "dry-run resolves Sol/xhigh overview"
 [ ! -s "$selector_log" ] && pass "selector dry-run makes no provider invocation" || fail "selector dry-run invoked a provider"
 
 : >"$selector_log"
 consult_dry="$(PATH="$fake_bin:$PATH" CODEX_HOME="$fake_codex_home" FAKE_CALL_LOG="$selector_log" \
   "$selector" consult --role planner --dry-run -- "plan the architecture")"
 assert_contains "$consult_dry" "topology=consult-panel" "default consult resolves the two-model panel"
-assert_contains "$consult_dry" "model=gpt-5.6-sol reasoning=xhigh" "default consult resolves Sol/xhigh primary"
+assert_contains "$consult_dry" "model=gpt-6.2-sol reasoning=xhigh" "default consult resolves Sol/xhigh primary"
 assert_contains "$consult_dry" "model=opencode-go/kimi-k3 reasoning=provider-default" "default consult resolves Kimi specialist"
 [ ! -s "$selector_log" ] && pass "consult panel dry-run makes no provider invocation" || fail "consult panel dry-run invoked a provider"
 
 consult_effort_dry="$("$selector" consult --role planner --reasoning high --dry-run -- "plan the architecture")"
-assert_contains "$consult_effort_dry" "model=gpt-5.6-sol reasoning=high" "panel reasoning override steers the Sol consultant"
+assert_contains "$consult_effort_dry" "model=gpt-6.2-sol reasoning=high" "panel reasoning override steers the Sol consultant"
 assert_contains "$consult_effort_dry" "model=opencode-go/kimi-k3 reasoning=provider-default" "panel reasoning override does not invent a Kimi variant"
 
 consult_alias_dry="$(ORCHESTRA_CONSULT_MODEL=sol "$selector" consult --role planner --dry-run -- "plan")"
-assert_contains "$consult_alias_dry" "model=gpt-5.6-sol" "consult panel normalizes the Sol environment alias"
+assert_contains "$consult_alias_dry" "model=gpt-6.2-sol" "consult panel normalizes the Sol environment alias"
 
 set +e
 invalid_specialist_output="$(ORCHESTRA_SPECIALIST_MODEL=kimi "$selector" consult --role planner --dry-run -- "plan" 2>&1)"
@@ -431,7 +431,7 @@ assert_contains "$invalid_specialist_output" "provider/model form" "malformed sp
 PATH="$fake_bin:$PATH" CODEX_HOME="$fake_codex_home" FAKE_CALL_LOG="$selector_log" \
   "$selector" consult --role planner --timeout 0 -- "plan the architecture" >/dev/null 2>&1 || fail "default consult panel failed"
 consult_calls="$(grep -E '^(opencode|codex) ' "$selector_log")"
-assert_contains "$consult_calls" "-m gpt-5.6-sol" "consult panel calls Sol primary"
+assert_contains "$consult_calls" "-m gpt-6.2-sol" "consult panel calls Sol primary"
 assert_contains "$consult_calls" "--model opencode-go/kimi-k3" "consult panel calls Kimi specialist"
 
 : >"$selector_log"
@@ -512,6 +512,6 @@ PATH="$fake_bin:$PATH" CODEX_HOME="$fake_codex_home" FAKE_CALL_LOG="$selector_lo
 pipeline_calls="$(grep -E '^(opencode|codex) ' "$selector_log")"
 assert_contains "$pipeline_calls" "opencode run --standalone" "pipeline starts with the OpenCode worker"
 assert_contains "$pipeline_calls" 'model="gpt-5.6-luna"' "pipeline runs the Luna critique"
-assert_contains "$pipeline_calls" 'model="gpt-5.6-sol"' "pipeline runs the Sol overview"
+assert_contains "$pipeline_calls" 'model="gpt-6.2-sol"' "pipeline runs the Sol overview"
 
 printf '1..%d\n' "$passes"

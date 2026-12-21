@@ -12,7 +12,7 @@ user's effective cost and limits, not provider list price.
 
 | Model | Burns Claude quota? | Cost | Intelligence | Taste | Access path | Default use |
 |---|---|---:|---:|---:|---|---|
-| `gpt-5.6-sol` | No | 9 | 9 (prov.) | 5 (prov.) | Codex CLI / selector alias `sol` | **Primary consultant** and default overviewer at `xhigh`: strategic architecture, final engineering overview, and adjudication |
+| `gpt-6.2-sol` | No | 9 | 9 (prov.) | 5 (prov.) | Codex CLI / selector alias `sol` | **Primary consultant** and default overviewer at `xhigh`: strategic architecture, final engineering overview, and adjudication |
 | `gpt-5.6-terra` | No | 9 | 8 (prov.) | 5 (prov.) | Codex CLI / selector alias `terra` | Available per-call alternate; no default stage |
 | `gpt-5.6-luna` | No | 10 | 7 (prov.) | 4 (prov.) | Codex CLI / selector alias `luna` | **Default supervisor/critiquer** at `max`: independent review of DeepSeek implementation and diffs |
 | `opencode-go/deepseek-v4.1-flash` | No | 10 | 9 (prov.) | 5 | OpenCode `--lane context` | **Default implementation worker** at `max`; rolling latest Go Flash route for high-volume coding and context work |
@@ -147,7 +147,7 @@ known; the selector rejects self-delegation and duplicate stage models unless
 defaults direct review to Luna/max, and accepts `--model M` for any model the
 CLI can reach. `orchestra-agent.sh` owns the complete three-stage defaults:
 
-**User policy (2026-08-08): `gpt-5.6-sol` at `xhigh` is the primary strategic
+**User policy (2026-08-08; Sol moved from `gpt-5.6-sol` to `gpt-6.2-sol` on 2026-11-20): `gpt-6.2-sol` at `xhigh` is the primary strategic
 consultant beside the independent Kimi K3 specialist. OpenCode Go's latest
 DeepSeek V4 Flash at `max` is the implementation/bulk worker,
 `gpt-5.6-luna` at `max` is its supervisor/critiquer, and Sol/xhigh is the final
