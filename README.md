@@ -7,7 +7,7 @@ This repository serves as a personal collection of self-authored and audited thi
 ## 🚀 Getting Started
 
 ### Quick Install
-Install repo-backed skills for Claude, Gemini, Codex, and OpenCode, then install the tracked safety guardrails:
+Install repo-backed skills for Claude, Codex, and OpenCode, then install the tracked safety guardrails (add Gemini with `./scripts/deploy.sh --gemini-only`):
 ```bash
 ./install.sh
 ```

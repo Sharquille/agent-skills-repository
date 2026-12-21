@@ -238,7 +238,7 @@ def install_safety(repo_dir: Path, home: Path, dry_run: bool, targets: set[str])
         install_markdown_template(asset_dir / "opencode-AGENTS.md", home / ".config" / "opencode" / "AGENTS.md", repo_dir, home, dry_run)
     if wants("claude"):
         install_markdown_template(asset_dir / "claude-CLAUDE.md", home / ".claude" / "CLAUDE.md", repo_dir, home, dry_run)
-    if wants("gemini"):
+    if "gemini" in targets:  # opt-in: "all" does not include Gemini
         install_markdown_template(asset_dir / "gemini-GEMINI.md", home / ".gemini" / "GEMINI.md", repo_dir, home, dry_run)
     if wants("codex"):
         install_markdown_template(asset_dir / "codex-AGENTS.md", home / ".codex" / "AGENTS.md", repo_dir, home, dry_run)
@@ -254,7 +254,7 @@ def main() -> int:
         "--target",
         action="append",
         choices=["all", "opencode-config", "opencode-agents", "claude", "gemini", "codex"],
-        help="Install only one target. Repeat for multiple targets. Defaults to all.",
+        help="Install only one target. Repeat for multiple targets. Defaults to all, which excludes gemini.",
     )
     args = parser.parse_args()
 

@@ -14,8 +14,9 @@
 #
 # Usage:   deploy.sh [--claude-only] [--gemini-only] [--codex-only] [--opencode-only]
 #          deploy.sh [--safety-only] [--skip-safety] [--skip-config-sync]
-#          (no flag = deploy to all supported agents, sync Claude config to
-#           dotfiles, and install safety; flags combine)
+#          (no flag = deploy to Claude, Codex and OpenCode, sync Claude config
+#           to dotfiles, and install safety; flags combine. Gemini is opt-in:
+#           pass --gemini-only to create or update ~/.gemini)
 # Exit:    0 = success, 1 = failure.
 
 set -euo pipefail
@@ -266,7 +267,11 @@ sync_claude_dotfiles() {
 
 install_safety() {
   local installer="$REPO_DIR/skills/engineering/deploy-agent-skills/scripts/install-agent-safety.py"
-  python3 "$installer" --repo-dir "$REPO_DIR"
+  if [ "$GEMINI_ONLY" = true ]; then
+    python3 "$installer" --repo-dir "$REPO_DIR" --target all --target gemini
+  else
+    python3 "$installer" --repo-dir "$REPO_DIR"
+  fi
 }
 
 if [ "$SAFETY_ONLY" = true ]; then
@@ -275,11 +280,11 @@ if [ "$SAFETY_ONLY" = true ]; then
   exit 0
 fi
 
-# Dispatch: with no --*-only flag, deploy to all supported agents. Flags combine,
+# Dispatch: with no --*-only flag, deploy to every agent except Gemini, which is
+# opt-in through --gemini-only. Flags combine,
 # so e.g. `--claude-only --codex-only` deploys to Claude and Codex only.
 if [ "$CLAUDE_ONLY" = false ] && [ "$GEMINI_ONLY" = false ] && [ "$CODEX_ONLY" = false ] && [ "$OPENCODE_ONLY" = false ]; then
   deploy_claude
-  deploy_gemini
   deploy_codex
   deploy_opencode
 else
@@ -290,7 +295,7 @@ else
 fi
 
 # Capture the (version-controllable) Claude config back into dotfiles whenever
-# Claude was part of this run — i.e. the default all-agents run, or --claude-only.
+# Claude was part of this run — i.e. the default run, or --claude-only.
 # Capture-only: never edits the live config, never commits.
 if [ "$SKIP_CONFIG_SYNC" = false ] && { [ "$CLAUDE_ONLY" = true ] || \
    { [ "$CLAUDE_ONLY" = false ] && [ "$GEMINI_ONLY" = false ] && [ "$CODEX_ONLY" = false ] && [ "$OPENCODE_ONLY" = false ]; }; }; then
