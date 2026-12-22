@@ -23,7 +23,7 @@ retrieved: 2026-09-23
 
 # Chapter study kit
 
-Workflow version: **2.30.0**. Read the canonical version before executing a synced copy.
+Workflow version: **3.0.0**. Read the canonical version before executing a synced copy.
 
 Turn one **section** into a kit: maps + Core notes, Obsidian `Practice.md`
 for self-test, and one GoodNotes notebook PDF that holds the maps and Core. Grow the overall course map only with
@@ -249,15 +249,13 @@ contrast or section (shop, storage, instruction cycle, I/O), not only stats
 Name a homework bridge tool `*-bridge-tool.mmd`: it stays on disk beside its
 notes and never prints in the notebook, because the section does not earn it.
 
-**Where each map lands in the section notebook:**
-
-```text
-Map pages        concept map (plus one page per section hub when it is large)
-                 + extra legend flows (contrasts, shop steps, tools)
-Retrieval pages  TD sort maps only (*-decision-flow.mmd, *-error-flow.mmd),
-                 each behind a blank "redraw from memory" page unless
-                 hub.json "blank_pages" is "none" (the security default)
-```
+**Where each map lands in the section notebook:** the concept map opens page 1
+under the title. Each hub of a large one (4+ hubs, 20+ edges) opens its Core
+section, matched by letter (`B. LAN` → `B. Local area networks`) or by every
+hub word being in the section title; an unmatched hub prints on its own page.
+Legend flows follow page 1. TD sort maps come last, first with their end boxes
+empty, then complete. The builder prints every map with solid hubs and white
+leaves; keep the pale `classDef` lines in the `.mmd` files.
 
 ### 5. Expand overall map
 
@@ -274,33 +272,20 @@ Read [references/notes-contract.md](references/notes-contract.md),
 own the detail. Order and non-negotiables:
 
 1. Map first. Then one canonical `*Study-Notes.md`: numbered, unslop, portable
-   GFM alerts only. Core follows the lecture's objective spine (A–E or
-   equivalent), with level-2 source sections and level-3 idea headings. It
-   prints Tier 1 items and what they depend on, and says each fact once: a
-   visual wherever an idea has structure, prose only for the reason or
-   decision the visual cannot show, and definitions in margin TERMS boxes
-   beside first use. Each heading follows the notes contract's explanation
-   order (what it is, why it works when not already plain, a builds-on tag, a
-   worked example for a calculation, a literal example for anything the
-   reader would type, set, or see, TEST MOVE as clue and decision).
-   Notation-heavy sections open with a Symbols table; math is `$...$`.
-   Codes and labels are spelled out before use; every formula gets Read it
-   aloud / Use it when / Don't use it when; several formulas get a Which rule
-   table.
-   Worked examples use Situation / Given / Steps / Answer / Check, and every
-   number is given or produced by a visible step.
-   The kit's profile adds its own rules on top
-   ([references/course-profiles.md](references/course-profiles.md)): margin
-   TERMS for every abbreviation in technical and security kits, scenario-clue
-   TEST MOVEs and objective-driven relevance for security kits, and figures
-   only for structure in general kits. When rewriting an existing Core, keep
-   every Tier 1 item, figure, and Practice item; move cut detail to the
-   ledger's Context list, and compare old and new Tier 1 coverage before
-   rebuilding.
+   GFM alerts only, level-2 sections on the lecture's objective spine and
+   level-3 idea headings. Start with the first section heading, never with a
+   note about the kit, the slides, or the ledger: those go in the ledger.
+   Core prints Tier 1 items and what they depend on, each fact once, in the
+   notes contract's explanation order and worked-example shape. The kit's
+   profile adds its own rules
+   ([references/course-profiles.md](references/course-profiles.md)). When
+   rewriting an existing Core, keep every Tier 1 item, figure, and Practice
+   item, and move cut detail to the ledger's Context list.
 2. **Figures** (default for every section): follow the Figures section of
    [references/visual-language.md](references/visual-language.md). One idea
-   per figure after the text it shows, built with `scripts/svg_figure.py`,
-   saved beside the notes, embedded as `![idea](file.svg)`; one
+   per figure after the text it shows, drawn as a scene with
+   `scripts/svg_scene.py` and `scripts/svg_figure.py`, saved beside the notes,
+   embedded as `![idea](file.svg)`; one
    `> [!TIP]` **SKETCH:** or **RECALL:** margin prompt per level-2 group.
    Render and inspect each figure page before release. When the source shows
    one idea running on another and a picture is needed, draw the analogy picture
@@ -345,8 +330,8 @@ own the detail. Order and non-negotiables:
        non-scenario objective scenario-style) are failures here, not advice.
     4. `scripts/audit_rewrite.py --before <snapshot> --after <section>` must
        pass: same heading numbers, no figure or Practice item lost, every
-       Review pointer lands, ledger Relevance and Context present, and Core
-       cut by at least 5% (less means the repetition pass did not happen).
+       Review pointer lands, ledger Relevance and Context present. A cut under
+       5% prints a note: read the Core once more for repeats.
     5. Sol review (item 9) with `--before`, then the conductor reads one or two
        headings per section against the ledger before accepting.
     A writer's own report ("validated", "reviewed") is not evidence; rerun the
@@ -378,18 +363,24 @@ python3 "$SKILL_DIR/scripts/validate_kit.py" --sources "$KIT/SOURCES.md"
 (after a style change, for example). Each section becomes one PDF in its week's
 `Work/` folder, named `<COURSE>_<section>_<Title>_GoodNotes.pdf`. That copy
 is the one to open; pass `--downloads` (a copy to Downloads for AirDrop) only
-when the user asks, because the duplicates pile up. Every run also rebuilds
-`00-Course-Guide/<COURSE>_Course-Overview_GoodNotes.pdf` from `overall-flow.mmd`:
-the whole map, then one page per chapter. The live file stays one map.
+when the user asks, because the duplicates pile up. When `overall-flow.mmd` or
+`hub.json` is newer than it, the run also rebuilds
+`00-Course-Guide/<COURSE>_Course-Overview_GoodNotes.pdf`: the whole map, then
+one page per chapter. The live file stays one map.
 
-Notebook order: cover → map pages (step 4) → Core with its figures and a ruled
-writing margin holding the SKETCH/RECALL prompts, each level-2 section after
-the first on a new page → Retrieval sort maps (redraw-then-check when the
-kit keeps blank pages) → scratch pages when `blank_pages` is `all`
-([references/course-profiles.md](references/course-profiles.md#blank-pages)). Core is the text before the first H1 titled Quiz why or
-Retrieval. A concept map with 4+ hubs and 20+ edges also gets one page per hub.
-The build stops unless every Mermaid diagram drew and every equation typeset
-without an error, and a failed build leaves the previous PDF in place.
+Notebook order: title and concept map → legend maps → Core with its figures and
+a ruled writing margin → each sort map empty, then complete → scratch pages
+when the kit has them
+([references/course-profiles.md](references/course-profiles.md#blank-pages)).
+Core is the text before the first H1 titled Quiz why or Retrieval. Exam
+numbers, short Builds on lines, and HIGH YIELD print as one small tag line under
+the heading; the HIGH YIELD reason stays in the notes file.
+
+The build stops, and leaves the previous PDF in place, when a diagram or
+equation fails to draw, a figure label is cut off by its edge, or a page prints
+blank. It warns when a heading, a label, or a TEST MOVE is stranded at a page
+edge, or a figure label is wider than its box: fix those before release, then
+look at every page. Text that fits can still overlap.
 
 `hub.json` names the course for the cover and the filing contract (`title`,
 `prefix`, `goodnotes_root`, `goodnotes_term`, `goodnotes_course`); give each
@@ -414,8 +405,8 @@ Obsidian Reading view on a fold tap.
 
 ### 8. File into Chapter-Kits
 
-Write `Chapter-Kits/README.md` with study order (Map → Core Notes → Retrieval
-sort maps → Obsidian Practice.md) and the notebook naming rule.
+Write `Chapter-Kits/README.md` with study order (Map → Core Notes → sort
+maps → Obsidian Practice.md) and the notebook naming rule.
 Write `Chapter-NN/README.md` (sections present, earned vs not earned).
 Point that week's `Work/README.md` and `Materials/README.md`, plus `COURSE.md`,
 at the kit and list the section notebook PDF. Do not copy maps or notes into
@@ -477,7 +468,7 @@ Week-NN_.../Work/<COURSE>_<section>_<Title>_GoodNotes.pdf
 → OCR each original PDF into `ocr-*.txt` (leave PDFs in Downloads), map any
 matching slides in `SOURCES.md`, ledger, 1.2 maps, backup overall map, add
 `CH1_2` beside `CH1_1`, Core notes + Practice.md, then build the 1.2 notebook
-PDF (its sort map lands on the Retrieval pages) and the refreshed course map.
+PDF (its sort map prints last, empty then complete) and the refreshed course map.
 
 **User:** "IT files in Downloads" + existing Week Materials
 → Register Downloads *and* on-disk week/course-guide files. Inspect figure

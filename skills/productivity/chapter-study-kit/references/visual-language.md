@@ -1,6 +1,7 @@
 # Visual language
 
-Copy these `classDef` blocks. Do not invent a second palette.
+Copy these `classDef` blocks. Do not invent a second palette. The notebook
+prints them stronger (solid hubs, white leaves); the files stay as shown.
 
 ```text
 classDef root fill:#1F3A5F,stroke:#1F3A5F,color:#FFFFFF,font-weight:bold,font-size:18px
@@ -93,8 +94,8 @@ definition or an argument in prose; a literature section may need none.
 4. **Replace a table only when the figure holds every cell** (the levels
    staircase, the sampling-method panels). Otherwise keep the table and draw
    the relation the table cannot show.
-5. **No decoration and no caption that repeats nearby text.** A picture that
-   does not carry the idea costs attention.
+5. **No decoration and no caption that repeats nearby text.** Every object in a
+   scene is a part of the idea; a picture that does not carry it costs attention.
 6. **Check the figure against its definition sentence.** A shape can teach the
    opposite of the words (undercoverage is only the population outside the
    frame, never inside it). Render the page and inspect it for overlap and
@@ -111,11 +112,41 @@ definition or an argument in prose; a literature section may need none.
    Use `**RECALL:**` for a list to write from memory. The notebook prints it in
    the writing margin; Obsidian shows a tip callout.
 
+### Draw a scene, not boxes
+
+A row of pale boxes with a sentence in each is a table with arrows: nothing
+stands out, and every figure looks like the last one. Draw the thing the idea
+is about with `scripts/svg_scene.py`, so its shape is what the learner recalls.
+
+| The idea is | Draw | Parts |
+| --- | --- | --- |
+| something blocks or filters | a brick wall with a gate; the allowed path passes, the other stops | `wall()`, `flow()`, `stop()`, `ok()` |
+| something travels protected | a pipe between its two ends; a solid locked span on the packet | `tunnel()`, `packet()`, `lock()` |
+| someone gets in the middle | the normal path dashed, the detour thick through the attacker | `attacker()`, `flow()`, `bubble()` |
+| layers or an ordered check | numbered solid rungs, or a packet falling past each rule | `rect()`, `pill()`, `flow()` |
+| outcomes of one check | one lane per outcome, each ending differently | `ground()`, `tile()`, `flow()` |
+| size or containment | the same shape at real relative sizes | `hexagon()`, `ground()` |
+
+- **Title the figure with its claim** (`title()`): "The first match decides,
+  then checking stops", not "Rule order".
+- **Strong colour on the part that matters**, tint on the ground, grey on the
+  rest. Amber (`AMBER`) marks one thing per figure: the bait, or the spot to
+  look at first.
+- **Objects at 34 or larger, flows at 4 or thicker**, labels 11, names bold.
+- **Colour carries the verdict with a shape**: allowed is green and a tick,
+  blocked is orange and a cross, so it reads without colour too.
+- **One composition per section.** Two figures in a chapter should not be
+  mistaken for each other at thumbnail size.
+- **Redrawing a figure keeps its facts.** List the old labels first; each one
+  is on the new figure or already in the Core text.
+
+Pattern set: the 14 figures of Security+ Chapter 5.
+
 ### Layout patterns
 
-Four layouts cover most technical figures. Each still shows one idea, and
-every label, zone, and owner comes from Core or the ledger. Build them with
-the `svg_figure.py` helpers named here.
+Four layouts help when a scene needs structure. Each still shows one idea, and
+every label, zone, and owner comes from Core or the ledger. The helpers are in
+`svg_figure.py`.
 
 | Pattern | Use it when | Don't use it when | Helpers |
 | --- | --- | --- | --- |
@@ -151,14 +182,15 @@ figures match.
 
 - **An icon marks a part; the label names it.** Put the icon inside or beside a
   part that already carries its course-term label. Never let an icon stand in
-  for a label or a key entry.
+  for a label or a key entry. On a scene, use `tile()`: a white icon on a solid
+  square reads at arm's length where a thin outline does not.
 - **Only where it speeds recognition**: a server, a database, a user, a lock,
   a document. A figure that reads fine without icons gets none; an icon that
   only fills space is decoration (rule 5).
 - **Same icon, same meaning, in every figure of a course**, and one icon per
   part.
 - **Ink from the part's palette row** (a server icon in green ink on IT-100),
-  size 16 to 24 on a 470-wide canvas (12 to 32 is accepted).
+  size 16 to 32 on a 470-wide canvas.
 - **Analogy pictures stay hand-drawn.** Icons do not replace the truck, the
   post office, or another drawn object.
 - To add an icon, fetch its SVG from the same pinned Tabler tag or Fluent
@@ -174,9 +206,10 @@ figures match.
 ### Network symbols
 
 Network diagrams draw a router as a circle of arrows, a switch as a box of
-arrows running in opposite directions, and a firewall as a brick wall. `svg_figure.py` draws these
-conventional shapes in the palette: `router()`, `switch()`, `firewall()`, and
-`access_point()`; hosts use the `device-desktop`, `device-laptop`, and
+arrows running in opposite directions, and a firewall as a brick wall. Use the
+solid versions in `svg_scene.py` (`router_disc()`, `switch_box()`, `wall()`,
+`server()`, `laptop()`); `svg_figure.py` has the outline versions and
+`access_point()`. In an outline figure, hosts use the `device-desktop`, `device-laptop`, and
 `server` icons (`fluent:desktop`, `fluent:laptop`, and `fluent:server` in a
 Fluent course). Use them when the source draws a topology (IT-100, CCNA), with
 a course-term label beside each symbol, and the same symbol for the same
@@ -269,10 +302,11 @@ without labels.
 Draw it with the `svg_figure.py` analogy parts: `road()`, `truck()` (returns
 anchor points for the cargo, cab, wheels, and rear plate), `padlock()`,
 `envelope()`, `callout()`, and `leader()`, on a 470-wide canvas with the road
-top at y 214, palette colours only, labels 10 or larger. Render it and check that no label overlaps a line or another label.
+top at y 214, labels 10 or larger. Render it and check that no label overlaps a
+line or another label.
 
-Build figures with `scripts/svg_figure.py` (palette, labels, boxes, circles, icons,
-arrows, accessible `<svg>`), save each as `<prefix>-<section>-fig-<idea>.svg`
+Compose with `svg_scene.py`, wrap with `figure()` and save with `write()` from
+`svg_figure.py` (accessible `<svg>`), naming each as `<prefix>-<section>-fig-<idea>.svg`
 beside the notes, and embed it on its own line with alt text that states the
 idea: `![Levels of measurement as a staircase](stats-1.1-fig-levels.svg)`.
 Figures must have `role="img"` and an `aria-label`, and no scripts, links, or

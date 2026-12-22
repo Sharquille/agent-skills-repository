@@ -1,20 +1,21 @@
 {
   "files": {
-    "SKILL.md": "938a0f1ecd51cd6ccd4acb7db72590022700d9d8d3752e46a9c17dd563d69ff5",
+    "SKILL.md": "869b6d1e3a5237bb24c023bf5fd7ebc793b3325205143d20209fe39e54c66969",
     "references/consult-panel.md": "5b7fcdf21baf26022751e3455a97ef5ae7b761bde6ce28896c2baf155bbbe8c2",
-    "references/course-profiles.md": "41de7409ad543387bc96688c828b0798d12b15b0f72c151e2116105db08af2d5",
+    "references/course-profiles.md": "445297b38201c2ca5b1a74ea46d2252c11ce1d6b0470fcaba97f7102ff641269",
     "references/expanding-map.md": "e5cd65fa3181f418f2a1b9312289f83b472d259d57ebfdd7a446dfa7d8a2cb62",
     "references/maintaining.md": "6a0428b73fdb234fb4b56afb14409bf81ab89f266f95d5be14be43630fac1c62",
-    "references/notes-contract.md": "2be3b470e96e09853a6a834c4bf23802ee89cd4511c6151c3872b3e9fb89625b",
-    "references/overwhelm-scaffold.md": "af8df6fdc966a6841d3dee1d39257895bb0278f7732dc1345389161163c66df5",
+    "references/notes-contract.md": "9f8394a47efd845084ed1d686e7e4a05dcceebf967c83cb32a1d008cf72fbd0e",
+    "references/overwhelm-scaffold.md": "e2e7b93cc14bb08e1dfe527bcc2751ce3fe285f1fe6c28a7f067c9be936dfbc7",
     "references/practice-planning.md": "4d83b2a1e83aa51e51854dd12249d9b319aca71033753b3a9d81194dcf5a2e40",
     "references/relevance-research.md": "180833457800494ec739925ab1647aa231a1ce4aab4466bbe47c537f0b71a1b3",
-    "references/sol-review.md": "30226fb0a4f27937d136a90bf41f3bd66d0b6f48e7582ad086e4b965af21d67f",
+    "references/sol-review.md": "277469ce95f7fb1db3bc620e603689233478bd9ac98623703901cd331706704b",
     "references/source-and-batch-contract.md": "e446ac77e863196bb5d90952d0129abc3c56cce69b537b9e53a7c89127581396",
-    "references/visual-language.md": "02a2a29c5d49bfd1ecc353bf7fb1275b6482fdfd90fcec711e103826ab13296f",
+    "references/visual-language.md": "2dcc8a43e0d50e8c4180aab762bb43434b210e477c16b5b5de462ee1eda24205",
     "scripts/acronym_map.py": "ee959007b2f6262e2b2de49348a4f05d7b71c61b37e01febe1d7ea47db34d79f",
-    "scripts/audit_rewrite.py": "b9e997e9fa70286b915fe42fc4c23b6066aa79ae1b9124b78ccd335ed02ef6bb",
-    "scripts/build_section_pdf.py": "ab9234b8242f3373faf3133f08cd6e581bf0ffb5723f2614745becd94a90f910",
+    "scripts/audit_rewrite.py": "b14aa83a8fee013cb75092851458e5dd24b0b783c01667cf2da6f2f43a2d7484",
+    "scripts/build_section_pdf.py": "e0358eed13b2469faf4dcdf6b57eeb3453516b0e3165551b86e599d146f021f9",
+    "scripts/check_pdf.swift": "523c2f74d3d36282f1afb55b082ce5843115441d4468cd59fdf269dc4d078026",
     "scripts/extract_pptx.py": "610aa2f02c54dfa117c2e26ab57743fa45552449fe87240704b83478903eae27",
     "scripts/icons/LICENSE-fluent.txt": "55de19c17e7f2944c09e44e61628c902e1dc10b79681dfe8f0563fc4c4528680",
     "scripts/icons/LICENSE-tabler.txt": "0d04d0954e18975d6f8878d18cd3a9361d54f46b77be9dbbe4eeb384045cd839",
@@ -24,9 +25,10 @@
     "scripts/ocr_pdf.swift": "9ca7fc099e5326f879d19d307034e777b6bb0030c9bf2bf03ec7f7ca925f6524",
     "scripts/review_brief.py": "2c76127f441ae5e64702a9243c48c44809c6926a46e2afe9d457071e8fb4bbcc",
     "scripts/svg_figure.py": "5a9f044672540205faec89c7dd1b37e740f3af9ecc2f84cb5ba7457ee8a1f2ec",
+    "scripts/svg_scene.py": "c03bb47ddb9121fe32fbd3e08c2d38b43b6c1e37c6242b4d99d12fdf9e4e0cbf",
     "scripts/sync_skill.py": "aa42424eb86465910f93f23f62df191fd651a0657edf0768629538d379134a61",
-    "scripts/validate_kit.py": "708b0f082ec611d8dd2a9437b3b2b1a0a0dbbf8e89a18864cf8d419ff1b0e34d",
-    "tests/test_kit.py": "7197ba82afe6a48b14a1f592e98724a59ba083fb0ede394a3d0cd096dee51e24"
+    "scripts/validate_kit.py": "36beb6745b7eb8c17334d2ca4f2157fc28226c7d26055b9aa02ad85ce7bfd3cb",
+    "tests/test_kit.py": "b4ebc494f30d358735c5ee45ad8aeaa8fac21a4fa389da76de0e6388e4bd6faa"
   },
-  "version": "2.30.0"
+  "version": "3.0.0"
 }

@@ -46,8 +46,8 @@ WEB_SOURCE_ROW = re.compile(r"(?m)^\|\s*(W\d{3})\s*\|\s*[ABCD]\s*\|\s*([^|]+?)\s
 ANY_VERSION = "any"
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 RESEARCH_MODES = {"off", "web"}
-# hub.json "blank_pages": redraw pages plus scratch pads, redraw pages only, or neither.
-BLANK_MODES = {"all", "redraw", "none"}
+# hub.json "blank_pages": redraw pages plus scratch pads, either one alone, or neither.
+BLANK_MODES = {"all", "redraw", "scratch", "none"}
 # University work is graded on the course's own material: no web research there.
 SOURCES_ONLY_ROOT = "Monroe-University"
 OBJECTIVE_ROW = re.compile(r"^\|\s*(\d\.\d)\s*\|")
@@ -79,6 +79,7 @@ FIGURE_COLORS = {
     "#F8F4FD", "#B9A9D1", "#4A3D63", "#E7F4EC", "#6FA98A", "#2F4F3C", "#F3FAF6",
     "#93C2A8", "#37543F", "#FBEFE3", "#C98F5A", "#5C4023", "#FEF8F1", "#DBAC7E",
     "#654626", "#FFFFFF", "#1F2933", "#5B6B7A", "#C9D3DD",
+    "#26785A", "#6A4FB0", "#C2541B", "#F4C542",  # svg_scene.py solids and its amber highlight
 }
 FIGURE_FORBIDDEN = re.compile(
     r"<script|<foreignObject|<image\b|<iframe|\bon[a-z]+\s*=|javascript:|@import"
@@ -841,6 +842,27 @@ def deck_quality_warnings(kit: Path, mode: str) -> list[str]:
     return warnings
 
 
+def section_warnings(folder: Path, profile: str | None = None) -> list[str]:
+    """Advice for one section; a rewritten section must have none (SKILL.md, step 6)."""
+    if profile is None:
+        try:
+            profile = json.loads((folder.resolve().parent.parent / "hub.json").read_text()).get("profile")
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+        if not isinstance(profile, str):  # check_kit reports a broken hub.json
+            profile = None
+    warnings = []
+    try:
+        state = json.loads((folder / "state.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        state = {}
+    verification = state.get("verification") if isinstance(state, dict) else None
+    if (isinstance(state, dict) and "revised" in state
+            and not (isinstance(verification, dict) and verification.get(REVIEWED) == "passed")):
+        warnings.append("Sol review pending (references/sol-review.md)")
+    return warnings + profile_warnings(folder, profile) + figure_size_warnings(folder) + map_layout_warnings(folder)
+
+
 def kit_warnings(kit: Path) -> list[str]:
     """Advisory gaps that do not block a legacy kit from publishing."""
     kit = kit.resolve()
@@ -863,17 +885,7 @@ def kit_warnings(kit: Path) -> list[str]:
     warnings += deck_quality_warnings(kit, anki_mode)
     for folder in section_folders(kit):
         rel = folder.relative_to(kit).as_posix()
-        try:
-            state = json.loads((folder / "state.json").read_text())
-        except (OSError, json.JSONDecodeError):
-            state = {}
-        verification = state.get("verification") if isinstance(state, dict) else None
-        if (isinstance(state, dict) and "revised" in state
-                and not (isinstance(verification, dict) and verification.get(REVIEWED) == "passed")):
-            warnings.append(f"{rel}: Sol review pending (references/sol-review.md)")
-        warnings += [f"{rel}: {w}" for w in profile_warnings(folder, profile)]
-        warnings += [f"{rel}: {w}" for w in figure_size_warnings(folder)]
-        warnings += [f"{rel}: {w}" for w in map_layout_warnings(folder)]
+        warnings += [f"{rel}: {w}" for w in section_warnings(folder, profile)]
         ledger = folder / "ledger.md"
         if ledger.is_file() and not SOURCE_ROW.search(ledger.read_text()):
             warnings.append(
@@ -914,6 +926,7 @@ def main() -> None:
         if not args.section.is_dir():
             parser.error(f"{args.section} is not a folder")
         errors += [f"{args.section.name}: {problem}" for problem in check_section(args.section)]
+        warnings += [f"{args.section.name}: {warning}" for warning in section_warnings(args.section)]
     if args.sources:
         errors += ["Missing source: " + p for p in missing_links(args.sources)]
     if args.previous:
