@@ -1,6 +1,6 @@
 ---
 name: brainstorm-ideas-existing
-description: "Brainstorm product ideas for an existing product using multi-perspective ideation from PM, Designer, and Engineer viewpoints. Use when generating new feature ideas, brainstorming solutions for an identified opportunity, or ideating with a product trio. Do not trigger for new or greenfield products — use brainstorm-ideas-new instead."
+description: "Brainstorm product ideas for an existing product using multi-perspective ideation from PM, Designer, and Engineer viewpoints. Use when generating new feature ideas, brainstorming solutions for an identified opportunity, or ideating with a product trio. Do not trigger for new or greenfield products; that is out of scope."
 # --- provenance (added on import; ignored by skill loader) ---
 category: productivity
 source: https://github.com/phuryn/pm-skills/tree/main/pm-product-discovery/skills/brainstorm-ideas-existing
@@ -22,7 +22,8 @@ If `$ARGUMENTS` is empty, ask the user: "Which existing product are we ideating 
 
 If the user provides files (research data, opportunity trees, personas), read them first. If they mention a product URL, use web search to understand the product.
 
-> **Sibling skill:** for a new or greenfield product, use `brainstorm-ideas-new` instead.
+> **Scope:** this skill assumes an existing product with real users and
+> telemetry. Greenfield/zero-to-one ideation is out of scope.
 
 ### Domain Context
 

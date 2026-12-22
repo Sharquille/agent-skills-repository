@@ -112,6 +112,6 @@ Before submitting any report, verify:
 
 ## See Also
 
-- Skill: [[security-and-hardening]] (for secure coding patterns)
+- Skill: [[security-best-practices]] (for secure coding patterns)
 - Skill: [[security-best-practices]] (for baseline language auditing rules)
 - Skill: [[security-threat-model]] (for mapping trust boundaries)

@@ -1,6 +1,6 @@
 ---
 name: "security-best-practices"
-description: "Perform language and framework specific security best-practice reviews and suggest improvements. Trigger only when the user explicitly requests security best practices guidance, a security review/report, or secure-by-default coding help. Trigger only for supported languages (python, javascript/typescript, go). Do not trigger for general code review, debugging, or non-security tasks."
+description: "Perform language and framework specific security best-practice reviews and general secure-coding hardening for input handling, authentication/session management, data storage, and external integrations; suggest improvements. Trigger only when the user explicitly requests security best practices guidance, a security review/report, or secure-by-default coding help. Trigger only for supported languages (python, javascript/typescript, go). Do not trigger for general code review, debugging, or non-security tasks."
 # --- provenance (added on import; ignored by skill loader) ---
 category: engineering
 source: https://github.com/openai/skills/tree/main/skills/.curated/security-best-practices
@@ -42,6 +42,10 @@ From there it can operate in a few ways.
 - If the language/framework is unclear, inspect the repo to determine it and list your evidence.
 - If matching guidance exists in `references/`, load only the relevant files and follow their instructions.
 - If no matching guidance exists, consider if you know any well known security best practices for the chosen language and or frameworks, but if asked to generate a report, let the user know that concrete guidance is not available (you can still generate the report or detect for sure critical vulnerabilities)
+
+## References
+
+- For general web-application hardening across input handling, authentication/session management, data storage, and external integrations, read [the web hardening checklist](references/web-hardening-checklist.md).
 
 # Overrides
 

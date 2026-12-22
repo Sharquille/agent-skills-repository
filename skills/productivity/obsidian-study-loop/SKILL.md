@@ -16,7 +16,7 @@ plain Markdown and JSON. The agent reading the protocol is the tutor and does no
 outsource the teaching, quizzing, or grading to an external LLM API, and does not
 add API keys. The exception is the optional `study-consult-panel`, an explicit,
 opt-in, read-only **advisory** second opinion through the existing
-`opencode-consult` wrapper — including a bounded MiMo prose lane for learner
+`agent-orchestra` OpenCode wrapper — including a bounded MiMo prose lane for learner
 answer grammar cleanup. It adds no keys, never becomes the tutor, and its output
 is untrusted until the agent verifies it. Session-integrated research dives
 (`evidence-research-loop`) likewise delegate only source reading through the
@@ -87,7 +87,7 @@ This skill is the study orchestrator. Use these helper skills when available:
   too heavy for routine certification notes.
 - `study-consult-panel`: an optional advisory panel for high-stakes or uncertain
   notes. It routes prose to MiMo v2.5 Pro and technical accuracy to Kimi K2.7
-  Code (read-only, via `opencode-consult`), then cross-checks them to manage
+  Code (read-only, via the `agent-orchestra` OpenCode lanes), then cross-checks them to manage
   single-model bias. It may also run a single MiMo prose lane to clean learner
   answer grammar after grading. Consult at the section level before finalizing;
   you remain the gatekeeper and re-apply `portable-markdown`. Skip silently if

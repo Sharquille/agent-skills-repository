@@ -160,4 +160,4 @@ Test-ModuleManifest -Path ".\EnterpriseApp.psd1"
 ## See Also
 
 - Companion Guide: [[references/wpf-gui-patterns]] (for multi-threaded Runspaces and complex XAML rendering)
-- Skill: [[security-and-hardening]] (for parameterizing API calls and handling secure data inputs)
+- Skill: [[security-best-practices]] (for parameterizing API calls and handling secure data inputs)

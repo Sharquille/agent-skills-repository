@@ -45,7 +45,7 @@ Use this skill when:
 - Meeting compliance requirements (PCI DSS, HIPAA, SOC 2) for Linux endpoints
 - Remediating findings from vulnerability scans or security audits
 
-**Do not use** for Windows hardening (use hardening-windows-endpoint-with-cis-benchmark).
+**Do not use** for Windows hardening; this skill covers Linux endpoints only.
 
 ## Prerequisites
 

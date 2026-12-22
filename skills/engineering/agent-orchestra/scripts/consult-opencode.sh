@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # consult-opencode.sh - invoke OpenCode as a read-only advisory consultant.
-# Canonical Agent Orchestra copy; the deprecated opencode-consult skill forwards here.
+# Canonical Agent Orchestra OpenCode consult wrapper.
 #
 # Usage: consult-opencode.sh (--lane LANE | --model provider/model) [options] "<prompt>"
 #   --lane LANE         Shortcut for the standard delegation lanes:

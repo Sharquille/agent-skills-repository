@@ -103,7 +103,7 @@ and do not add API keys.
 The agent is the tutor and never outsources the teaching, quizzing, or grading
 to an external LLM API. Two narrow exceptions exist, and neither ever becomes
 the tutor or grader: `study-consult-panel`, an explicit read-only **advisory**
-consult through the already-configured `opencode-consult` wrapper, including
+consult through the already-configured `agent-orchestra` OpenCode wrapper, including
 bounded MiMo learner-answer grammar cleanup; and a session-integrated
 **research repair** triggered by a recorded content defect, where
 `evidence-research-loop` delegates source reading through the same wrapper

@@ -1,67 +1,8 @@
----
-name: performing-network-packet-capture-analysis
-description: Perform forensic analysis of network packet captures (PCAP/PCAPNG) using
-  Wireshark, tshark, and tcpdump to reconstruct network communications, extract transferred
-  files, identify malicious traffic, and establish evidence of data exfiltration or
-  command-and-control activity.
-domain: cybersecurity
-subdomain: digital-forensics
-tags:
-- pcap
-- wireshark
-- tshark
-- tcpdump
-- network-forensics
-- packet-capture
-- protocol-analysis
-- traffic-analysis
-- pcapng
-- network-evidence
-version: '1.0'
-author: mahipal
-license: Apache-2.0
-nist_csf:
-- RS.AN-01
-- RS.AN-03
-- DE.AE-02
-- RS.MA-01
-mitre_attack:
-- T1005
-- T1074
-- T1119
-- T1070
-- T1048
-# --- provenance (added on import; upstream author/license retained above) ---
-category: engineering
-source: https://github.com/mukul975/Anthropic-Cybersecurity-Skills/tree/main/skills/performing-network-packet-capture-analysis
-retrieved: 2026-06-13
----
+# PCAP forensics
 
-# Performing Network Packet Capture Analysis
+Use these procedures for capture acquisition, transferred-object recovery, exfiltration and C2 indicators, and structured PCAP reporting. Use them only on authorized interfaces and capture files.
 
-## Overview
-
-Network packet captures (PCAP/PCAPNG files) represent the ultimate source of truth about network activity and provide irrefutable evidence of communications between hosts. PCAP files log every packet transmitted over a network segment, making them vital for forensic investigations involving data exfiltration, command-and-control communications, lateral movement, malware delivery, and unauthorized access. Wireshark is the primary tool for interactive analysis, while tshark provides command-line capabilities for automated processing and scripting. Modern PCAPNG format supports additional metadata including interface descriptions, capture comments, precise timestamps, and per-packet annotations.
-
-
-## When to Use
-
-- When conducting security assessments that involve performing network packet capture analysis
-- When following incident response procedures for related security events
-- When performing scheduled security testing or auditing activities
-- When validating security controls through hands-on testing
-
-## Prerequisites
-
-- Wireshark 4.x with protocol dissectors
-- tshark command-line tool (included with Wireshark)
-- tcpdump for capture and basic filtering
-- Python 3.8+ with scapy and pyshark libraries
-- Sufficient disk space for PCAP files (can be multi-GB)
-
-## Capture Techniques
-
-### tcpdump
+## Capture with tcpdump
 
 ```bash
 # Capture all traffic on interface eth0
@@ -80,75 +21,70 @@ tcpdump -i eth0 port 443 -w https_traffic.pcap
 tcpdump -i eth0 'port 4444 or port 8080 or port 1337' -w suspicious.pcap
 ```
 
-### Wireshark Display Filters
+## Exfiltration, C2, and beaconing indicators
+
+Use these Wireshark display filters to isolate large payloads, common C2 ports, outbound POST activity, and regular beacon intervals:
 
 ```
-# HTTP traffic
-http
-
-# DNS queries
-dns
-
-# SMB file transfers
-smb2
-
-# Specific IP communication
-ip.addr == 192.168.1.100
-
-# Failed TCP connections
-tcp.flags.syn == 1 && tcp.flags.ack == 0
-
 # Large data transfers (potential exfiltration)
 tcp.len > 1000
 
 # Specific protocol by port
 tcp.port == 4444
 
-# TLS handshakes (SNI extraction)
-tls.handshake.type == 1
-
 # HTTP POST requests
 http.request.method == "POST"
-
-# DNS queries to suspicious TLDs
-dns.qry.name contains ".xyz" or dns.qry.name contains ".top"
 
 # Beaconing detection (regular intervals)
 frame.time_delta_displayed > 55 && frame.time_delta_displayed < 65
 ```
 
-### tshark Analysis Commands
+Use these source thresholds as triage signals, not standalone proof:
+
+## Suspicious Port Detection
+4444, 5555, 6666, 8888, 9999, 1234, 31337, 12345, 6667, 6697
+
+## Detection Categories
+| Finding | Severity | Trigger |
+|---------|----------|---------|
+| PORT_SCAN | HIGH | >=20 SYN packets to same target |
+| DNS_EXFILTRATION | HIGH | DNS queries >60 characters |
+| SUSPICIOUS_PORTS | MEDIUM | Traffic on known C2 ports |
+
+## File, object, and credential extraction
+
+Wireshark's protocol-aware object export is part of the investigation workflow:
+
+```
+Open PCAP in Wireshark
+    |
+Review protocol hierarchy (Statistics > Protocol Hierarchy)
+    |
+Identify top talkers (Statistics > Endpoints)
+    |
+Filter for suspicious protocols/ports
+    |
+Extract files (File > Export Objects)
+    |
+Analyze DNS for C2 domains
+    |
+Detect beaconing patterns
+    |
+Extract credentials from clear-text protocols
+    |
+Generate investigation report
+```
+
+The parent skill documents HTTP and SMB object export. Use this command when the case also requires cleartext FTP or HTTP Basic credential recovery:
 
 ```bash
-# Extract HTTP URLs from capture
-tshark -r capture.pcap -Y "http.request" -T fields -e http.host -e http.request.uri
-
-# Extract DNS queries
-tshark -r capture.pcap -Y "dns.flags.response == 0" -T fields -e dns.qry.name | sort -u
-
-# Extract file transfers (HTTP objects)
-tshark -r capture.pcap --export-objects http,exported_files/
-
-# Extract SMB file transfers
-tshark -r capture.pcap --export-objects smb,smb_files/
-
-# Protocol hierarchy statistics
-tshark -r capture.pcap -z io,phs
-
-# Conversation statistics
-tshark -r capture.pcap -z conv,tcp
-
-# Extract TLS SNI (Server Name Indication)
-tshark -r capture.pcap -Y "tls.handshake.type == 1" -T fields -e tls.handshake.extensions_server_name
-
-# Top talkers by bytes
-tshark -r capture.pcap -z endpoints,ip -q
-
 # Extract credentials (FTP, HTTP Basic)
 tshark -r capture.pcap -Y "ftp.request.command == USER || ftp.request.command == PASS || http.authorization" -T fields -e ftp.request.arg -e http.authorization
 ```
 
-## Python PCAP Analysis
+## Scripted PCAP reporting with Scapy
+
+The following source script inventories conversations and DNS queries, detects low-variance connection intervals, calculates protocol distribution, and writes a JSON report. Save it as `process.py` before using the command shown in its usage message.
 
 ```python
 from scapy.all import rdpcap, IP, TCP, UDP, DNS, DNSQR, Raw
@@ -264,9 +200,66 @@ if __name__ == "__main__":
     main()
 ```
 
-## References
+Install the script dependency with the original command:
+
+```
+pip install scapy
+```
+
+## Standards and supporting tools
+
+- NIST SP 800-86: Guide to Integrating Forensic Techniques
+- RFC 791 (IP), RFC 793 (TCP), RFC 768 (UDP)
+- PCAP file format: https://wiki.wireshark.org/Development/LibpcapFileFormat
+- PCAPNG format: https://pcapng.com/
+- Wireshark: GUI packet analyzer
+- tshark: Command-line packet analyzer
+- tcpdump: Packet capture utility
+- Scapy (Python): Packet manipulation library
+- Zeek (Bro): Network security monitoring
+- NetworkMiner: Network forensic analysis tool
+
+## Further reading
 
 - Wireshark Documentation: https://www.wireshark.org/docs/
 - PCAP Analysis Mastery: https://insanecyber.com/mastering-pcap-review/
 - SANS Network Forensics: https://www.sans.org/cyber-security-courses/network-forensics/
 - Public PCAPs for Practice: https://www.netresec.com/?page=PcapFiles
+
+## Investigation workflows
+
+## Workflow: PCAP Forensic Investigation
+```
+Open PCAP in Wireshark
+    |
+Review protocol hierarchy (Statistics > Protocol Hierarchy)
+    |
+Identify top talkers (Statistics > Endpoints)
+    |
+Filter for suspicious protocols/ports
+    |
+Extract files (File > Export Objects)
+    |
+Analyze DNS for C2 domains
+    |
+Detect beaconing patterns
+    |
+Extract credentials from clear-text protocols
+    |
+Generate investigation report
+```
+
+## Standards and tools
+
+## Standards
+- NIST SP 800-86: Guide to Integrating Forensic Techniques
+- RFC 791 (IP), RFC 793 (TCP), RFC 768 (UDP)
+- PCAP file format: https://wiki.wireshark.org/Development/LibpcapFileFormat
+- PCAPNG format: https://pcapng.com/
+## Tools
+- Wireshark: GUI packet analyzer
+- tshark: Command-line packet analyzer
+- tcpdump: Packet capture utility
+- Scapy (Python): Packet manipulation library
+- Zeek (Bro): Network security monitoring
+- NetworkMiner: Network forensic analysis tool

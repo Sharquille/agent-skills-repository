@@ -21,7 +21,7 @@ Audit your Claude Code configuration directories for security issues, prompt-inj
 
 ## When NOT to Use
 
-- Standard web application source-code security hardening → use [[security-and-hardening]] instead.
+- Standard web application source-code security hardening → use [[security-best-practices]] instead.
 - Scanning network-layer configurations (BGP summary analysis, loopback routing states) → use [[network-bgp-diagnostics]] instead.
 - Troubleshooting physical switch interfaces, duplex auto-negotiations, or cable diagnostics → use [[network-interface-health]] instead.
 
@@ -156,6 +156,6 @@ AgentShield scores your configurations on a scale from `A` to `F`:
 
 ## See Also
 
-- Skill: [[security-and-hardening]] (for secure coding boundaries)
+- Skill: [[security-best-practices]] (for secure coding boundaries)
 - Skill: [[security-best-practices]] (for language audits)
 - Skill: [[agent-repo-security]] (for workspace integrity checking)
