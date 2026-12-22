@@ -258,18 +258,18 @@ Obsidian Reading view.
 
 | Surface | What lives there |
 | --- | --- |
-| Notebook **Map pages** | Concept map + extra legend flows (levels, methods, pitfalls, tools) |
+| Notebook **first pages** | Title and concept map, then extra legend flows (levels, methods, pitfalls, tools) |
 | Notebook **Notes pages** | Core and its figures, with TERMS definitions and SKETCH/RECALL prompts in the writing margin |
-| Notebook **Retrieval pages** | TD sort maps only (`*-decision-flow.mmd`, `*-error-flow.mmd`), each behind a blank redraw page unless the kit's `blank_pages` is `none` |
+| Notebook **sort maps** | TD sort maps only (`*-decision-flow.mmd`, `*-error-flow.mmd`), each with empty end boxes, then complete |
 | Obsidian `Practice.md` | Tap-to-reveal transfer items |
 | Canonical `*Study-Notes.md` | Core + Quiz why (if printed) + author restudy pointer |
 
 ## Core in the notebook
 
 The notebook builder prints **Core only**: text before the first level-1
-heading whose title contains `Quiz why` or `Retrieval`. Each level-2 source
-section starts a new page, so a long Core reads A–E (or 1.1 topics). Keep idea
-headings at level-3; tables and code fences are kept whole on a page. Do not
+heading whose title contains `Quiz why` or `Retrieval`. Keep idea headings at
+level-3: the builder keeps each one with its first block, and its TEST MOVE
+with the block before it. Tables and code fences stay whole on a page. Do not
 separately maintain Core/Quiz/Retrieval copies as the source of truth. Maps
 stay one `.mmd` each. `Practice.md` never goes in the notebook.
 

@@ -21,12 +21,12 @@ ORCH=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-rep
 REVIEW=$(mktemp -d)
 python3 "$SKILL_DIR/scripts/review_brief.py" --section "$SECTION" > "$REVIEW/brief.txt"
 # A rewrite also passes the previous Core: --before "$OLD_NOTES"
-"$ORCH/codex-agent.sh" consult --model gpt-6.1-sol --effort xhigh --cd "$REVIEW" \
+"$ORCH/codex-agent.sh" consult --model gpt-6.2-sol --effort xhigh --cd "$REVIEW" \
   --timeout 1200 -- "$(cat "$REVIEW/brief.txt")" > "$REVIEW/sol.md" 2> "$REVIEW/sol.log"
 ```
 
-- **Model:** Sol 6, `gpt-6.1-sol` (the Codex default in `~/.codex/config.toml`).
-  If a newer Sol replaces it there, use that one. Never Haiku, and never the
+- **Model:** `gpt-6.2-sol`. If `~/.codex/config.toml` names a newer Sol, use
+  that one. Never Haiku, and never the
   model that wrote the notes.
 - **Effort:** `xhigh`. The job is careful comparison, not long computation.
 - **Several sections:** run one call per section in parallel (Codex calls do
@@ -37,8 +37,10 @@ python3 "$SKILL_DIR/scripts/review_brief.py" --section "$SECTION" > "$REVIEW/bri
 
 `review_brief.py` sends the ledger from **Earned** on (its source table holds
 local paths), the Practice question titles, each figure's printed labels, and
-the Core. It asks for five lists: unsupported claims, lost facts, changed
-meaning, repetition inside one heading, and technical errors.
+the Core. It asks for six lists: unsupported claims, lost facts, changed
+meaning, repetition inside one heading, technical errors, and HIGH YIELD lines
+that do not hold up. The brief carries only a figure's labels, so for new or
+redrawn figures send Sol the SVG files and a screenshot of them beside the notes.
 
 ## Judging the findings
 
@@ -67,7 +69,7 @@ accepted and rejected findings:
 
 ```json
 "verification": {"local": "passed", "render": "passed", "review": "passed", "import": "pending"},
-"review_note": "2026-10-08 gpt-6.1-sol xhigh: 6 accepted, 9 rejected (TEST MOVE clues, Context-list detail)"
+"review_note": "2026-10-08 gpt-6.2-sol xhigh: 6 accepted, 9 rejected (TEST MOVE clues, Context-list detail)"
 ```
 
 A section with a `revised` date cannot be `complete` until `review` is
