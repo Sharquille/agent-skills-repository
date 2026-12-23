@@ -463,6 +463,8 @@ def core_html(notes: Path) -> str:
     body = EXAMPLE_BLOCK.sub(r'<div class="example">\1</div>', body)  # keep a label with its block
     # A bold label on its own line (Given:, Steps:) stays with what it introduces.
     body = re.sub(r"<p>(<strong>[^<]{1,90}</strong>:?)</p>", r'<p class="label">\1</p>', body)
+    # A page-long abbreviations table may split between rows, or it strands the intro on its own page.
+    body = re.sub(r'(<p class="label"><strong>Abbreviations</strong></p>\s*)<table>', r'\1<table class="splits">', body)
     return group_ideas(body.replace("<h2>", '<h2 class="section">'))
 
 
@@ -906,6 +908,8 @@ h3 {{ font-size: 13pt; color: var(--navy); margin: 12pt 0 2pt; break-after: avoi
 p {{ margin: 0 0 6pt; }}
 p.test {{ background: var(--tint); border-left: 3px solid var(--navy); padding: 4pt 7pt; margin-top: 4pt; border-radius: 0 3pt 3pt 0; break-inside: avoid; }}
 table {{ border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9.5pt; break-inside: avoid; }}
+table.splits {{ break-inside: auto; }}  /* Chrome repeats the heading row on the next page */
+table.splits tr {{ break-inside: avoid; }}
 th, td {{ border-bottom: .75px solid var(--rule); padding: 3.5pt 6pt 3.5pt 0; text-align: left; vertical-align: top; }}
 th {{ color: var(--navy); border-bottom: 1.25px solid var(--navy); }}
 td:first-child {{ font-weight: 600; }}

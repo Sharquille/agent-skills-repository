@@ -11,8 +11,7 @@ description: >-
   Do not use for week-folder bootstrap (continue-study-week), testing the
   learner on finished kits (chapter-competency-loop), ELI5 pages
   (eli5-explainer), Obsidian visualize-study-chapter, or graded assignment
-  workspaces and submission coaching (assignment-workspace). Every section build gets a read-only Sol review; other consult
-  panels run only when this turn names one.
+  workspaces and submission coaching (assignment-workspace). Every section build gets a read-only Sol review.
 # --- provenance ---
 category: productivity
 source: self-authored (this repository); migrated from Education/.cursor/skills
@@ -23,7 +22,7 @@ retrieved: 2026-09-23
 
 # Chapter study kit
 
-Workflow version: **3.0.0**. Read the canonical version before executing a synced copy.
+Workflow version: **3.1.0**. Read the canonical version before executing a synced copy.
 
 Turn one **section** into a kit: maps + Core notes, Obsidian `Practice.md`
 for self-test, and one GoodNotes notebook PDF that holds the maps and Core. Grow the overall course map only with
@@ -88,7 +87,6 @@ manifest, synced copies, Mermaid bump):
 | ELI5 or picture-first page for one section | `eli5-explainer` (an optional view, not a kit file) |
 | A graded assignment, essay, reflection, or discussion: workspace page, highlighting reader, paragraph or Doc checks | `assignment-workspace` (reuses this kit's OCR and ledger for the reader; the kit itself never answers graded work) |
 | Sol review of every section build | [references/sol-review.md](references/sol-review.md); always, before the notebook |
-| A named consult panel | [references/consult-panel.md](references/consult-panel.md); skip it on a routine drop |
 | Anki recall cards from a built chapter's Core notes | `anki-study-sync` (chapter-kit source); `Practice.md` never becomes cards |
 | Due dates in the drop: discussion posts and replies, assignments, homework, essays | `study-deadlines` (write the week's `deadlines.json`, then sync to Reminders and Calendar in the same session) |
 
@@ -287,7 +285,8 @@ own the detail. Order and non-negotiables:
    `scripts/svg_scene.py` and `scripts/svg_figure.py`, saved beside the notes,
    embedded as `![idea](file.svg)`; one
    `> [!TIP]` **SKETCH:** or **RECALL:** margin prompt per level-2 group.
-   Render and inspect each figure page before release. When the source shows
+   Run `scripts/check_figures.py "$SECTION"` for overlapping, faint, tiny, or
+   cut-off labels, then look at each figure. When the source shows
    one idea running on another and a picture is needed, draw the analogy picture
    ([visual-language.md](references/visual-language.md#analogy-picture-only-when-the-source-shows-layers)).
 3. **Quiz why** (disk only) explains why printed official answers are right.
@@ -380,7 +379,7 @@ The build stops, and leaves the previous PDF in place, when a diagram or
 equation fails to draw, a figure label is cut off by its edge, or a page prints
 blank. It warns when a heading, a label, or a TEST MOVE is stranded at a page
 edge, or a figure label is wider than its box: fix those before release, then
-look at every page. Text that fits can still overlap.
+look at every page. `scripts/check_figures.py` finds labels that overlap.
 
 `hub.json` names the course for the cover and the filing contract (`title`,
 `prefix`, `goodnotes_root`, `goodnotes_term`, `goodnotes_course`); give each

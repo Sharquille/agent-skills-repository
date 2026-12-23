@@ -98,8 +98,8 @@ definition or an argument in prose; a literature section may need none.
    scene is a part of the idea; a picture that does not carry it costs attention.
 6. **Check the figure against its definition sentence.** A shape can teach the
    opposite of the words (undercoverage is only the population outside the
-   frame, never inside it). Render the page and inspect it for overlap and
-   clipping before release.
+   frame, never inside it). Run `scripts/check_figures.py` on the section
+   folder and clear what it reports, then look at the rendered figure.
 7. **One margin prompt per level-2 group**, drawn or written before looking
    back. Skip a group that only bounds an assignment or retells the reading;
    a prompt asks for the concept, never a worksheet or graded answer:
@@ -140,7 +140,35 @@ is about with `scripts/svg_scene.py`, so its shape is what the learner recalls.
 - **Redrawing a figure keeps its facts.** List the old labels first; each one
   is on the new figure or already in the Core text.
 
-Pattern set: the 14 figures of Security+ Chapter 5.
+Pattern set: the 123 figures of Security+ Chapters 1 to 11.
+
+### Check what the drawing claims
+
+Arrows, crosses, and containment state facts. These were the errors that a
+fact check found most often when the Security+ figures were redrawn:
+
+| The drawing says | Ask | Example fix |
+| --- | --- | --- |
+| a cross on a part | Does this part stop it, or only notice it? | intrusion detection gets an alarm, and the arrow goes on to the control that blocks |
+| an arrow from A to B | Does B really come from A? | the file key branches to the file and to its own encryption; it does not come out of the encrypted file |
+| a chain of arrows | Does each item depend on the one before, or all on the first? | one arrow from the database to each app |
+| inputs entering at different points | Are they combined before the step? | the password and salt both enter the hash |
+| separate bands | Is one a part of another? | the dark web sits inside the deep web |
+| a route around a control | Does the only allowed path pass the control? | traffic between tiers crosses the firewall |
+| "always", "every", "stops" | Do the notes say so without a condition? | "usually", "can", "tries to" |
+
+### Redraw many figures
+
+1. List every old figure with its labels, alt text, and heading, so no fact is
+   lost.
+2. Other models may draft. The conductor reads each draft's code before running
+   it, renders it, and keeps, fixes, or redraws it.
+3. Run `scripts/check_figures.py`, then look at every figure at full size
+   (`--sheet`, about six to a sheet).
+4. Show the learner the drafts by chapter before any notebook is rebuilt, name
+   the weakest ones, and redo what they pick.
+5. Send the set to Sol ([sol-review.md](sol-review.md#redrawn-figures)), fix
+   what holds up, and only then replace the SVG files and rebuild.
 
 ### Layout patterns
 

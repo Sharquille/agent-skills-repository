@@ -85,7 +85,8 @@ yourself.
 The PDFs open in GoodNotes, Notability, or any PDF reader. `Practice.md` reads
 best in Obsidian, where the answers fold away until you tap them.
 
-Figures in the notes are drawn in one fixed palette. They can use numbered
+Figures in the notes are drawn as bold scenes in one fixed palette: a wall that
+blocks, a tunnel that protects, an attacker on the path. They can also use numbered
 keys, nested zones, owner brackets, side-by-side panels, router, switch,
 firewall, and access-point symbols, and 199 bundled outline icons (servers,
 locks, users, charts, kanban boards, and more). The icons ship inside the

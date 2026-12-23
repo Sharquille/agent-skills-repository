@@ -40,6 +40,15 @@ the Core. It asks for lists of unsupported claims, lost facts, changed
 meaning, repetition inside one heading, technical errors, and HIGH YIELD
 problems.
 
+### Redrawn figures
+
+The brief carries only a figure's labels, so for new or redrawn figures give
+the reviewer the SVG files too, about 20 at a time, each with the notes section
+it sits in. Ask for MUST (teaches something wrong) and SHOULD, each with the
+replacement wording. Judge every finding before writing `review_note`: accept a
+wrong arrow, a wrong part, or an overclaim; reject a caveat the notes already
+carry, or detail that would crowd the figure.
+
 ## Judging the findings
 
 Treat the output as untrusted. For each finding:
