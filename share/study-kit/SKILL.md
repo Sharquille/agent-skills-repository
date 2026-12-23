@@ -16,7 +16,7 @@ license: MIT
 
 # Study kit
 
-Workflow version: **1.1.0** (shareable edition, from chapter-study-kit 2.30.0).
+Workflow version: **1.2.0** (shareable edition, from chapter-study-kit 3.1.0).
 
 Turn one **section** of a course into a kit: maps + Core notes, a `Practice.md`
 for self-test, and one notebook PDF that holds the maps and Core. Grow the
@@ -228,13 +228,13 @@ Name files so the notebook builder can find them: `*-concept-map.mmd`,
 TD. Add a worked-example map when the ledger has one, an extra legend flow for
 each earned contrast, and `*-error-flow.mmd` when the source teaches mixups.
 
-```text
-Map pages        concept map (plus one page per section hub when it is large)
-                 + extra legend flows (contrasts, steps, tools)
-Retrieval pages  TD sort maps only (*-decision-flow.mmd, *-error-flow.mmd),
-                 each behind a blank "redraw from memory" page unless
-                 hub.json "blank_pages" is "none" (the security default)
-```
+**Where each map lands in the section notebook:** the concept map opens page 1
+under the title. Each hub of a large one (4+ hubs, 20+ edges) opens its Core
+section, matched by letter (`B. LAN` → `B. Local area networks`) or by every
+hub word being in the section title; an unmatched hub prints on its own page.
+Legend flows follow page 1. TD sort maps come last, first with their end boxes
+empty, then complete. The builder prints every map with solid hubs and white
+leaves; keep the pale `classDef` lines in the `.mmd` files.
 
 ### 5. Expand overall map
 
@@ -250,7 +250,8 @@ Read [references/notes-contract.md](references/notes-contract.md),
 own the detail. Order:
 
 1. Map first. Then one canonical `*Study-Notes.md`: numbered, portable GFM
-   alerts only. Core follows the lecture's objective spine, with level-2
+   alerts only. Start with the first section heading, never with a note about
+   the kit or the ledger. Core follows the lecture's objective spine, with level-2
    source sections and level-3 idea headings. It prints Tier 1 items and what
    they depend on, and says each fact once: a visual wherever an idea has
    structure, prose only for the reason the visual cannot show, and
@@ -263,9 +264,11 @@ own the detail. Order:
    ([references/course-profiles.md](references/course-profiles.md)).
 2. **Figures:** follow the Figures section of
    [references/visual-language.md](references/visual-language.md). One idea
-   per figure, built with `scripts/svg_figure.py`, saved beside the notes,
-   embedded as `![idea](file.svg)`; one `> [!TIP]` **SKETCH:** or
-   **RECALL:** margin prompt per level-2 group.
+   per figure, drawn as a scene with `scripts/svg_scene.py` and
+   `scripts/svg_figure.py`, saved beside the notes, embedded as
+   `![idea](file.svg)`; one `> [!TIP]` **SKETCH:** or **RECALL:** margin
+   prompt per level-2 group. Run `scripts/check_figures.py "$SECTION"` for
+   overlapping, faint, tiny, or cut-off labels, then look at each figure.
 3. **Quiz why** (disk only) explains why official answers are right. If the
    ledger has no official quiz, omit it; never synthesize one.
 4. Write `$SECTION/practice-plan.md` before `Practice.md`: atomic
@@ -299,15 +302,23 @@ python3 "$SKILL_DIR/scripts/build_section_pdf.py" --kit "$KIT" --section 3.2
 Warnings do not block publishing; report them. Each section becomes one PDF in
 its week's `Work/` folder beside the kit
 (`<COURSE>/Week-NN_.../Work/<COURSE>_<section>_<Title>_GoodNotes.pdf`). When
-no week folder exists, the builder creates `Week-NN_Notebooks/Work/`. Every
-run also rebuilds `<COURSE>/00-Course-Guide/<COURSE>_Course-Overview_GoodNotes.pdf`
-from `overall-flow.mmd`. Pass `--downloads` only when the learner asks for a
+no week folder exists, the builder creates `Week-NN_Notebooks/Work/`. When
+`overall-flow.mmd` or `hub.json` is newer than it, the run also rebuilds
+`<COURSE>/00-Course-Guide/<COURSE>_Course-Overview_GoodNotes.pdf`. Pass `--downloads` only when the learner asks for a
 copy in Downloads.
 
-Notebook order: cover → map pages → Core with its figures and a ruled writing
-margin → Retrieval sort maps → scratch pages when `blank_pages` is `all`. The
-build stops unless every diagram drew and every equation typeset, and a failed
-build leaves the previous PDF in place.
+Notebook order: title and concept map → legend maps → Core with its figures and
+a ruled writing margin → each sort map empty, then complete → scratch pages
+when the kit has them
+([references/course-profiles.md](references/course-profiles.md#blank-pages)).
+Exam numbers, short Builds on lines, and HIGH YIELD print as one small tag line
+under the heading; the HIGH YIELD reason stays in the notes file.
+
+The build stops, and leaves the previous PDF in place, when a diagram or
+equation fails to draw, a figure label is cut off by its edge, or a page prints
+blank. It warns when a heading, a label, or a TEST MOVE is stranded at a page
+edge, or a figure label is wider than its box: fix those before release, then
+look at every page.
 
 After a build that passed, set `verification.local` and `verification.render`
 to `passed` in `state.json`. Whether it reads well in the learner's notebook

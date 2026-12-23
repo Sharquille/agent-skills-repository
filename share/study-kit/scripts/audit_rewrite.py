@@ -21,7 +21,7 @@ FIGURE = re.compile(r"!\[[^\]]*\]\(([^)]+\.svg)\)")
 QUESTION = re.compile(r"\[!question\]-")
 REVIEW = re.compile(r"\*\*Review:\*\*\s*([^\n]*)")
 CORE_REF = re.compile(r"Core (\d+[a-z]?)")
-# A rewrite that cuts less than this share of the words probably skipped the repetition pass.
+# A rewrite that cuts less than this share gets a note: read it for repeats. A tight Core may have none.
 MIN_CUT = 0.05
 
 
@@ -59,7 +59,7 @@ def audit(before: Path, after: Path) -> tuple[list[str], list[str]]:
     change = (old_words - new_words) / old_words if old_words else 0.0
     facts.append(f"words {old_words} -> {new_words} ({change:.0%} cut)")
     if change < MIN_CUT:
-        problems.append(f"Core cut only {change:.0%}; check that repeats and Tier 3 detail were removed")
+        facts.append(f"note: Core cut only {change:.0%}; read it once for repeats and Tier 3 detail")
     ledger = (after / "ledger.md").read_text() if (after / "ledger.md").is_file() else ""
     for section in ("## Relevance", "## Context"):
         if section not in ledger:

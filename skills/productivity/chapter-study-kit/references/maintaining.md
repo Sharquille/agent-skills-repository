@@ -38,7 +38,8 @@ truth. If versions differ, use the canonical instructions and report drift.
 4. For each real-folder copy, run canonical
    `scripts/sync_skill.py --destination <copy>` as a dry run, then add
    `--write`. It stops on unreviewed deployed edits, refuses symlinks, and
-   verifies SHA-256 hashes afterwards. Unrelated files are preserved.
+   verifies SHA-256 hashes afterwards. A file the skill no longer ships is
+   removed from the copy; unrelated files are preserved.
 
 For initial adoption without a manifest, compare and back up each copy first;
 record its reviewed baseline hashes before syncing. Never auto-adopt a mismatch.

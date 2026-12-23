@@ -29,6 +29,7 @@ scaffold = load('new_section')
 notebook = load('build_section_pdf')
 svgfig = load('svg_figure')
 scene = load('svg_scene')
+checker = load('check_figures')
 review = load('review_brief')
 audit = load('audit_rewrite')
 
@@ -330,6 +331,26 @@ class KitTests(unittest.TestCase):
         self.assertEqual((dest / 'SKILL.md').read_text(), 'new')
         self.assertEqual((dest / 'personal.txt').read_text(), 'keep')
         self.assertEqual(sync.synchronize(source, dest), [])
+
+    def test_sync_removes_a_dropped_file_unless_it_was_edited(self):
+        source, dest = self.kit / 'source', self.kit / 'copy'
+        for folder in (source, dest):
+            folder.mkdir()
+            (folder / 'SKILL.md').write_text('same')
+        (dest / 'old.md').write_text('shipped before')
+        (dest / 'mine.md').write_text('unrelated')
+        skill = {'SKILL.md': sync.digest(source / 'SKILL.md')}
+        (source / 'MANIFEST.json').write_text(json.dumps({'files': skill}))
+        (dest / 'MANIFEST.json').write_text(json.dumps({'files': {**skill, 'old.md': sync.digest(dest / 'old.md')}}))
+        self.assertEqual(sync.synchronize(source, dest), ['old.md (removed)'])
+        self.assertTrue((dest / 'old.md').exists())
+        (dest / 'old.md').write_text('edited here')
+        with self.assertRaisesRegex(ValueError, 'edited in the copy'):
+            sync.synchronize(source, dest, write=True)
+        (dest / 'old.md').write_text('shipped before')
+        sync.synchronize(source, dest, write=True)
+        self.assertFalse((dest / 'old.md').exists())
+        self.assertTrue((dest / 'mine.md').exists())
 
     def test_sync_refuses_unreviewed_drift_before_writing(self):
         source, dest = self.kit / 'source', self.kit / 'dest'
@@ -916,6 +937,23 @@ class KitTests(unittest.TestCase):
         self.assertEqual(body.count('<table class="splits">'), 1)
         self.assertLess(body.index('class="splits"'), body.index("<h3>"))
         self.assertIn("<table>", body[body.index("<h3>"):])
+
+    def test_figure_checker_reads_figures_and_chrome_output(self):
+        svg = '<svg viewBox="0 0 470 100"><text>A &amp; B</text></svg>'
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "x-fig-a.svg"
+            good.write_text(svg)
+            self.assertEqual(checker.find_figures([Path(tmp)]), [good])
+            self.assertIn('data-id="x-fig-a"', checker.page([good]))
+            (Path(tmp) / "x-fig-b.svg").write_text("<svg></svg>")
+            with self.assertRaisesRegex(ValueError, "viewBox"):
+                checker.find_figures([Path(tmp)])
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, "no .svg"):
+            checker.find_figures([Path(tmp)])
+        dom = '<pre id="problems">[["x-fig-a","outside the figure","A &amp; B"]]</pre>'
+        self.assertEqual(checker.read_problems(dom), [["x-fig-a", "outside the figure", "A & B"]])
+        with self.assertRaises(RuntimeError):  # silence from Chrome is never a pass
+            checker.read_problems("<html></html>")
 
     def test_author_notes_stay_on_disk_and_exam_lines_become_tags(self):
         self.assertNotIn('Maps first', notebook.drop_author_intro('\nMaps first. Two pages.\n\n## A\n'))

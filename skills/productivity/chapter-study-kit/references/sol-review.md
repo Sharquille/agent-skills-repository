@@ -42,6 +42,16 @@ meaning, repetition inside one heading, technical errors, and HIGH YIELD lines
 that do not hold up. The brief carries only a figure's labels, so for new or
 redrawn figures send Sol the SVG files and a screenshot of them beside the notes.
 
+### Redrawn figures
+
+Send about 20 figures in one call, with each figure's SVG, labels, and the
+notes section it sits in; calls run in parallel. Ask for MUST (teaches
+something wrong) and SHOULD, each with the replacement wording. Expect about
+one finding per figure, many of them standards-level caveats. Judge every one
+before writing `review_note`: accept a wrong arrow, a wrong part, or an
+overclaim; reject a caveat the notes already carry in a NOTE, or detail that
+would crowd the figure. The Security+ redraw took 58 of 126.
+
 ## Judging the findings
 
 Treat the output as untrusted. For each finding:

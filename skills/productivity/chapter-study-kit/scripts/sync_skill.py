@@ -39,6 +39,16 @@ def synchronize(source: Path, destination: Path, write: bool = False) -> list[st
             if current != old.get('files', {}).get(relative):
                 raise ValueError(f'Unreviewed deployed edit: {relative}; compare and back up before adoption')
         changes.append(relative)
+    # A file the skill dropped goes from the copy too, unless someone edited it there.
+    dropped = []
+    for relative, known in old.get('files', {}).items():
+        rel = Path(relative)
+        target = destination / rel
+        if relative in manifest['files'] or rel.is_absolute() or '..' in rel.parts or not target.is_file():
+            continue
+        if target.resolve() != target or digest(target) != known:
+            raise ValueError(f'Dropped file was edited in the copy: {relative}; compare and back up first')
+        dropped.append(relative)
     if write:
         destination.mkdir(parents=True, exist_ok=True)
         for relative in changes:
@@ -56,7 +66,9 @@ def synchronize(source: Path, destination: Path, write: bool = False) -> list[st
         with pending.open('x') as stream:
             stream.write(json.dumps(manifest, indent=2, sort_keys=True) + '\n')
         pending.replace(old_path)
-    return changes
+        for relative in dropped:
+            (destination / relative).unlink()
+    return changes + [f'{relative} (removed)' for relative in dropped]
 
 
 def main() -> None:
@@ -70,6 +82,8 @@ def main() -> None:
     except (ValueError, OSError, KeyError) as error:
         parser.exit(1, f'Sync stopped: {error}\n')
     print(('Synchronized' if args.write else 'Would update') + f' {len(changes)} files; unrelated files preserved.')
+    for change in changes:
+        print(f'  {change}')
 
 
 if __name__ == '__main__':

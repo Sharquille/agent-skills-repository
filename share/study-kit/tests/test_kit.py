@@ -28,6 +28,8 @@ setup = load('setup_kit')
 scaffold = load('new_section')
 notebook = load('build_section_pdf')
 svgfig = load('svg_figure')
+scene = load('svg_scene')
+checker = load('check_figures')
 review = load('review_brief')
 audit = load('audit_rewrite')
 
@@ -400,7 +402,7 @@ class KitTests(unittest.TestCase):
         self.assertIn('<div class="fig"><svg', page)
         self.assertIn('id="f1-ah"', page)
         self.assertIn('url(#f1-ah)', page)
-        self.assertIn('<div class="cue"><b>SKETCH</b>Draw the circle.</div>', page)
+        self.assertIn('<div class="cue sketch"><b>SKETCH</b>Draw the circle.</div>', page)
         (self.section / 'N-Study-Notes.md').write_text(
             '# Core\n## A. Data\n\n### 1. Idea\n\n> [!TIP]\n> **TERMS:**\n> - **IdP**: identity provider, vouches for users\n'
             '> - **OTP**: one-time <code>\n\nText.\n\n**TEST MOVE:** Decide.\n')
@@ -411,23 +413,26 @@ class KitTests(unittest.TestCase):
         self.assertNotIn('![', page)
         self.assertNotIn('[!TIP]', page)
         self.assertIn('Scratch 3', page)
+        self.assertEqual(notebook.blank_layout({'profile': 'quantitative'}), (False, 3))
         redraw, scratch = notebook.blank_layout({'profile': 'security'})
         bare, _ = notebook.section_html('1.1', self.section, 'C', 1, 'T', scratch, redraw=redraw)
         self.assertNotIn('Scratch', bare)
         self.assertEqual(notebook.blank_layout({'profile': 'security', 'blank_pages': 'all'}), (True, 3))
-        self.assertEqual(notebook.blank_layout({'profile': 'technical'}), (True, 3))
+        self.assertEqual(notebook.blank_layout({'profile': 'technical'}), (False, 0))
         self.assertEqual(notebook.blank_layout({'profile': 'quantitative', 'blank_pages': 'redraw'}), (True, 0))
 
     def test_blank_pages_none_drops_redraw_pages_and_keeps_the_sort_map(self):
         self.fill_live_contract()
-        (self.section / 'T-1.1-decision-flow.mmd').write_text('flowchart TD\n A --> B\n')
+        (self.section / 'T-1.1-decision-flow.mmd').write_text('flowchart TD\n A --> B\n B("End")\n')
         with_redraw, _ = notebook.section_html('1.1', self.section, 'C', 1, 'T', 0)
         self.assertIn('redraw from memory', with_redraw)
+        for sort in self.section.glob('*-decision-flow.mmd'):
+            sort.write_text('flowchart TD\n A --> B\n B("End")\n')
         bare, diagrams = notebook.section_html('1.1', self.section, 'C', 1, 'T', 0, redraw=False)
         self.assertNotIn('redraw from memory', bare)
         self.assertNotIn('class="blank', bare)
-        self.assertIn('sort maps to check your answers', bare)
-        self.assertIn('Answer Practice items', bare)
+        self.assertLess(bare.index('complete the empty boxes from memory'), bare.index('Quiz Sort: check'))
+        self.assertIn('closed-book first', bare)
         self.assertGreaterEqual(diagrams, 1)
         hub = json.loads((self.kit / 'hub.json').read_text())
         hub['blank_pages'] = 'some'
@@ -583,7 +588,8 @@ class KitTests(unittest.TestCase):
             '### 3. Three\nText.\n\n**TEST MOVE:** Do.\n')
         self.assertIn('2 of 3 headings are HIGH YIELD', '\n'.join(validate.profile_warnings(self.section, 'technical')))
         page, _ = notebook.section_html('1.1', self.section, 'C', 1, 'T', 0, 'Studying SY0-701 · notes revised 2026-10-08')
-        self.assertIn('<p class="hy"><b>HIGH YIELD</b> Domain 4 &lt;28%&gt;.</p>', page)
+        self.assertIn('<p class="tags"><span class="star">HIGH YIELD</span></p>', page)
+        self.assertNotIn('Domain 4', page)  # the reason stays in the notes file
         self.assertIn('<p class="basis">Studying SY0-701 · notes revised 2026-10-08</p>', page)
         state = {'revised': '2026-10-08'}
         (self.kit / 'relevance.md').write_text('Research: web (2026-10-07). Exam: SY0-701.\n')
@@ -664,7 +670,7 @@ class KitTests(unittest.TestCase):
         self.assertIn('figures dropped from Core: a.svg', text)
         self.assertIn('Practice items fell from 3 to 2', text)
         self.assertIn('Review pointers name missing headings: Core 2', text)
-        self.assertIn('Core cut only', text)
+        self.assertNotIn('Core cut only', text)  # a small cut is a note, not a failure
         self.assertIn('no Context section', text)
         self.assertIn('cut)', facts[0])
 
@@ -841,6 +847,138 @@ class KitTests(unittest.TestCase):
         self.assertIn('1 of 2 Mermaid diagrams rendered', problems)
         self.assertIn('page did not finish rendering', problems)
 
+    def test_figure_text_past_the_edge_stops_the_build(self):
+        dom = '<title>READY</title><body data-cut="crow&#39;s foot"><pre data-processed="true">'
+        self.assertEqual(notebook.rendered_ok(dom, 1), ["figure text cut off by the figure edge: crow's foot"])
+
+    @unittest.skipUnless(notebook.shutil.which('swift'), 'needs swift')
+    def test_page_check_refuses_a_file_that_is_not_a_pdf(self):
+        broken = self.kit / 'broken.pdf'
+        broken.write_text('%PDF-1.4 cut short')
+        with self.assertRaisesRegex(RuntimeError, 'cannot be read'):
+            notebook.check_pages(broken, '')
+
+    def test_page_check_fails_blank_pages_and_warns_on_stranded_lines(self):
+        listing = ('1\t90\t5.1 Title\tIt covers Texas:\n2\t40\tTEST MOVE: Pick one.\t7. Where it goes\n'
+                   '3\t12\tGiven the data\tSteps:\n4\t0\t\t\n5\t9\tTop\tdecision goes\n')
+        errors, warnings = notebook.page_problems(
+            listing, {'7. Where it goes', '8. Where the decision goes'}, {'Steps:'})
+        self.assertEqual(errors, ['page 4 is blank'])
+        self.assertEqual(len(warnings), 4)
+        self.assertIn("page 2 ends with '7. Where it goes' and nothing under it", warnings)
+
+    def test_ideas_keep_their_heading_and_test_move_together(self):
+        fig = '<div class="fig"><svg><line x1="0"/><path d="M0"/></svg>\n</div>'
+        idea = f'<h3>1. A</h3>\n<p class="tags"><span>Exam 3.2</span></p>\n{fig}\n<p>Reason.</p>\n<p class="test">Do.</p>'
+        out = notebook.keep_together(idea)
+        self.assertIn('<div class="tail"><p>Reason.</p>', out)  # an SVG <line> is not an open <li>
+        self.assertTrue(out.startswith('<div class="lead"><h3>1. A</h3>'))
+        self.assertLess(out.index('</svg>'), out.index('<div class="tail">'))
+        short = notebook.keep_together('<h3>2. B</h3>\n<p>One.</p>\n<p class="test">Do.</p>')
+        self.assertTrue(short.startswith('<div class="lead">') and short.endswith('</div>'))
+        self.assertEqual(short.count('<div'), short.count('</div>'))
+
+    def test_only_the_abbreviations_table_may_split_across_pages(self):
+        table = "| A | B |\n| --- | --- |\n| x | y |\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = Path(tmp) / "Study-Notes.md"
+            notes.write_text(f"# 1.1 Core\n\nIntro.\n\n**Abbreviations**\n\n{table}\n## A. One\n\n### 1. Idea\n\nText.\n\n{table}")
+            body = notebook.core_html(notes)
+        self.assertEqual(body.count('<table class="splits">'), 1)
+        self.assertLess(body.index('class="splits"'), body.index("<h3>"))
+        self.assertIn("<table>", body[body.index("<h3>"):])
+
+    def test_figure_checker_reads_figures_and_chrome_output(self):
+        svg = '<svg viewBox="0 0 470 100"><text>A &amp; B</text></svg>'
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "x-fig-a.svg"
+            good.write_text(svg)
+            self.assertEqual(checker.find_figures([Path(tmp)]), [good])
+            self.assertIn('data-id="x-fig-a"', checker.page([good]))
+            (Path(tmp) / "x-fig-b.svg").write_text("<svg></svg>")
+            with self.assertRaisesRegex(ValueError, "viewBox"):
+                checker.find_figures([Path(tmp)])
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, "no .svg"):
+            checker.find_figures([Path(tmp)])
+        dom = '<pre id="problems">[["x-fig-a","outside the figure","A &amp; B"]]</pre>'
+        self.assertEqual(checker.read_problems(dom), [["x-fig-a", "outside the figure", "A & B"]])
+        with self.assertRaises(RuntimeError):  # silence from Chrome is never a pass
+            checker.read_problems("<html></html>")
+
+    def test_author_notes_stay_on_disk_and_exam_lines_become_tags(self):
+        self.assertNotIn('Maps first', notebook.drop_author_intro('\nMaps first. Two pages.\n\n## A\n'))
+        kept = notebook.drop_author_intro('\nReading 1 (see the ledger for why). Learn topic 3 first.\n\n## A\n')
+        self.assertEqual(kept.splitlines()[0], 'Learn topic 3 first.')
+        self.assertEqual(notebook.drop_author_intro('\n## A\nText on a ledger.\n'), '\n## A\nText on a ledger.\n')
+        tagged = notebook.tag_lines('### 1. Zones\n*SY0-701 3.2: Apply principles* · *Builds on Core 4.*\n\nText.\n')
+        self.assertIn('<p class="tags"><span>Exam 3.2</span><span>builds on Core 4</span></p>', tagged)
+        self.assertNotIn('Apply principles', tagged)
+        reason = '### 1. A\n*Builds on Core 6*: the tables these commands build.\n'
+        self.assertEqual(notebook.tag_lines(reason), reason)
+        wrapped = notebook.drop_author_intro('\nMaps first. Two pages\nabout routers.\n\n## A\n')
+        self.assertNotIn('routers', wrapped)
+        ledger = '\nA distributed ledger records transactions. Replicas agree.\n\n## A\n'
+        self.assertIn('A distributed ledger', notebook.drop_author_intro(ledger))
+        prose = '### 1. Zones\n**Builds on:** the exposed hosts that the outer firewall protects in every design here.\n'
+        self.assertEqual(notebook.tag_lines(prose), prose)
+
+    def test_concept_hubs_open_their_own_sections(self):
+        core = ''.join(f'<h2 class="section">{t}</h2>' for t in
+                       ('Frequency tables', 'D. Local area networks', 'B. Word meaning, tone, &amp; mood'))
+        for label, title in (('Frequency table', 'Frequency tables'), ('D. LAN', 'Local area networks'),
+                             ('Word meaning', 'Word meaning')):
+            self.assertIn(title, notebook.hub_heading(core, label) or '')
+        self.assertIsNone(notebook.hub_heading(core, 'Keyed encryption'))
+
+    def test_fill_in_map_hides_answers_and_their_colours(self):
+        code = ('flowchart TD\n  S(["SORT"])\n  Q{"Which?"}\n  A("ALLOW it")\n  B("BLOCK it")\n  S --> Q\n'
+                '  Q -->|in| A\n  Q -->|out| B\n  class S root\n  class Q intro\n  class A hubD\n  class B hubI\n'
+                '  linkStyle 1 stroke:#6FA98A\n  classDef hubD fill:#E7F4EC,stroke:#6FA98A\n')
+        blank = notebook.fill_in_map(code)
+        self.assertNotIn('ALLOW', blank)
+        self.assertNotIn('BLOCK', blank)
+        self.assertNotIn('class A hubD', blank)
+        self.assertNotIn('linkStyle', blank)
+        self.assertIn('class A,B blank', blank)
+        self.assertIn('Which?', blank)
+        inline = notebook.fill_in_map('flowchart TD\nQ{"Which?"}:::root\nQ -->|stable needs| A1["Predictive"]:::hubD\n')
+        self.assertNotIn('Predictive', inline)
+        self.assertNotIn('hubD', inline)
+        self.assertIn('stable needs', inline)
+        self.assertIsNone(notebook.fill_in_map('flowchart TD\n Q --> A\n A[Bare answer]\n'))
+        self.assertIn('classDef hubD fill:#26785A', notebook.strong_map(code))
+
+    def test_scene_parts_stay_on_the_palette_with_readable_white_text(self):
+        body = ''.join([scene.title('Claim'), scene.server(40, 60), scene.laptop(100, 60), scene.cloud(160, 60),
+                        scene.person(210, 60), scene.attacker(250, 60), scene.packet(300, 60), scene.router_disc(340, 60),
+                        scene.switch_box(400, 60), scene.wall(0, 100, 20, 60), scene.tunnel(40, 160, 130, label='pipe'),
+                        scene.flow([(180, 130), (260, 130)]), scene.stop(280, 130), scene.ok(310, 130),
+                        scene.tile(350, 130, 'lock'), scene.hexagon(410, 130, 20), scene.pill(440, 160, 'ALLOW')])
+        path = self.section / '1.1-fig-scene.svg'
+        svgfig.write(path, svgfig.figure(470, 180, body, 'Every scene part'))
+        self.assertEqual({c.upper() for c in validate.re.findall(r'#[0-9A-Fa-f]{6}', path.read_text())}
+                         - validate.FIGURE_COLORS, set())
+
+        def light(value):
+            parts = [int(value[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            return sum(k * (v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)
+                       for k, v in zip((.2126, .7152, .0722), parts))
+        for colour in (scene.GREEN, scene.NAVY, scene.PURPLE, scene.ORANGE, scene.GREY):
+            self.assertGreaterEqual(1.05 / (light(colour['solid']) + .05), 4.5, colour['solid'])
+
+    def test_overview_is_rebuilt_only_when_the_overall_map_changed(self):
+        course = self.kit / 'T-100'
+        kit = course / 'Chapter-Kits'
+        kit.mkdir(parents=True)
+        (kit / 'hub.json').write_text(json.dumps({'goodnotes_course': 'T-100 Test'}))
+        (kit / 'overall-flow.mmd').write_text('flowchart LR\n S --> CH1_1\n')
+        with patch.object(notebook.validate_kit, 'check_kit', return_value=[]), \
+                patch.object(notebook, 'render', side_effect=lambda h, n, out: out.write_text('pdf')) as render, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(len(notebook.build(kit, None, False)), 1)
+            self.assertEqual(notebook.build(kit, None, False), [])
+            self.assertEqual(render.call_count, 1)
+
     def test_notebook_goes_to_matching_week_work_folder(self):
         course = self.kit / 'course'
         for name in ('Week-04_2026-09-28_to_2026-10-04', 'Weeks-14-15_Finals_2026-12-07_to_2026-12-17'):
@@ -912,7 +1050,8 @@ class KitTests(unittest.TestCase):
                 return unittest.mock.Mock(stdout='' if calls.count('--dump-dom') == 1 else good)
             Path(args[0].split('=', 1)[1]).write_text('pdf')
             return unittest.mock.Mock(stdout='')
-        with patch.object(notebook, 'CHROME', Path(sys.executable)), patch.object(notebook, 'chrome', fake_chrome):
+        with patch.object(notebook, 'CHROME', Path(sys.executable)), patch.object(notebook, 'chrome', fake_chrome), \
+                patch.object(notebook, 'check_pages', return_value=[]):
             notebook.render('<html></html>', 1, out)
         self.assertEqual(out.read_text(), 'pdf')
         self.assertEqual(calls.count('--dump-dom'), 2)
