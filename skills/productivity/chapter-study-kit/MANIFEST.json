@@ -1,6 +1,6 @@
 {
   "files": {
-    "SKILL.md": "869b6d1e3a5237bb24c023bf5fd7ebc793b3325205143d20209fe39e54c66969",
+    "SKILL.md": "dde237120bb59b19cd9c38b4b4da5f86653ea39e962f233e0d612eaceb15f6b2",
     "references/consult-panel.md": "5b7fcdf21baf26022751e3455a97ef5ae7b761bde6ce28896c2baf155bbbe8c2",
     "references/course-profiles.md": "445297b38201c2ca5b1a74ea46d2252c11ce1d6b0470fcaba97f7102ff641269",
     "references/expanding-map.md": "e5cd65fa3181f418f2a1b9312289f83b472d259d57ebfdd7a446dfa7d8a2cb62",
@@ -14,7 +14,7 @@
     "references/visual-language.md": "2dcc8a43e0d50e8c4180aab762bb43434b210e477c16b5b5de462ee1eda24205",
     "scripts/acronym_map.py": "ee959007b2f6262e2b2de49348a4f05d7b71c61b37e01febe1d7ea47db34d79f",
     "scripts/audit_rewrite.py": "b14aa83a8fee013cb75092851458e5dd24b0b783c01667cf2da6f2f43a2d7484",
-    "scripts/build_section_pdf.py": "e0358eed13b2469faf4dcdf6b57eeb3453516b0e3165551b86e599d146f021f9",
+    "scripts/build_section_pdf.py": "9a2dba93fd67d44bda13f10aed2d25db1e728a6cf02da5f86e43f65d63a53c1f",
     "scripts/check_pdf.swift": "523c2f74d3d36282f1afb55b082ce5843115441d4468cd59fdf269dc4d078026",
     "scripts/extract_pptx.py": "610aa2f02c54dfa117c2e26ab57743fa45552449fe87240704b83478903eae27",
     "scripts/icons/LICENSE-fluent.txt": "55de19c17e7f2944c09e44e61628c902e1dc10b79681dfe8f0563fc4c4528680",
@@ -28,7 +28,7 @@
     "scripts/svg_scene.py": "c03bb47ddb9121fe32fbd3e08c2d38b43b6c1e37c6242b4d99d12fdf9e4e0cbf",
     "scripts/sync_skill.py": "aa42424eb86465910f93f23f62df191fd651a0657edf0768629538d379134a61",
     "scripts/validate_kit.py": "36beb6745b7eb8c17334d2ca4f2157fc28226c7d26055b9aa02ad85ce7bfd3cb",
-    "tests/test_kit.py": "b4ebc494f30d358735c5ee45ad8aeaa8fac21a4fa389da76de0e6388e4bd6faa"
+    "tests/test_kit.py": "6594de94019b0eb3bd882046465f1b14b8960eea9a66301d76b8ef014f244762"
   },
-  "version": "3.0.0"
+  "version": "3.0.1"
 }

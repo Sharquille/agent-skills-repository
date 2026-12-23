@@ -907,6 +907,16 @@ class KitTests(unittest.TestCase):
         self.assertTrue(short.startswith('<div class="lead">') and short.endswith('</div>'))
         self.assertEqual(short.count('<div'), short.count('</div>'))
 
+    def test_only_the_abbreviations_table_may_split_across_pages(self):
+        table = "| A | B |\n| --- | --- |\n| x | y |\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = Path(tmp) / "Study-Notes.md"
+            notes.write_text(f"# 1.1 Core\n\nIntro.\n\n**Abbreviations**\n\n{table}\n## A. One\n\n### 1. Idea\n\nText.\n\n{table}")
+            body = notebook.core_html(notes)
+        self.assertEqual(body.count('<table class="splits">'), 1)
+        self.assertLess(body.index('class="splits"'), body.index("<h3>"))
+        self.assertIn("<table>", body[body.index("<h3>"):])
+
     def test_author_notes_stay_on_disk_and_exam_lines_become_tags(self):
         self.assertNotIn('Maps first', notebook.drop_author_intro('\nMaps first. Two pages.\n\n## A\n'))
         kept = notebook.drop_author_intro('\nReading 1 (see the ledger for why). Learn topic 3 first.\n\n## A\n')
