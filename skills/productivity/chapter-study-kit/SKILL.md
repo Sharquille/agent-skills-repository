@@ -7,7 +7,8 @@ description: >-
   Obsidian Practice.md bank, and one GoodNotes notebook PDF per section plus a
   course-map notebook. Use when the user sends a chapter or section PDF,
   lecture slides, quiz notes, GoodNotes screenshots, or a flow map, asks to
-  expand a course's overall map, or wants kit notebooks rebuilt or restyled.
+  expand a course's overall map, start a new course's kit, close a finished
+  term's kits, or wants kit notebooks rebuilt or restyled.
   Do not use for week-folder bootstrap (continue-study-week), testing the
   learner on finished kits (chapter-competency-loop), ELI5 pages
   (eli5-explainer), Obsidian visualize-study-chapter, or graded assignment
@@ -22,7 +23,7 @@ retrieved: 2026-09-23
 
 # Chapter study kit
 
-Workflow version: **3.1.0**. Read the canonical version before executing a synced copy.
+Workflow version: **3.2.0**. Read the canonical version before executing a synced copy.
 
 Turn one **section** into a kit: maps + Core notes, Obsidian `Practice.md`
 for self-test, and one GoodNotes notebook PDF that holds the maps and Core. Grow the overall course map only with
@@ -42,13 +43,11 @@ manifest, synced copies, Mermaid bump):
 ## Requirements
 
 - macOS with Swift (Vision OCR) and Google Chrome at the default path.
-- Python 3.10+ with the `markdown` package for the notebook builder. Check
-  with `python3 -c "import markdown"`; a Homebrew upgrade to a new minor
-  version leaves the package behind, so use the versioned interpreter that
-  still has it (for example `python3.14`). `/usr/bin/python3` (3.9, no
-  `markdown`) does not qualify. Set `PY` to that interpreter
-  (`PY=python3.14`); the notebook build and the skill's tests need it. The validator, scaffolder, PPTX extractor, and
-  sync script are stdlib only and also run on 3.9.
+- Python 3.10+ with the `markdown` package for the notebook builder and the
+  tests. Check with `python3 -c "import markdown"`. A Homebrew upgrade leaves the
+  package behind, so set `PY` to an interpreter that still has it
+  (`PY=python3.14`), never `/usr/bin/python3`. The other scripts are stdlib only
+  and also run on 3.9.
 - Network only for a notebook build: Chrome loads a pinned, integrity-checked
   Mermaid, and KaTeX when Core has math, from jsDelivr. Notes, maps, and
   sources never leave the Mac.
@@ -82,11 +81,13 @@ manifest, synced copies, Mermaid bump):
 | --- | --- |
 | Chapter or section sources, GoodNotes maps, expand the overall map, rebuild notebooks | this skill |
 | Notes or a notebook on one topic or slice of a chapter ("just the Linux part") | this skill: [Reuse before rebuild](#reuse-before-rebuild) |
-| Open a week folder, "bootstrap week N" | `continue-study-week` (a Cursor skill in `Education/.cursor/skills`; if it is not available here, say so instead of improvising) |
+| First chapter of a new course | this skill: `new_kit.py`, [step 1](#1-register-sources-and-batch-state) |
+| "What is left?", "where do my kits stand?" | this skill: the `status` and `waiting on` lines of `validate_kit.py --kit` |
+| "Close out the semester", free up space after a term | this skill: [references/closing-a-term.md](references/closing-a-term.md) |
+| Set up a term, open a week folder, "what's due this week" | `continue-study-week` |
 | "Test me", "am I ready", practice exam on finished sections | `chapter-competency-loop` (reads this kit's Core, ledger, `practice-plan.md`, and `study-log.md`) |
 | ELI5 or picture-first page for one section | `eli5-explainer` (an optional view, not a kit file) |
 | A graded assignment, essay, reflection, or discussion: workspace page, highlighting reader, paragraph or Doc checks | `assignment-workspace` (reuses this kit's OCR and ledger for the reader; the kit itself never answers graded work) |
-| Sol review of every section build | [references/sol-review.md](references/sol-review.md); always, before the notebook |
 | Anki recall cards from a built chapter's Core notes | `anki-study-sync` (chapter-kit source); `Practice.md` never becomes cards |
 | Due dates in the drop: discussion posts and replies, assignments, homework, essays | `study-deadlines` (write the week's `deadlines.json`, then sync to Reminders and Calendar in the same session) |
 
@@ -132,6 +133,14 @@ KIT=/Users/sharquilleandrew/Documents/Education/Monroe-University/<TERM>/<COURSE
 ```
 
 `<TERM>` is the current term folder (for example `2026-Fall`); never assume it.
+A new course gets its kit folder first (`hub.json`, README, `SOURCES.md`, and an
+overall map with only its root):
+
+```sh
+python3 "$SKILL_DIR/scripts/new_kit.py" --course "$TERM_DIR/BU-110" --title "BU-110 Business" \
+  --prefix Business --term "2027 Winter" --profile general --anki light
+```
+
 Section folder: `Chapter-NN/<section>/` (example: `Chapter-01/1.1/`). Scaffold
 a new section with its contract boilerplate in the collecting state:
 
@@ -177,8 +186,10 @@ gets this term's Blackboard files, not a second copy of textbook captures.
 ### 2. Extract locally
 
 The contract's extraction routes cover PDF, PPTX, legacy PPT, and screenshots.
-The bundled OCR uses macOS Vision and accepts **PDF only**. Run once per
-registered PDF, writing to a temporary text file before promotion:
+`ocr_pdf.swift` accepts **PDF only**. It keeps a page's own text when the page
+picture confirms it, adds words found only in pictures, and reads every other page
+with macOS Vision, one column at a time. Run once per registered PDF, writing to a
+temporary text file before promotion:
 
 ```sh
 if swift "$SKILL_DIR/scripts/ocr_pdf.swift" "$ORIGINAL_PDF" 3 > "$SECTION/ocr-$SOURCE_ID.pending.txt"; then
@@ -189,8 +200,14 @@ fi
 ```
 
 For a `.pptx`, run `python3 "$SKILL_DIR/scripts/extract_pptx.py" "$ORIGINAL_PPTX"`
-through the same pending-then-promote pattern. It omits chart labels, image
-text, and speaker notes; inspect those slides before maps or notes.
+through the same pending-then-promote pattern. It includes table rows, speaker
+notes, and the publisher's picture descriptions; words inside pictures and charts
+still need a look. A description or a note is evidence like slide text: cite its
+slide. Teaching instructions to the lecturer are not.
+
+A page or slide with no readable text is marked `[LOOK: ...]`. View it and replace
+the line with what it shows, "blank", or "decorative"; the validator refuses the
+section until then.
 `SOURCE_ID` is a stable unique ID from the ledger, not a basename that can
 collide. An extractor error means stop dependent authoring. A successful exit
 still needs visual checks of formulas, signs, units, tables, figures, and
@@ -359,13 +376,15 @@ python3 "$SKILL_DIR/scripts/validate_kit.py" --sources "$KIT/SOURCES.md"
 
 `validate_kit.py --section` takes a folder path; `build_section_pdf.py
 --section` takes the section ID. Omit `--section` to rebuild every section
-(after a style change, for example). Each section becomes one PDF in its week's
-`Work/` folder, named `<COURSE>_<section>_<Title>_GoodNotes.pdf`. That copy
-is the one to open; pass `--downloads` (a copy to Downloads for AirDrop) only
-when the user asks, because the duplicates pile up. When `overall-flow.mmd` or
-`hub.json` is newer than it, the run also rebuilds
-`00-Course-Guide/<COURSE>_Course-Overview_GoodNotes.pdf`: the whole map, then
-one page per chapter. The live file stays one map.
+(after a style change, for example): three build at a time (`--jobs`), and one
+that fails keeps its previous PDF while the rest finish. Each section becomes one
+PDF in its week's `Work/` folder, named `<COURSE>_<section>_<Title>_GoodNotes.pdf`.
+That copy is the one to open; pass `--downloads` (a copy to Downloads for AirDrop)
+only when the user asks, because the duplicates pile up. When `overall-flow.mmd`
+or `hub.json` is newer than it, the run also rebuilds
+`00-Course-Guide/<COURSE>_Course-Overview_GoodNotes.pdf`: the whole map, then one
+page per chapter. The live file stays one map. `validate_kit.py --kit` also prints
+where the kit stands: sections by status, and which sections each check waits on.
 
 Notebook order: title and concept map → legend maps → Core with its figures and
 a ruled writing margin → each sort map empty, then complete → scratch pages
@@ -398,7 +417,8 @@ notebook by hand, never automatically. After a build that passed, set
 `verification.local` and `verification.render` to `passed` in `state.json`.
 Whether it reads well on the iPad is the separate `verification.import` check:
 report it pending until the user confirms. When the user says it reads well,
-set `import` to `passed` and `status` to `complete`; the validator rejects
+set `import` to `passed` and `status` to `complete` for the sections they named,
+a whole chapter at once if that is what they checked; the validator rejects
 `complete` while any check is not `passed`. Also confirm Practice.md in
 Obsidian Reading view on a fold tap.
 
@@ -412,6 +432,7 @@ at the kit and list the section notebook PDF. Do not copy maps or notes into
 `Work/`; the notebook PDF is the only kit output there.
 Delete leftover `ocr-*.pending.txt` after promote or failed inspect.
 Delete `overall-flow.candidate.mmd` after it becomes live + `.prev`.
+
 ### 9. Anki deck (required)
 
 After filing, update the chapter's Anki deck with `anki-study-sync`

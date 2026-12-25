@@ -4,8 +4,11 @@ import importlib.util
 import io
 import hashlib
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 import zipfile
@@ -27,6 +30,7 @@ pptx = load('extract_pptx')
 sync = load('sync_skill')
 scaffold = load('new_section')
 notebook = load('build_section_pdf')
+new_kit = load('new_kit')  # imports validate_kit, which the line above puts on the path
 svgfig = load('svg_figure')
 scene = load('svg_scene')
 checker = load('check_figures')
@@ -388,9 +392,83 @@ class KitTests(unittest.TestCase):
         self.assertLess(text.index('Text 2'), text.index('Text 1'))
         self.assertIn('slides: 2', text)
 
-    def test_pptx_image_only_slide_fails(self):
-        with self.assertRaisesRegex(ValueError, 'Slide 2: no extractable text'):
-            pptx.extract(self.deck(empty=True))
+    def test_pptx_marks_a_slide_with_no_text_and_keeps_the_rest(self):
+        text = pptx.extract(self.deck(empty=True))
+        self.assertIn('Text 2', text)
+        self.assertIn('[LOOK: slide 2 has no text', text)
+
+    def test_pptx_uses_the_old_format_when_the_new_one_has_no_text(self):
+        ns = ' '.join(f'xmlns:{k}="{v}"' for k, v in pptx.NS.items())
+        slide = (f'<p:sld {ns}><mc:AlternateContent><mc:Choice><p:graphicFrame/></mc:Choice><mc:Fallback>'
+                 '<p:grpSp><p:sp><p:txBody><a:p><a:r><a:t>Label</a:t></a:r></a:p></p:txBody></p:sp></p:grpSp>'
+                 '</mc:Fallback></mc:AlternateContent></p:sld>')
+        self.assertEqual(pptx.lines_of(slide.encode()), ['Label'])
+
+    def test_pptx_keeps_notes_tables_and_picture_descriptions(self):
+        path = self.kit / 'rich.pptx'
+        ns = ' '.join(f'xmlns:{k}="{v}"' for k, v in pptx.NS.items())
+        kind = pptx.NS['r'] + '/notesSlide'
+        cell = lambda s: f'<a:tc><a:txBody><a:p><a:r><a:t>{s}</a:t></a:r></a:p></a:txBody></a:tc>'
+        old_format = '<mc:Fallback><p:sp><p:txBody><a:p><a:r><a:t>twice</a:t></a:r></a:p></p:txBody></p:sp></mc:Fallback>'
+        with zipfile.ZipFile(path, 'w') as z:
+            z.writestr('ppt/presentation.xml', f'<p:presentation {ns}><p:sldIdLst><p:sldId r:id="r1"/></p:sldIdLst></p:presentation>')
+            z.writestr('ppt/_rels/presentation.xml.rels', '<Relationships><Relationship Id="r1" Target="slides/slide1.xml"/></Relationships>')
+            z.writestr('ppt/slides/_rels/slide1.xml.rels', f'<Relationships><Relationship Id="n" Type="{kind}" Target="../notesSlides/notesSlide1.xml"/></Relationships>')
+            z.writestr('ppt/slides/slide1.xml', f'<p:sld {ns}><p:cSld><p:spTree>'
+                       '<p:sp><p:txBody><a:p><a:r><a:t>Best</a:t></a:r><a:br/><a:r><a:t>for</a:t></a:r></a:p></p:txBody></p:sp>'
+                       '<p:pic><p:nvPicPr><p:cNvPr id="2" name="P" descr="A router joins two networks."/></p:nvPicPr></p:pic>'
+                       f'<p:graphicFrame><a:graphic><a:graphicData><a:tbl><a:tr>{cell("RAM")}{cell("volatile")}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>'
+                       f'<mc:AlternateContent><mc:Choice><p:sp><p:txBody><a:p><m:oMath><m:r><m:t>x=2</m:t></m:r></m:oMath></a:p></p:txBody></p:sp></mc:Choice>{old_format}</mc:AlternateContent>'
+                       '</p:spTree></p:cSld></p:sld>')
+            z.writestr('ppt/notesSlides/notesSlide1.xml', f'<p:notes {ns}><p:cSld><p:spTree>'
+                       '<p:sp><p:txBody><a:p><a:r><a:t>Say why it is volatile.</a:t></a:r></a:p></p:txBody></p:sp>'
+                       '<p:sp><p:nvSpPr><p:nvPr><p:ph type="sldNum"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:fld><a:t>41</a:t></a:fld></a:p></p:txBody></p:sp>'
+                       '</p:spTree></p:cSld></p:notes>')
+        self.assertEqual(pptx.extract(path).splitlines()[2:], [
+            '--- slide 1 ---', 'Best for', '[picture: A router joins two networks.]', 'RAM | volatile',
+            'x=2 [formula: check it on the slide]', '[speaker notes]', 'Say why it is volatile.'])
+
+    @unittest.skipUnless(shutil.which('swift') and notebook.CHROME.exists(), 'needs swift and Chrome')
+    def test_pdf_reader_keeps_real_text_and_flags_a_blank_page(self):
+        source, pdf = self.kit / 'p.html', self.kit / 'p.pdf'
+        # The canvas is a picture: its label repeats the paragraph's words but is not text in the PDF.
+        source.write_text('<p>Asymmetric encryption uses a public key and a private key pair.</p>'
+                          '<canvas id="c" width="500" height="120"></canvas><script>const x = c.getContext("2d");'
+                          'x.font = "28px Arial"; x.fillText("public key 5", 40, 60)</script>'
+                          '<div style="break-before:page">&nbsp;</div>')
+        notebook.chrome(f'--print-to-pdf={pdf}', source.as_uri())
+        done = subprocess.run(['swift', str(SCRIPTS / 'ocr_pdf.swift'), str(pdf), '2'], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('--- page 1 (text) ---\nAsymmetric encryption uses a public key and a private key pair.', done.stdout)
+        self.assertIn('[in pictures on this page]\npublic key 5', done.stdout)
+        self.assertIn('[LOOK: page 2 has no readable text', done.stdout)
+        self.assertIn('LOOK at page 2', done.stderr)
+
+    @unittest.skipUnless(shutil.which('swift'), 'needs swift')
+    def test_pdf_reader_reads_a_cropped_sideways_page_whole(self):
+        text = b'BT /F 14 Tf 110 700 Td (Symmetric encryption uses one shared key.) Tj ET'
+        parts = [b'<</Type/Catalog/Pages 2 0 R>>', b'<</Type/Pages/Kids[3 0 R]/Count 1>>',
+                 b'<</Type/Page/Parent 2 0 R/MediaBox[100 300 612 792]/Rotate 270/Contents 4 0 R'
+                 b'/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>',
+                 b'<</Length %d>>stream\n%s\nendstream' % (len(text), text)]
+        body, offsets = b'%PDF-1.4\n', []
+        for number, part in enumerate(parts, 1):
+            offsets.append(len(body))
+            body += b'%d 0 obj%s endobj\n' % (number, part)
+        table = b''.join(b'%010d 00000 n \n' % at for at in offsets)
+        pdf = self.kit / 'crop.pdf'
+        pdf.write_bytes(body + b'xref\n0 5\n0000000000 65535 f \n' + table
+                        + b'trailer<</Size 5/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n' % len(body))
+        done = subprocess.run(['swift', str(SCRIPTS / 'ocr_pdf.swift'), str(pdf), '2'], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.stdout.splitlines()[1:], ['--- page 1 (text) ---', 'Symmetric encryption uses one shared key.'], done.stderr)
+
+    def test_unviewed_page_blocks_the_section_until_it_is_replaced(self):
+        self.fill_live_contract()
+        text = self.section / 'ocr-S001.txt'
+        text.write_text('--- page 3 (no text) ---\n[LOOK: page 3 has no readable text; view it]\n')
+        self.assertIn('ocr-S001.txt: page 3 not viewed', '\n'.join(validate.check_section(self.section)))
+        text.write_text('--- page 3 (no text) ---\nblank\n')
+        self.assertEqual(validate.check_section(self.section), [])
 
     def concept_code(self, hubs=5, leaves=4):
         lines = ['flowchart LR', '  S(["COURSE"])']
@@ -1015,6 +1093,82 @@ class KitTests(unittest.TestCase):
                        for k, v in zip((.2126, .7152, .0722), parts))
         for colour in (scene.GREEN, scene.NAVY, scene.PURPLE, scene.ORANGE, scene.GREY):
             self.assertGreaterEqual(1.05 / (light(colour['solid']) + .05), 4.5, colour['solid'])
+
+    def test_new_kit_passes_the_course_checks_and_refuses_a_taken_name(self):
+        for name in ('BU-1', 'BU-2'):
+            (self.kit / 'T' / name).mkdir(parents=True)
+        kit = new_kit.start(self.kit / 'T' / 'BU-1', 'BU-1 Business', 'Business', '2027 Winter', 'general', anki='light')
+        self.assertEqual(validate.check_kit(kit), ['No Chapter-NN/<section>/ folders'])
+        self.assertEqual(validate.kit_status(kit), ['status: no sections yet'])
+        scaffold.scaffold(kit, '1.1', 1, 'First')
+        self.assertIn('status: 1 collecting', validate.kit_status(kit))
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            new_kit.start(self.kit / 'T' / 'BU-1', 'BU-1 Business', 'Other', '2027 Winter', 'general')
+        with self.assertRaisesRegex(ValueError, 'belongs to BU-1'):
+            new_kit.start(self.kit / 'T' / 'BU-2', 'BU-2 B', 'Business', '2027 Winter', 'general')
+        self.assertFalse((self.kit / 'T' / 'BU-2' / 'Chapter-Kits').exists())
+        (self.kit / 'T' / 'IT-100').mkdir()
+        with self.assertRaisesRegex(ValueError, "IT-100 uses the prefix 'IT'"):
+            new_kit.start(self.kit / 'T' / 'IT-100', 'IT-100 IT', 'Tech', '2027 Winter', 'technical')
+
+    def test_closed_term_keeps_its_kit_valid_and_files_notebooks_beside_it(self):
+        self.fill_live_contract()
+        (self.kit / 'SOURCES.md').write_text('[deck](../Week-01/Materials/deck.pptx)')
+        self.assertIn('Missing source: ../Week-01/Materials/deck.pptx', validate.check_kit(self.kit))
+        hub = json.loads((self.kit / 'hub.json').read_text())
+        (self.kit / 'hub.json').write_text(json.dumps({**hub, 'term_closed': 'December'}))
+        self.assertIn('term_closed must be a YYYY-MM-DD date', '\n'.join(validate.check_kit(self.kit)))
+        (self.kit / 'hub.json').write_text(json.dumps({**hub, 'term_closed': '2026-12-22'}))
+        self.assertIn('needs archive', '\n'.join(validate.check_kit(self.kit)))
+        (self.kit / 'hub.json').write_text(json.dumps({**hub, 'term_closed': '2026-12-22', 'archive': 'Drive'}))
+        self.assertEqual(validate.check_kit(self.kit), [])
+        self.assertIn('1 source links point to files now in the archive', '\n'.join(validate.kit_warnings(self.kit)))
+        self.assertEqual(notebook.week_work(self.kit / 'gone', 4, closed=True), self.kit / 'gone' / 'Notebooks')
+
+    def test_status_names_the_sections_each_check_waits_on(self):
+        for name, state in (('1.2', {'status': 'ready', 'verification': {'local': 'passed', 'render': 'passed'}, 'revised': '2026-12-01'}),
+                            ('1.10', {'status': 'complete', 'verification': dict.fromkeys(('local', 'render', 'import'), 'passed')})):
+            folder = self.kit / 'Chapter-01' / name
+            folder.mkdir()
+            (folder / 'state.json').write_text(json.dumps(state))
+        self.assertEqual(validate.kit_status(self.kit),
+                         ['status: 1 complete, 1 ready', 'waiting on Sol review: 1.2', 'waiting on iPad check: 1.2'])
+
+    def test_one_failed_notebook_does_not_stop_the_others(self):
+        kit = self.kit / 'T-100' / 'Chapter-Kits'
+        (kit.parent / 'Week-01_x').mkdir(parents=True)
+        for name in ('1.1', '1.2', '1.3'):
+            folder = kit / 'Chapter-01' / name
+            folder.mkdir(parents=True)
+            (folder / 'state.json').write_text(json.dumps({'status': 'ready', 'week': 1, 'title': 'T'}))
+        (kit / 'hub.json').write_text(json.dumps({'goodnotes_course': 'T-100 Test'}))
+        (kit / 'overall-flow.mmd').write_text('flowchart LR\n S --> CH1_1\n')
+
+        def render(page, count, out):
+            if '_1.2_' in out.name:
+                raise RuntimeError('1.2 has a bad map')
+            out.write_text('pdf')
+        with patch.object(notebook.validate_kit, 'check_kit', return_value=[]), \
+                patch.object(notebook, 'section_html', return_value=('', 0)), \
+                patch.object(notebook, 'render', side_effect=render), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(RuntimeError, '1 of 4 notebooks not built:\n  1.2 has a bad map'):
+                notebook.build(kit, None, False)
+        self.assertEqual(sorted(p.name for p in kit.parent.rglob('*.pdf')),
+                         ['T-100_1.1_T_GoodNotes.pdf', 'T-100_1.3_T_GoodNotes.pdf', 'T-100_Course-Overview_GoodNotes.pdf'])
+
+    def test_chrome_is_stopped_once_its_output_is_complete(self):
+        fake = self.kit / 'chrome'
+        fake.write_text('#!/bin/sh\nfor a in "$@"; do case "$a" in --print-to-pdf=*) out="${a#*=}";; esac; done\n'
+                        'if [ -n "$out" ]; then sleep 1; printf "new %%%%EOF\\n" > "$out"; else echo "<html></html>"; fi\nsleep 60\n')
+        fake.chmod(0o755)
+        pdf = self.kit / 'n.pdf'
+        pdf.write_text('old %%EOF\n')  # an earlier PDF must not pass for this run's
+        started = time.monotonic()
+        with patch.object(notebook, 'CHROME', fake):
+            self.assertEqual(notebook.chrome('--dump-dom', 'x').stdout, '<html></html>\n')
+            notebook.chrome(f'--print-to-pdf={pdf}', 'x')
+        self.assertEqual(pdf.read_text(), 'new %%EOF\n')
+        self.assertLess(time.monotonic() - started, 20)
 
     def test_overview_is_rebuilt_only_when_the_overall_map_changed(self):
         course = self.kit / 'T-100'

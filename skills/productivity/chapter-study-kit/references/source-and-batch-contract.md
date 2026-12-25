@@ -79,16 +79,22 @@ validate prose-only path mentions or access to remote links.
 ## Extraction routes
 
 - **PDF:** run `ocr_pdf.swift` from the original path, then check all page markers
-  against the PDF page count. It buffers output and exits nonzero if any page
-  fails or contains no recognized text. A blank or diagram-only page therefore
-  needs local visual review; record it separately rather than pretending OCR
-  succeeded. Do not replace verified OCR with an error or a partial result.
+  against the PDF page count. Each marker says how the page was read: `(text)` is
+  the PDF's own text, exact except for formulas and symbols; `(read from the
+  picture)` is OCR. Words that appear only in a page's pictures follow under
+  `[in pictures on this page]`. A page with no readable text becomes a
+  `[LOOK: page N ...]` line and the rest of the file is kept; view the page and
+  replace the line. It exits nonzero when a page cannot be drawn or no page has
+  text. Do not replace verified text with an error or a partial result; when you
+  extract a file again, carry over the lines you already filled in.
 - **PPTX:** run `extract_pptx.py` from the original path, writing its stdout to a
-  pending text file and promoting only after success, as for PDF. It extracts
-  slide text in presentation order, not image text, chart labels, or speaker
-  notes. Inspect those visually (usage charts, OS-family figures, instruction
-  cycles) before maps or notes; export to PDF locally for Vision OCR when needed.
-  An image-only slide causes a clear error so it cannot silently disappear.
+  pending text file and promoting only after success, as for PDF. It extracts, in
+  presentation order, slide text, table rows (`a | b`), `[picture: ...]`
+  descriptions, and `[speaker notes]`. Publisher decks often describe every figure;
+  check a description against the slide before a figure copies it. Text inside
+  images and charts is not extracted: inspect those slides before maps or notes, or
+  export to PDF locally for OCR. `[formula: check it on the slide]` marks an equation
+  that lost its layout. A slide with no text becomes a `[LOOK: slide N ...]` line.
   A lecture-notes checklist in Week `Materials/` is a coverage spine, not a
   substitute for the slide body.
 - **Legacy PPT:** the PDF and PPTX scripts cannot read this format. Open it in
@@ -99,6 +105,9 @@ validate prose-only path mentions or access to remote links.
   short evidence transcripts, cropping, and unreadable regions. No PDF conversion
   or copying into Chapter-Kits is needed. A screenshot can earn a concept just
   as a textbook page can; evidence and section scope determine coverage.
+
+`validate_kit.py` refuses a section while an `ocr-*.txt` file still holds a
+`[LOOK: ...]` line.
 
 Always visually check mathematical symbols, signs, units, table alignment, and
 printed answers. Extraction success is not proof of correct mathematical reading.

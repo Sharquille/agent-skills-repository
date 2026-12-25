@@ -14,8 +14,8 @@ section's source evidence is recorded. It does not show the rest of the textbook
    section the user has not sent.
 4. When 1.2 arrives: prepare a candidate, then **add** `CH1_2` beside
    `CH1_1`. Do not delete 1.1. Do not add a Chapter-1 parent that 1.1 never had.
-5. If `overall-flow.mmd` is missing, create root + this section only. Never
-   seed from the syllabus preview.
+5. `new_kit.py` starts a course's map with its root alone. The first section adds
+   its hub; never seed from the syllabus preview.
 6. Preserve prior nodes, labels, and edges, not just hub IDs. Use one node or
    edge per line. Before replacing the live file, run:
 

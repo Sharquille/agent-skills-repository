@@ -61,6 +61,8 @@ VERIFICATIONS = ("local", "render", "import")
 # its Sol review resolved before it is complete (references/sol-review.md).
 REVIEWED = "review"
 CHECK_RESULTS = {"pending", "passed", "failed"}
+# A page or slide the extractor could not read (ocr_pdf.swift, extract_pptx.py).
+UNREAD = re.compile(r"(?m)^\[LOOK: ((?:page|slide) \d+)")
 SOURCE_ROW = re.compile(r"^\|\s*S\d+\s*\|", re.M)
 OUTCOME_ROW = re.compile(r"^\| (?:\d+[a-z]?) \|")
 # A Practice item that names where something was taught (deck, slide, figure, page)
@@ -620,6 +622,11 @@ def check_section(folder: Path) -> list[str]:
             errors.append(f"{path.name} must be flowchart TD (quiz sort)")
     for pending in folder.glob("ocr-*.pending.txt"):
         errors.append(f"leftover pending OCR: {pending.name}")
+    for text in sorted(folder.glob("ocr-*.txt")):
+        unread = UNREAD.findall(text.read_text(errors="replace"))
+        if unread:
+            errors.append(f"{text.name}: {', '.join(unread)} not viewed; replace each [LOOK: ...] line "
+                          "with what it shows")
     return errors
 
 
@@ -657,6 +664,28 @@ def check_relevance_research(kit: Path, folders: list[Path], hub: dict) -> list[
     return errors
 
 
+def sibling_prefixes(kit: Path) -> dict[str, str]:
+    """Course folder -> notebook prefix for the other kits in the same term."""
+    found = {}
+    for hub in sorted(kit.parent.parent.glob("*/Chapter-Kits/hub.json")):
+        try:
+            prefix = json.loads(hub.read_text()).get("prefix")
+        except (OSError, json.JSONDecodeError, AttributeError):
+            continue
+        if hub.parent != kit and isinstance(prefix, str) and prefix.strip():
+            found[hub.parent.parent.name] = prefix.strip()
+    return found
+
+
+def closed_term(kit: Path) -> str | None:
+    """The date in hub.json "term_closed": the term is over and its sources live in the archive."""
+    try:
+        closed = json.loads((kit / "hub.json").read_text()).get("term_closed")
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return None
+    return closed if isinstance(closed, str) and ISO_DATE.match(closed) else None
+
+
 def check_kit(kit: Path) -> list[str]:
     """Filing contract every model must pass before building notebooks.
 
@@ -688,8 +717,8 @@ def check_kit(kit: Path) -> list[str]:
             if expected and prefix != expected:
                 errors.append(
                     f"hub.json prefix {prefix!r} does not match {course.name} ({expected})")
-            for other_course, other_prefix in PREFIX_BY_COURSE.items():
-                if other_course != course.name and prefix == other_prefix:
+            for other_course, other_prefix in {**PREFIX_BY_COURSE, **sibling_prefixes(kit)}.items():
+                if other_course != course.name and prefix and prefix == other_prefix:
                     errors.append(
                         f"hub.json prefix {prefix!r} belongs to {other_course}, not {course.name}")
 
@@ -698,15 +727,17 @@ def check_kit(kit: Path) -> list[str]:
         errors.append("Missing Chapter-Kits/README.md")
     else:
         text = readme.read_text()
-        for marker in ("Map", "Practice.md", "Retrieval"):
-            if marker not in text:
+        for marker, names in (("Map", ("Map",)), ("Practice.md", ("Practice.md",)),
+                              ("sort maps", ("ort map", "Retrieval"))):  # Retrieval: the name before 3.0
+            if not any(name in text for name in names):
                 errors.append(f"Chapter-Kits/README.md must name {marker} in the study order")
 
     sources = kit / "SOURCES.md"
     if not sources.is_file():
         errors.append("Missing SOURCES.md")
     else:
-        errors += ["Missing source: " + p for p in missing_links(sources)]
+        if not closed_term(kit):  # a closed term's sources moved to its archive; kit_warnings counts them
+            errors += ["Missing source: " + p for p in missing_links(sources)]
 
     if not (kit / "overall-flow.mmd").is_file():
         errors.append("Missing overall-flow.mmd")
@@ -738,6 +769,11 @@ def check_kit(kit: Path) -> list[str]:
     except (json.JSONDecodeError, AttributeError):
         hub, hub_profile = {}, None
     errors += check_relevance_research(kit, folders, hub if isinstance(hub, dict) else {})
+    if isinstance(hub, dict) and "term_closed" in hub:
+        if not closed_term(kit):
+            errors.append("hub.json term_closed must be a YYYY-MM-DD date")
+        if not isinstance(hub.get("archive"), str) or not hub["archive"].strip():
+            errors.append("hub.json term_closed needs archive, where the term's sources and notebooks went")
     blank = hub.get("blank_pages") if isinstance(hub, dict) else None
     if blank is not None and blank not in BLANK_MODES:
         errors.append(f"hub.json blank_pages must be one of {', '.join(sorted(BLANK_MODES))}")
@@ -867,10 +903,11 @@ def kit_warnings(kit: Path) -> list[str]:
     """Advisory gaps that do not block a legacy kit from publishing."""
     kit = kit.resolve()
     warnings = []
-    if kit.parent.name not in PREFIX_BY_COURSE:
-        warnings.append(
-            f"{kit.parent.name} is not in PREFIX_BY_COURSE; the cross-course prefix check "
-            "only guards the known courses")
+    if closed_term(kit) and (kit / "SOURCES.md").is_file():
+        moved = missing_links(kit / "SOURCES.md")
+        if moved:
+            warnings.append(f"term closed {closed_term(kit)}: {len(moved)} source links point to files now in the "
+                            "archive (hub.json archive); fetch the originals before rewriting any notes")
     try:
         profile = json.loads((kit / "hub.json").read_text()).get("profile")
     except (OSError, json.JSONDecodeError, AttributeError):
@@ -904,6 +941,36 @@ def kit_warnings(kit: Path) -> list[str]:
     return warnings
 
 
+def section_order(name: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in name.split("."))
+
+
+def kit_status(kit: Path) -> list[str]:
+    """Where the kit stands: how many sections are done, and which checks still wait on which sections."""
+    counts: dict[str, int] = {}
+    waiting: dict[str, list[str]] = {}
+    names = {"local": "local check", "render": "notebook check", REVIEWED: "Sol review", "import": "iPad check"}
+    for folder in section_folders(kit):
+        try:
+            state = json.loads((folder / "state.json").read_text())
+            status, checks = state.get("status"), state.get("verification") or {}
+            wanted = [key for key in names if key != REVIEWED or "revised" in state]
+            left = [key for key in wanted if checks.get(key) != "passed"]
+        except (OSError, json.JSONDecodeError, AttributeError):
+            continue  # check_kit reports a missing or broken state.json
+        counts[str(status)] = counts.get(str(status), 0) + 1
+        for key in left:
+            waiting.setdefault(key, []).append(folder.name)
+    lines = ["status: " + (", ".join(f"{n} {status}" for status, n in sorted(counts.items())) or "no sections yet")]
+    total = sum(counts.values())
+    for key, label in names.items():
+        found = sorted(waiting.get(key, []), key=section_order)
+        if found:
+            lines.append(f"waiting on {label}: " + (f"all {total} sections" if len(found) == total and total > 3
+                                                    else ", ".join(found)))
+    return lines
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--kit", type=Path, help="Chapter-Kits folder; run the full filing contract")
@@ -922,6 +989,8 @@ def main() -> None:
     if args.kit:
         errors += check_kit(args.kit)
         warnings += kit_warnings(args.kit)
+        for line in kit_status(args.kit.resolve()):
+            print(line)
     if args.section:
         if not args.section.is_dir():
             parser.error(f"{args.section} is not a folder")
