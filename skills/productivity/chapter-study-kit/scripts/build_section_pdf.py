@@ -17,15 +17,21 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import hashlib
 import html
 import json
+import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import markdown
@@ -627,6 +633,9 @@ def page(title: str, body: str) -> str:
 
 MERMAID_TAG = f'<script src="{MERMAID_JS}" integrity="{MERMAID_SRI}" crossorigin="anonymous"></script>'
 MERMAID_CACHE = Path.home() / ".cache" / "chapter-study-kit"
+MERMAID_LOCK = threading.Lock()  # sections build side by side; only one may fetch the library
+CHROME_TIMEOUT = 180
+BUILD_JOBS = 3  # each job is a full Chrome; more than this slows the Mac without finishing sooner
 
 
 def mermaid_source() -> str:
@@ -657,7 +666,8 @@ def inline_mermaid(page_html: str, source=mermaid_source) -> str:
     """Swap the Mermaid script tag for the verified local copy, inlined."""
     if MERMAID_TAG not in page_html:
         return page_html
-    js = source().replace("</script", "<\\/script")
+    with MERMAID_LOCK:
+        js = source().replace("</script", "<\\/script")
     return page_html.replace(MERMAID_TAG, "<script>" + js + "</script>", 1)
 
 
@@ -684,19 +694,60 @@ def rendered_ok(dom: str, expected: int, math: int = 0) -> list[str]:
     return problems
 
 
+def output_size(pdf: Path | None, dom) -> int:
+    """The output's size once it looks finished (a closed PDF, or the whole DOM), else 0."""
+    try:
+        with (pdf.open("rb") if pdf else open(os.dup(dom.fileno()), "rb", closefd=True)) as stream:
+            size = os.fstat(stream.fileno()).st_size
+            tail = os.pread(stream.fileno(), 1024, max(0, size - 1024)).rstrip()
+    except FileNotFoundError:
+        return 0
+    return size if tail.endswith(b"%%EOF" if pdf else b"</html>") else 0
+
+
+def stop(process: subprocess.Popen) -> None:
+    """End the Chrome this script started, helpers included (it leads its own process group)."""
+    for sign in (signal.SIGTERM, signal.SIGKILL):  # the second also ends a helper that outlived Chrome
+        with contextlib.suppress(ProcessLookupError, PermissionError):  # already gone
+            os.killpg(process.pid, sign)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.wait(timeout=5)
+
+
 def chrome(*args: str) -> subprocess.CompletedProcess:
     """Run headless Chrome in a throwaway profile; callers judge the output, not the exit code.
 
-    Chrome can exit 2 after writing a good page or PDF when its updater wakes
-    during shutdown ("Teardown watchdog expired"), so a non-zero exit alone is
-    not a failure: render() checks the dumped DOM and the PDF it wrote.
+    Chrome finishes the page or PDF in seconds, then idles about 16 more before it
+    exits ("Teardown watchdog expired"), so this stops it once the output is complete.
+    render() checks the dumped DOM and the PDF either way.
     """
-    with tempfile.TemporaryDirectory() as profile:
-        return subprocess.run([str(CHROME), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                               f"--user-data-dir={profile}", "--no-first-run", "--disable-component-update",
-                               "--disable-background-networking", "--disable-sync",
-                               "--virtual-time-budget=20000", "--run-all-compositor-stages-before-draw",
-                               *args], check=False, capture_output=True, text=True, timeout=180)
+    pdf = next((Path(a.split("=", 1)[1]) for a in args if a.startswith("--print-to-pdf=")), None)
+    if pdf:
+        pdf.unlink(missing_ok=True)  # an earlier PDF here would look like this run's finished one
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile, \
+            tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        process = subprocess.Popen(
+            [str(CHROME), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+             f"--user-data-dir={profile}", "--no-first-run", "--disable-component-update",
+             "--disable-background-networking", "--disable-sync",
+             "--virtual-time-budget=20000", "--run-all-compositor-stages-before-draw", *args],
+            stdout=out, stderr=err, start_new_session=True)
+        try:
+            deadline, last = time.monotonic() + CHROME_TIMEOUT, 0
+            while process.poll() is None:
+                size = output_size(pdf, out)
+                if size and size == last:  # finished, and no longer growing
+                    break
+                if time.monotonic() > deadline:
+                    raise subprocess.TimeoutExpired(process.args, CHROME_TIMEOUT)
+                last = size
+                time.sleep(0.3)
+        finally:
+            stop(process)
+        out.seek(0)
+        err.seek(0)
+        return subprocess.CompletedProcess(process.args, process.returncode,
+                                           out.read().decode(errors="replace"), err.read().decode(errors="replace"))
 
 
 def apply_orientation(page_html: str, dom: str) -> str:
@@ -791,8 +842,13 @@ def render(page_html: str, expected: int, out: Path) -> None:
         pending.replace(out)
 
 
-def week_work(course: Path, week: int) -> Path:
-    """Week-04_... or Weeks-14-15_... folder holding this week; its Work/ gets the PDF."""
+def week_work(course: Path, week: int, closed: bool = False) -> Path:
+    """Week-04_... or Weeks-14-15_... folder holding this week; its Work/ gets the PDF.
+
+    A closed term's week folders are archived, so its rebuilt notebooks go to Notebooks/.
+    """
+    if closed:
+        return course / "Notebooks"
     for folder in sorted(course.glob("Week*")):
         match = re.match(r"^Weeks?-(\d+)(?:-(\d+))?_", folder.name)
         if match and int(match.group(1)) <= week <= int(match.group(2) or match.group(1)):
@@ -805,15 +861,25 @@ def pdf_name(course: Path, section: str, title: str) -> str:
     return f"{course.name}_{section}_{slug}_GoodNotes.pdf"
 
 
-def build(kit: Path, only: str | None, downloads: bool) -> list[Path]:
+def build(kit: Path, only: str | None, downloads: bool, jobs: int = BUILD_JOBS) -> list[Path]:
     kit = kit.resolve()
     errors = validate_kit.check_kit(kit)
     if errors:
         raise ValueError("kit contract failed; run validate_kit.py --kit:\n  " + "\n  ".join(errors))
     hub = json.loads((kit / "hub.json").read_text())
-    course = hub["goodnotes_course"]
+    course, closed = hub["goodnotes_course"], bool(hub.get("term_closed"))
     redraw, scratch = blank_layout(hub)
-    built = []
+
+    def finish(label: str, page_html: str, diagrams: int, out: Path) -> Path:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        render(page_html, diagrams, out)
+        if downloads:
+            shutil.copy2(out, Path.home() / "Downloads" / out.name)
+        print(f"{label:<6} {diagrams:>2} diagrams  {out.relative_to(kit.parent)}", flush=True)
+        return out
+
+    # Every page is assembled first, so a problem in the notes stops the run before Chrome starts.
+    work = []
     for section, folder in iter_sections(kit):
         if only and section != only:
             continue
@@ -821,30 +887,30 @@ def build(kit: Path, only: str | None, downloads: bool) -> list[Path]:
         week, title = state["week"], state["title"].strip()
         page_html, diagrams = section_html(section, folder, course, week, title, scratch,
                                            study_basis(kit, hub, state), redraw)
-        work = week_work(kit.parent, week)
-        work.mkdir(parents=True, exist_ok=True)
-        out = work / pdf_name(kit.parent, section, title)
-        render(page_html, diagrams, out)
-        if downloads:
-            shutil.copy2(out, Path.home() / "Downloads" / out.name)
-        print(f"{section:<6} {diagrams:>2} diagrams  {out.relative_to(kit.parent)}")
-        built.append(out)
-    if only and not built:
+        work.append((section, page_html, diagrams,
+                     week_work(kit.parent, week, closed) / pdf_name(kit.parent, section, title)))
+    if only and not work:
         raise ValueError(f"no section {only} in {kit}")
-    out = kit.parent / "00-Course-Guide" / f"{kit.parent.name}_Course-Overview_GoodNotes.pdf"
+    guide = kit.parent / ("Notebooks" if closed else "00-Course-Guide")
+    out = guide / f"{kit.parent.name}_Course-Overview_GoodNotes.pdf"
     newest = max((kit / name).stat().st_mtime for name in ("overall-flow.mmd", "hub.json"))
     if out.is_file() and out.stat().st_mtime > newest:
         print("course    unchanged  overall map has not changed since its notebook was built")
         if downloads:
             shutil.copy2(out, Path.home() / "Downloads" / out.name)
-        return built
-    page_html, diagrams = overview_html(kit, course, scratch)
-    out.parent.mkdir(exist_ok=True)
-    render(page_html, diagrams, out)
-    if downloads:
-        shutil.copy2(out, Path.home() / "Downloads" / out.name)
-    print(f"{'course':<6} {diagrams:>2} diagrams  {out.relative_to(kit.parent)}")
-    return built + [out]
+    else:
+        work.append(("course", *overview_html(kit, course, scratch), out))
+
+    built, failed = [], []
+    with ThreadPoolExecutor(max(1, jobs)) as pool:
+        for job in [pool.submit(finish, *item) for item in work]:
+            try:
+                built.append(job.result())
+            except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                failed.append(str(error))
+    if failed:  # the others are built; each failed one keeps its previous PDF
+        raise RuntimeError(f"{len(failed)} of {len(work)} notebooks not built:\n  " + "\n  ".join(failed))
+    return built
 
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>{title}</title>
@@ -971,8 +1037,10 @@ def main() -> None:
     parser.add_argument("--kit", type=Path, required=True)
     parser.add_argument("--section", help="build one section, e.g. 4.1")
     parser.add_argument("--downloads", action="store_true", help="also copy each PDF to ~/Downloads")
+    parser.add_argument("--jobs", type=int, default=BUILD_JOBS,
+                        help=f"notebooks to build side by side (default {BUILD_JOBS})")
     args = parser.parse_args()
-    build(args.kit, args.section, args.downloads)
+    build(args.kit, args.section, args.downloads, args.jobs)
 
 
 if __name__ == "__main__":
