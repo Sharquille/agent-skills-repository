@@ -41,7 +41,11 @@ only into `reading.md` (step 4), never into the kit.
 Done when you can name, for each section, one decision the learner must be able
 to make with their hands. Skip sections whose status isn't `ready`, and say so.
 
-## 2. Choose the form
+## 2. Find out where it runs, and choose the form
+
+Look before you choose: `scripts/find_setup.sh` shows what this computer and the
+learner's server have, such as Docker, EVE-NG, GNS3 or a program for virtual
+machines. `references/setups.md` says which place to use, and which were tried.
 
 For Security+, read `references/security-plus-chapters.md`: it says per chapter
 what a lab can teach and which form fits. In general:
@@ -131,8 +135,8 @@ for word. The tests don't see what stops a beginner. Look for:
 - output that seems to say the opposite, such as a rule that looks wide open;
 - a hint that would also fit a harmless line.
 
-Without Docker on the computer, `lab.sh` runs the lab on the server `eve-ng` over
-SSH, or on `LAB_SERVER`. Ask before you install Docker anywhere.
+`lab.sh` uses the Docker on this computer. Without it, it uses the server `eve-ng`
+over SSH, or `LAB_SERVER`. Ask before you install anything anywhere.
 
 Done when the test says every case fails before the repair and passes after it,
 the checker is satisfied, and each case was solved once by hand.
@@ -142,6 +146,7 @@ the checker is satisfied, and each case was solved once by hand.
 End with `./lab.sh stop`. Then tell the learner, in plain words:
 
 - the one command to start, with the full path;
+- where the lab runs: this computer, a server, or EVE-NG (`./lab.sh where`);
 - what they can do afterwards that they couldn't before;
 - which sections have no case, and why;
 - that `read` shows what the next exam adds, and that it isn't on theirs;

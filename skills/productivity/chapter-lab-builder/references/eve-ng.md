@@ -29,6 +29,9 @@ case, in `/root`, `/home`, `/etc`, `/srv` and `/usr/local`. Then it runs
 
 While the machines run in EVE-NG, `./lab.sh test` plays every case on them.
 
+Look at the map too. The test can't see icons or names that cover each other. Open
+one machine's window, press Enter and type a command.
+
 Machines in EVE-NG keep the image they were made from. After you change the
 `Dockerfile` or `files/`, they need a wipe to get the new one. That deletes what is
 on them for good, so ask the learner first.

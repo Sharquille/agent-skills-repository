@@ -41,8 +41,10 @@ def main(lab):
         folder, nodes, used = Path(folder), [], {}
         for n, (name, image, memory, cables, words) in enumerate(boxes):
             (folder / f"{name}.sh").write_text(start_file(cables, words, hosts))
-            if len(cables) > 1:  # between its cables
-                left, top = sum(middle[c] for c in cables) // len(cables), 290
+            if len(cables) > 1:  # between its cables, or lower down if a network is drawn there
+                left = sum(middle[c] for c in cables) // len(cables)
+                turn = used[left] = used.get(left, -1) + 1
+                top = (600 if left in middle.values() else 290) + 150 * turn
             else:  # above and below its cable, in turn
                 cable = next(iter(cables))
                 turn = used[cable] = used.get(cable, -1) + 1

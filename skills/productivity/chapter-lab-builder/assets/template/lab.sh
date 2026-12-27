@@ -18,6 +18,7 @@ help() {
 	  shell $(first)  go to a machine
 	  hint          one more hint
 	  check         did it work? If the case asks a question: check ANSWER
+	  where         where does this lab run, and is it running now?
 	  read          short reading: what the next version of the exam adds
 	  stop          stop the lab and delete its machines
 	  remove        delete its images too
@@ -45,14 +46,26 @@ if [ "${1:-}" = read ]; then
 	exit
 fi
 
-# Without Docker on this computer, the lab runs on a server that has it.
-if ! command -v docker >/dev/null && [ "${1:-}" != "" ]; then
-	server=${LAB_SERVER:-eve-ng} words="" tty=""
-	for word; do words="$words '$(printf %s "$word" | sed "s/'/'\\\\''/g")'"; done
-	[ ! -t 0 ] || tty=-t
-	ssh "$server" "mkdir -p 'chapter-labs/$lab'"
-	rsync -a --delete --exclude .now --exclude .answer --exclude eve ./ "$server:chapter-labs/$lab/"
-	exec ssh -q $tty "$server" "LAB_ME='$me' 'chapter-labs/$lab/lab.sh' $words"
+# Where the lab runs: on LAB_SERVER if you name one, else with the Docker on this
+# computer, else on the server eve-ng. LAB_PLACE is set once we are on the server.
+if [ $# -gt 0 ]; then
+	eve=tcp://127.0.0.1:4243 server=${LAB_SERVER:-} # EVE-NG keeps its Docker at that address
+	if [ -n "$server" ] || docker ps >/dev/null 2>&1; then :
+	elif DOCKER_HOST=$eve docker ps >/dev/null 2>&1; then export DOCKER_HOST=$eve
+	elif [ -n "${LAB_PLACE:-}" ]; then echo "Docker doesn't answer on $LAB_PLACE." >&2; exit 1
+	else
+		server=eve-ng
+		! command -v docker >/dev/null || echo "Docker is on this computer but isn't running, so I try the server $server." >&2
+	fi
+	if [ -n "$server" ]; then
+		words="" tty=""
+		for word; do words="$words '$(printf %s "$word" | sed "s/'/'\\\\''/g")'"; done
+		[ ! -t 0 ] || tty=-t
+		ssh -o ConnectTimeout=8 "$server" "mkdir -p 'chapter-labs/$lab'" ||
+			{ echo "I can't reach the server $server. Start Docker on this computer, or name a server that has it: LAB_SERVER=name $me $1" >&2; exit 1; }
+		rsync -a --delete --exclude .now --exclude .answer --exclude eve ./ "$server:chapter-labs/$lab/"
+		exec ssh -q $tty "$server" "LAB_ME='$me' LAB_PLACE='the server $server' 'chapter-labs/$lab/lab.sh' $words"
+	fi
 fi
 
 # box <machine> finds its container, whether Docker or EVE-NG started it. Another lab's
@@ -95,6 +108,8 @@ build() {
 # start makes new machines. The networks have no way in or out. Each machine has a
 # limit on memory, processor, programs and log, and stops by itself after 8 hours.
 start() {
+	version=$(docker version -f '{{.Server.Version}}')
+	[ "${version%%.*}" -ge 28 ] || { echo "This lab needs Docker 28 or newer. Here is $version." >&2; exit 1; }
 	stop
 	build
 	names=$(each | awk '{ for (i = 4; i <= NF; i++) if ($i ~ /^[a-z0-9]+=[0-9]/ && $i !~ /^via=/) { sub(/.*=/, "", $i); printf "--add-host %s:%s ", $1, $i; break } }')
@@ -169,10 +184,6 @@ checked() { # checked [answer]: is the case solved?
 	[ $missing = 0 ]
 }
 
-if [ $# -gt 0 ]; then
-	docker ps >/dev/null 2>&1 || export DOCKER_HOST=tcp://127.0.0.1:4243 # EVE-NG keeps its Docker there
-	docker ps >/dev/null || exit 1
-fi
 case ${1:-} in
 case)
 	echo "Setting up. The first time takes a minute."
@@ -195,6 +206,12 @@ check)
 	now
 	box "$(first)" >/dev/null # says so if the lab has stopped
 	if checked "${2:-}"; then printf '\nSolved. Hints used: %s.\n\n%s\n' "$hints" "$(part Afterwards)"; else printf '\nNot solved yet. For a hint:\n     %s hint\n' "$me"; exit 1; fi
+	;;
+where)
+	echo "This lab runs on ${LAB_PLACE:-this computer}, with Docker $(docker version -f '{{.Server.Version}}')."
+	if in_eve; then echo "Its machines are running in EVE-NG."
+	elif box "$(first)" >/dev/null 2>&1; then echo "Its machines are running in Docker."
+	else echo "Its machines aren't running."; fi
 	;;
 build) build && echo "The images are ready." ;;
 stop)
