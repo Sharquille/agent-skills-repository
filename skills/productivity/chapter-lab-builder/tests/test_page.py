@@ -1,5 +1,5 @@
 """Tests for the page of all labs: python3 tests/test_page.py (needs no Docker)."""
-import json, os, shutil, subprocess, tempfile, time, unittest, urllib.error, urllib.request
+import json, os, shutil, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
 from pathlib import Path
 
 PAGE = Path(__file__).resolve().parent.parent / "assets/page"
@@ -117,6 +117,23 @@ class PageTest(unittest.TestCase):
         self.page("stop")
         self.start(LAB_SERVER="box")
         self.assertIn(f"`LAB_SERVER=box {self.lab}/lab.sh shell door`", self.case()["steps"][0])
+
+    @unittest.skipUnless(sys.platform == "darwin", "only a Mac has this button")
+    def test_opens_the_terminal_on_a_machine(self):
+        self.page("stop")
+        (self.folder / "open").write_text(f'#!/bin/sh\necho "$1 $2" >"{self.folder}/opened"; cp "$3" "{self.folder}/window"; rm "$3"\n')  # no real window in a test
+        (self.folder / "open").chmod(0o755)
+        self.start(PATH=f"{self.folder}:{os.environ['PATH']}", LAB_SERVER="box")
+        (self.lab / "machines").write_text("# machine\ndoor door 64 lan=10.1.0.2\n")
+        for wrong in ("", "window", "door; ls", "machine", "#"):
+            self.assertEqual(self.do("terminal", wrong)[0], 400, wrong)
+        self.assertFalse((self.folder / "opened").exists())
+        self.assertTrue(self.do("terminal", "door")[1]["ok"])
+        self.assertEqual((self.folder / "opened").read_text(), "-a Terminal\n")
+        self.assertEqual(self.do("terminal", "door", Origin="http://example.com")[0], 403)
+        subprocess.run([self.folder / "window"], env={**os.environ, "SHELL": "/usr/bin/true", "TERM": "dumb"}, stdout=subprocess.DEVNULL, check=True, timeout=10)
+        self.assertEqual((self.lab / "said").read_text(), "shell\ndoor\n")
+        self.assertFalse((self.folder / "window").exists())  # it cleans itself up
 
     def test_uses_its_own_address(self):
         self.assertEqual(self.address, "127.0.0.1:8191")  # and not that of the learner's page

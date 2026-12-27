@@ -50,8 +50,8 @@ p + p { margin-top: 10px; }
 ul, ol { padding-left: 24px; }
 li + li { margin-top: 10px; }
 blockquote { padding: 18px 22px; border-radius: 12px; background: #fdf0c8; font-size: 18px; }
-.command { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin-top: 6px; padding: 8px 8px 8px 14px; border-radius: 8px; background: var(--ink); color: #fff; }
-.command code { padding: 0; background: none; color: inherit; }
+.command { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; padding: 8px 8px 8px 14px; border-radius: 8px; background: var(--ink); color: #fff; }
+.command code { flex: 1 1 220px; padding: 0; background: none; color: inherit; }
 .command button { padding: 4px 12px; font-size: 14px; color: var(--ink); }
 .buttons { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
 .go { background: var(--good); color: #fff; }

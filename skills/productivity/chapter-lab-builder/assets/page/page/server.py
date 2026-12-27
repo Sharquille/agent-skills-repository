@@ -1,9 +1,10 @@
 """The page for all chapter labs. page.sh starts it; it needs only Python itself.
 
 It listens on this computer only. It reads the labs next to it, and the only
-programs it starts are their lab.sh files, with one of the ACTIONS below.
+programs it starts are their lab.sh files, with one of the ACTIONS below, and on a
+Mac the Terminal, on one of the lab's machines.
 """
-import json, os, re, signal, subprocess, sys, threading, time, urllib.request, webbrowser
+import json, os, re, shlex, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -78,7 +79,7 @@ def everything():
         found.append({"name": lab.name, "title": title, "about": about[0] if about else "", "reading": (lab / "reading.md").is_file(),
                       "cases": [case(lab, f, done) for f in sorted(folders, key=lambda f: int(f.name.split("-")[0]))]})
     readme = LABS / "README.md"
-    return {"title": parts(readme.read_text())[0] if readme.is_file() else LABS.name, "labs": found,
+    return {"title": parts(readme.read_text())[0] if readme.is_file() else LABS.name, "labs": found, "terminal": sys.platform == "darwin",
             "start": SERVER + str(LABS / "page.sh").replace(str(Path.home()), "~", 1)}
 
 
@@ -95,6 +96,17 @@ def run(lab, action, value):
     said = said.decode(errors="replace")[-4000:]
     checks = [{"ok": m[1] == "ok", "words": m[2]} for m in re.finditer(r"^  (ok|not yet) +(.+?)\r?$", said, re.M)]
     return {"ok": child.returncode == 0, "said": said.strip(), "checks": checks}
+
+
+def terminal(lab, machine):
+    """Opens a new Terminal window on that machine. After `exit`, the learner is back on the Mac in it."""
+    file, path = tempfile.mkstemp(suffix=".command")
+    server = f"export LAB_SERVER={shlex.quote(os.environ['LAB_SERVER'])}\n" if SERVER else ""  # a new window doesn't know it
+    with os.fdopen(file, "w") as script:
+        script.write(f'#!/bin/sh\nrm -f "$0"\ncd\nclear\n{server}{shlex.quote(str(lab / "lab.sh"))} shell {machine}\nexec "${{SHELL:-/bin/zsh}}" -l\n')
+    os.chmod(path, 0o700)
+    done = subprocess.run(["open", "-a", "Terminal", path], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+    return {"ok": done.returncode == 0, "said": done.stderr.strip() or "The Terminal is open.", "checks": []}
 
 
 class Page(BaseHTTPRequestHandler):
@@ -167,6 +179,10 @@ class Page(BaseHTTPRequestHandler):
             self.answer({"ok": True})
             return threading.Thread(target=self.server.shutdown).start()
         lab = self.lab(name)
+        if self.path == "/api/do" and lab and action == "terminal" and sys.platform == "darwin":
+            if value not in re.findall(r"^([a-z][a-z0-9-]*)\s", (lab / "machines").read_text(), re.M):
+                return self.wrong(400, "This lab has no such machine.")
+            return self.answer(terminal(lab, value))
         if self.path != "/api/do" or not lab or action not in ACTIONS:
             return self.wrong(404, "There is nothing here.")
         value = value.strip() if action in ("case", "check") else ""

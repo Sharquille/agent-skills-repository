@@ -29,7 +29,9 @@ function words(text) {
 function line(text) { // a command at the end of a line gets a box of its own, with a button
   const command = text.match(/^(.*): `([^`]+)`$/s);
   if (!command) return words(text);
+  const machine = command[2].match(/lab\.sh shell ([a-z0-9-]+)$/);
   return [...words(command[1] + ":"), make("div", { class: "command" }, make("code", {}, command[2]),
+    machine && course.terminal && opener(place[0], machine[1]),
     make("button", { type: "button", "aria-label": "Copy the command " + command[2], onclick: () => copy(command[2]) }, "Copy"))];
 }
 function prose(text) {
@@ -45,6 +47,15 @@ function prose(text) {
     }
     return make("p", {}, ...line(lines.join(" ")));
   });
+}
+// A new Terminal window, already on that machine.
+const opener = (lab, machine) => make("button", { type: "button", "data-key": `terminal ${lab} ${machine}`, onclick: () => terminal(lab, machine) }, "Open the Terminal");
+async function terminal(lab, machine) {
+  let said;
+  try { said = await call("api/do", { lab, action: "terminal", value: machine }); } catch (problem) { said = { ok: false, said: problem.message }; }
+  if (said.ok || lost) return;
+  result = { lab, action: "terminal", ok: false, said: said.said, checks: [] };
+  draw();
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); } catch {
@@ -135,7 +146,7 @@ async function act(lab, action, value = "") {
 function home() {
   const todo = next(), done = all().filter(({ item }) => solved(item)).length, repeat = again();
   const page = [make("h2", {}, done ? "Your progress" : "Start here")];
-  if (!done) page.push(...prose("Something is wrong in every case, and you find out what.\n\n1. Read the complaint, and start the case.\n2. Do the tasks, one at a time. You type the commands in the **Terminal**. On a Mac: press Command and Space, type *Terminal*, and press Enter. Keep it next to this window.\n3. Stuck? Take a hint. The first ones are small.\n4. Check your work. Then the page explains what happened, and opens the next case."));
+  if (!done) page.push(...prose("Something is wrong in every case, and you find out what.\n\n1. Read the complaint, and start the case.\n2. Do the tasks, one at a time. You type the commands in the **Terminal**." + (course.terminal ? " The button **Open the Terminal** opens it on the right machine." : "") + " Keep it next to this window.\n3. Stuck? Take a hint. The first ones are small.\n4. Check your work. Then the page explains what happened, and opens the next case."));
   else page.push(make("p", {}, `You solved ${done} of ${count(all().length, "case")}.`));
   if (todo) page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => (todo.item.open || todo.lab.cases.some(solved) ? go(todo.lab.name, todo.item.number) : go(todo.lab.name)) },
     `${todo.item.open ? "Carry on with" : done ? "Next:" : "Start with"} ${short(todo.lab)}${todo.item.open || todo.lab.cases.some(solved) ? `, case ${todo.item.number}` : ""}`)));
@@ -267,6 +278,7 @@ function onNow() {
   return Object.entries(on).filter(([, state]) => state).map(([name, state]) => {
     const lab = course.labs.find((one) => one.name === name), item = lab.cases.reduce((a, b) => (b.started > a.started ? b : a));
     return make("p", {}, make("span", {}, "On now: ", make("a", { href: `#${name}/${item.number}` }, `${short(lab)}, case ${item.number}`), state.eve ? ", in EVE-NG" : `, on ${state.place}`),
+      course.terminal && opener(name, item.steps[0].match(/shell ([a-z0-9-]+)`$/)[1]),
       state.eve ? "To stop it, go to EVE-NG: More actions, Stop all nodes." : make("button", { type: "button", disabled: Boolean(doing), "data-key": "stop " + name, onclick: () => act(lab, "stop") }, "Stop"));
   });
 }
