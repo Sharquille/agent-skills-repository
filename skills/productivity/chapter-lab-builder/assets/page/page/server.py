@@ -49,8 +49,14 @@ def case(lab, folder, done):
     say = lambda name: part.get(name, "").replace("./lab.sh", command)
     job = say("Your job").replace("in this window", "in the Terminal")
     hints = [h.strip() for h in re.split(r"^\d+\. ", say("Hints"), flags=re.M) if h.strip()]
-    asks = re.search(r"lab\.sh check (\S+?)`", job)
-    page = {**state, "number": number, "title": title, "complaint": say("Complaint"), "job": job, "asks": asks[1] if asks else "",
+    # Every case has numbered steps, and the last one is the check, for which the page has a button.
+    steps = [" ".join(s.split()) for s in re.findall(r"^\d+\. (.+)$", job, re.M)]
+    brief = "\n\n".join(p for p in re.split(r"\n\s*\n", re.sub(r"^\d+\. .+$", "\n", job, flags=re.M)) if p.strip())
+    last = re.match(r"(.*?):? `[^`]*lab\.sh check ?([^`]*)`$", steps[-1]) if steps else None
+    if last:
+        steps[-1] = re.sub(f",? in place of {re.escape(last[2])}$", "", last[1]) + "."
+    notes = re.search(r"^sections: (.+)$", head, re.M)
+    page = {**state, "number": number, "title": title, "complaint": say("Complaint"), "brief": brief, "steps": steps, "asks": last[2] if last else "", "notes": notes[1] if notes else "",
             "hints": hints[:state["hints"]], "of": len(hints)}  # only the hints that the learner asked for
     if state["times"]:  # what the case was about would give it away before that
         topics = re.search(r"^objectives: (.+)$", head, re.M)
@@ -151,7 +157,7 @@ class Page(BaseHTTPRequestHandler):
             name, action, value = (str(asked.get(key, "")) for key in ("lab", "action", "value"))
         except (ValueError, AttributeError):
             return self.wrong(400, "I don't understand that.")
-        if action != "where":  # the page asks that by itself
+        if action != "where":  # the page asks that by itself, so it isn't use
             used = time.monotonic()
         if self.path == "/api/quit":
             self.answer({"ok": True})
@@ -162,6 +168,8 @@ class Page(BaseHTTPRequestHandler):
         value = value.strip() if action in ("case", "check") else ""
         if len(value) > 100 or not value.isprintable() or (action == "case" and not (value.isdecimal() and list(lab.glob(f"cases/{int(value)}-*/case.md")))):
             return self.wrong(400, "That can't be right.")
+        if action == "where":  # it only looks, so it may happen beside something else
+            return self.answer(run(lab, action, ""))
         with guard:
             if name in busy:
                 return self.wrong(409, "This lab is still busy. Try again in a moment.")

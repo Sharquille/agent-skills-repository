@@ -15,6 +15,8 @@ new exam: 4.1
 
 ## Your job
 
+Doors can be shut.
+
 1. Look, in this window: `./lab.sh shell door`
 2. Give the number, in place of NUMBER: `./lab.sh check NUMBER`
 
@@ -82,8 +84,8 @@ class PageTest(unittest.TestCase):
             self.assertNotIn(secret, everything)
         case = self.case()
         self.assertEqual((case["asks"], case["of"], case["hints"]), ("NUMBER", 2, []))
-        self.assertIn("in the Terminal", case["job"])
-        self.assertIn(f"{self.lab}/lab.sh shell door", case["job"])
+        self.assertEqual(case["steps"], [f"Look, in the Terminal: `{self.lab}/lab.sh shell door`", "Give the number."])
+        self.assertEqual((case["brief"], case["notes"]), ("Doors can be shut.", "1.1"))
 
         (self.lab / ".progress").write_text("1 1 1 100 0 0 0\n")
         self.assertEqual(self.case()["hints"], ["First hint."])
@@ -120,6 +122,7 @@ class PageTest(unittest.TestCase):
         first = subprocess.Popen(["curl", "-s", "-H", f"Origin: http://{self.address}", "-d", '{"lab":"ch01-door","action":"hint"}', f"http://{self.address}/api/do"], stdout=subprocess.DEVNULL)
         time.sleep(0.4)
         self.assertEqual(self.do("check", "7")[0], 409)
+        self.assertEqual(self.do("where")[0], 200)
         first.wait(10)
         self.assertEqual(self.do("check", "7")[0], 200)
 

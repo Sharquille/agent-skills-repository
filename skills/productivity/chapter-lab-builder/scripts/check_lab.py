@@ -105,6 +105,8 @@ def check(lab, kit=None):
         say(re.findall(r"^## (.+)$", text, re.M) == PARTS, "the parts must be " + ", ".join(PARTS))
         hints = re.findall(r"^(\d+)\. ", text.split("## Hints")[-1].split("## ")[0], re.M)
         say(len(hints) >= 2 and hints == [str(n + 1) for n in range(len(hints))], "needs at least two hints, numbered from 1")
+        steps = re.findall(r"^\d+\. (.+)$", text.split("## Your job")[-1].split("\n## ")[0], re.M)
+        say(steps and [n for n, step in enumerate(steps) if "`./lab.sh check" in step] == [len(steps) - 1] and steps[-1].endswith("`"), "only the last step of Your job must be the check, and end with its command")
         for field in ("**In a real job:**", "**On the exam:**"):
             say(field in text, f"has no {field}")
         sections = re.search(r"^sections: (.+)$", text, re.M)

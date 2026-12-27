@@ -106,6 +106,7 @@ async function look(name) { // is this lab on, and where?
 }
 async function act(lab, action, value = "") {
   if (doing) return;
+  const from = location.hash;
   doing = { lab: lab.name, action };
   result = null;
   draw();
@@ -119,20 +120,21 @@ async function act(lab, action, value = "") {
   doing = null;
   await refresh().catch(() => {});
   if (action !== "hint" && action !== "stop" && !lost) await look(lab.name);
-  const reply = document.querySelector(".after"); // what is new must be in sight
-  if (action === "check" && reply) (document.querySelector(".checks") || reply).scrollIntoView({ block: "start" });
-  else if (action === "case") scrollTo(0, 0);
-  else [...document.querySelectorAll("main .buttons")].at(-1)?.scrollIntoView({ block: "end" });
+  if (location.hash !== from) return; // the learner has gone on already
+  // What is new must be in sight.
+  if (action === "case") scrollTo(0, 0);
+  else if (action === "check" && document.querySelector(".after")) document.querySelector(".checks, .after").scrollIntoView({ block: "start" });
+  else document.querySelector(action === "check" ? "#path .checks, .trouble" : "#hints > :last-child, .trouble")?.scrollIntoView({ block: "center" });
 }
 
 // The page
 function home() {
   const todo = next(), done = all().filter(({ item }) => solved(item)).length, repeat = again();
   const page = [make("h2", {}, done ? "Your progress" : "Start here")];
-  if (!done) page.push(...prose("Something is wrong in every case. You look at the evidence, repair it, and the lab checks your work.\n\nThis page tells you what to do. You type the commands in the **Terminal**. On a Mac: press Command and Space, type *Terminal*, and press Enter. Keep it next to this window."));
+  if (!done) page.push(...prose("Something is wrong in every case, and you find out what.\n\n1. Read the complaint, and start the case.\n2. Do the tasks, one at a time. You type the commands in the **Terminal**. On a Mac: press Command and Space, type *Terminal*, and press Enter. Keep it next to this window.\n3. Stuck? Take a hint. The first ones are small.\n4. Check your work. Then the page explains what happened, and opens the next case."));
   else page.push(make("p", {}, `You solved ${done} of ${count(all().length, "case")}.`));
-  if (todo) page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => go(todo.lab.name, todo.item.number) },
-    `${todo.item.open ? "Carry on with" : done ? "Next:" : "Start with"} ${short(todo.lab)}, case ${todo.item.number}`)));
+  if (todo) page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => (todo.item.open || todo.lab.cases.some(solved) ? go(todo.lab.name, todo.item.number) : go(todo.lab.name)) },
+    `${todo.item.open ? "Carry on with" : done ? "Next:" : "Start with"} ${short(todo.lab)}${todo.item.open || todo.lab.cases.some(solved) ? `, case ${todo.item.number}` : ""}`)));
   else page.push(make("p", {}, make("strong", {}, "Every case is solved.")));
   if (done) {
     page.push(make("h3", {}, "Do again"));
@@ -148,38 +150,89 @@ function working(lab) {
   const saying = { case: "Setting up. The first time takes a minute.", check: "Checking your work.", hint: "Getting the hint.", stop: "Stopping the lab." };
   return doing && doing.lab === lab.name && make("p", { class: "working", role: "status" }, saying[doing.action]);
 }
+// The step the learner is at. It is only for the eye, so the browser keeps it, for this attempt.
+function steps(lab, item) {
+  const key = `${course.start} ${lab.name}/${item.number}`;
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem(key)) || {}; } catch { /* nothing kept */ }
+  if (kept.started !== item.started) kept = { started: item.started, at: 0, open: 0 };
+  return { ...kept, to(at, open) {
+    localStorage.setItem(key, JSON.stringify({ started: item.started, at, open }));
+    draw();
+    const now = document.querySelector("#path [aria-expanded=true]");
+    now?.focus({ preventScroll: true });
+    now?.closest("li").scrollIntoView({ block: "nearest" });
+  } };
+}
+const first = (text) => text.replace(/[`*]/g, "").match(/^.+?[.?:](?= |$)/)?.[0].replace(/[.:]$/, "") || text;
+function path(lab, item, reply) {
+  const { at, open, to } = steps(lab, item), last = item.steps.length - 1;
+  return make("ol", { id: "path" }, ...item.steps.map((step, n) => {
+    const top = make("h4", {}, make("button", { type: "button", "aria-expanded": String(n === open), "data-key": "step " + n, onclick: () => to(at, n) },
+      make("span", {}, n === open ? `Task ${n + 1} of ${last + 1}` : n === last ? "Check your work" : first(step))));
+    const box = make("li", { class: n < at ? "done" : n > at ? "later" : "" }, top);
+    if (n !== open) return box;
+    const check = () => act(lab, "check", item.asks ? answer : "");
+    box.append(make("div", { class: "body" }, make("div", {}, ...line(step)),
+      n < last && make("div", { class: "buttons" }, make("button", { type: "button", class: "go", "data-key": "done", onclick: () => to(Math.max(at, n + 1), n + 1) }, "Done, next task")),
+      n === last && make("div", { class: "buttons" },
+        item.asks && make("label", {}, `Your answer (${item.asks})`, make("input", { id: "answer", autocomplete: "off", autocapitalize: "off", spellcheck: "false", maxlength: 100, value: answer,
+          oninput: (event) => { answer = event.target.value; }, onkeydown: (event) => { if (event.key === "Enter") check(); } })),
+        make("button", { type: "button", class: "go", "data-key": "check", disabled: Boolean(doing), onclick: check }, "Check my work")),
+      ...(n === last ? reply : [])));
+    return box;
+  }));
+}
 function casePage(lab, item) {
   const button = (say, action, value, about = {}) => make("button", { type: "button", disabled: Boolean(doing), onclick: () => act(lab, action, value), ...about }, say);
   // The lab holds one case at a time: the one that was started last.
   const here = on[lab.name] && item.open && lab.cases.every((other) => other.started <= item.started);
-  const finished = solved(item) && !item.open, mine = result && result.lab === lab.name && result;
-  const page = [make("p", { class: "where" }, `${lab.title}. Case ${item.number} of ${lab.cases.length}`), make("h2", {}, item.title), make("blockquote", {}, ...prose(item.complaint))];
+  const mine = result && result.lab === lab.name && result;
   const trouble = mine && !mine.ok && !mine.checks.length && make("p", { class: "trouble", role: "alert" }, mine.said);
+  const page = [make("p", { class: "where" }, make("a", { href: "#" + lab.name }, lab.title), `. Case ${item.number} of ${lab.cases.length}`), make("h2", {}, item.title), make("blockquote", {}, ...prose(item.complaint))];
 
-  if (finished) {
-    const after = all(), at = after.findIndex((one) => one.item === item), then = after.slice(at + 1).find((one) => !solved(one.item)) || next();
+  if (solved(item) && !item.open) { // what happened, and where to go from here
+    const then = lab.cases.find((one) => !solved(one));
     page.push(working(lab), trouble);
     if (mine?.action === "check" && mine.checks.length) page.push(checks(mine.checks));
     page.push(make("div", { class: "after" }, make("h3", {}, `Solved, with ${item.needed ? count(item.needed, "hint") : "no hints"}`), ...prose(item.afterwards), make("p", { class: "where" }, "Exam topics: " + item.topics.join(", "))));
     page.push(make("div", { class: "buttons" },
-      then && make("button", { type: "button", class: "go", onclick: () => go(then.lab.name, then.item.number) }, `Next: ${short(then.lab)}, case ${then.item.number}`),
+      make("button", { type: "button", class: "go", onclick: () => (then ? go(lab.name, then.number) : go(lab.name)) }, then ? `Next: case ${then.number}, ${then.title}` : `Finish ${short(lab)}`),
       button("Do this case again", "case", item.number), on[lab.name] && button("Stop the lab", "stop")));
     return page;
   }
-  if (!here) page.push(make("div", { class: "buttons" }, button(item.open ? "Start this case again" : "Start this case", "case", item.number, { class: "go" })),
-    make("p", { class: "where" }, item.open ? "The machines of this case are off. It starts from the beginning." : "This starts the machines. Then do the steps below."));
-  page.push(!here && working(lab), !here && trouble);
-  page.push(make("h3", {}, "Your job"), make("div", { class: here ? "" : "off" }, ...prose(item.job)));
-  if (!here) return page;
-
-  if (item.hints.length) page.push(make("h3", {}, "Hints"), make("ol", {}, ...item.hints.map((hint) => make("li", {}, ...line(hint)))));
-  const box = item.asks && make("label", {}, `Your answer, in place of ${item.asks}`, make("input", { id: "answer", autocomplete: "off", autocapitalize: "off", spellcheck: "false", maxlength: 100, value: answer,
-    oninput: (event) => { answer = event.target.value; }, onkeydown: (event) => { if (event.key === "Enter") act(lab, "check", answer); } }));
-  page.push(make("h3", {}, "Did it work?"), working(lab), trouble);
-  if (mine?.checks.length) page.push(checks(mine.checks), !mine.ok && make("p", {}, "Not solved yet. You can go on where you were."));
-  page.push(make("div", { class: "buttons" }, box, make("button", { type: "button", class: "go", disabled: Boolean(doing), onclick: () => act(lab, "check", item.asks ? answer : "") }, "Check my work"),
-    button(item.hints.length < item.of ? `Hint ${item.hints.length + 1} of ${item.of}` : "No more hints", "hint", "", item.hints.length < item.of ? {} : { disabled: true }),
+  if (item.brief) page.push(make("div", { class: "note" }, ...prose(item.brief)));
+  if (!here) {
+    page.push(make("p", {}, `${count(item.steps.length, "task")}. In your notes: ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}.`),
+      make("div", { class: "buttons" }, button(item.open ? "Start this case again" : "Start this case", "case", item.number, { class: "go" })),
+      item.open && make("p", { class: "where" }, "The machines of this case are off. It starts from the beginning."), working(lab), trouble);
+    return page;
+  }
+  const checking = doing?.action === "check" || mine?.action === "check";
+  const reply = !checking ? [] : [working(lab), trouble, mine?.checks.length > 0 && checks(mine.checks), mine?.checks.length > 0 && !mine.ok && make("p", {}, "Not solved yet. Go back to any task by clicking it, or take a hint.")];
+  page.push(make("h3", {}, "Your tasks"), path(lab, item, reply), make("h3", {}, "Stuck?"));
+  if (item.hints.length) page.push(make("ol", { id: "hints" }, ...item.hints.map((hint) => make("li", {}, ...line(hint)))));
+  if (!checking) page.push(working(lab), trouble);
+  page.push(make("div", { class: "buttons" }, button(item.hints.length < item.of ? `Hint ${item.hints.length + 1} of ${item.of}` : "No more hints", "hint", "", item.hints.length < item.of ? {} : { disabled: true }),
     button("Start again", "case", item.number), button("Stop the lab", "stop")));
+  return page;
+}
+function chapterPage(lab) {
+  const todo = lab.cases.find((item) => item.open && !solved(item)) || lab.cases.find((item) => !solved(item)), repeat = again().filter((one) => one.lab === lab);
+  const page = [make("h2", {}, lab.title)];
+  const after = course.labs[course.labs.indexOf(lab) + 1], elsewhere = next();
+  if (todo) {
+    page.push(make("p", {}, ...words(lab.about)));
+    page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => go(lab.name, todo.number) }, `${todo.open ? "Carry on with" : lab.cases.some(solved) ? "Next:" : "Start with"} case ${todo.number}`)));
+  } else {
+    page.push(make("div", { class: "after" }, make("h3", {}, `${short(lab)} is finished`), make("p", {}, ...words(lab.about.replace(/^After this lab you can/, "You can now"))),
+      make("p", {}, `${count(lab.cases.length, "case")} solved, with ${count(lab.cases.reduce((sum, item) => sum + item.needed, 0), "hint")} in all.` + (repeat.length ? ` Worth doing again: ${repeat.map(({ item }) => `case ${item.number}`).join(", ")}.` : ""))));
+    page.push(make("div", { class: "buttons" }, elsewhere && make("button", { type: "button", class: "go", onclick: () => go((after && after.cases.some((item) => !solved(item)) ? after : elsewhere.lab).name) }, `Next: ${short(after && after.cases.some((item) => !solved(item)) ? after : elsewhere.lab)}`),
+      lab.reading && make("button", { type: "button", onclick: () => go(lab.name, "read") }, "Read what the next exam adds")));
+  }
+  page.push(make("h3", {}, "The cases"), make("ul", { class: "again" }, ...lab.cases.map((item) => make("li", {}, make("div", {}, make("strong", {}, `${item.number}. ${item.title}`),
+    make("small", {}, item.open && !solved(item) ? "Started" : solved(item) ? `Solved on ${day(item.solved)}, with ${item.needed ? count(item.needed, "hint") : "no hints"}` : `${count(item.steps.length, "task")}. In your notes: ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}`)),
+    make("button", { type: "button", "aria-label": "Open " + item.title, onclick: () => go(lab.name, item.number) }, "Open")))));
   return page;
 }
 function checks(list) {
@@ -193,8 +246,7 @@ function readingPage(lab) {
 function chapters(lab, item) {
   return course.labs.flatMap((one) => {
     const done = one.cases.filter(solved).length, open = one === lab;
-    const top = make("button", { type: "button", class: "chapter" + (done === one.cases.length ? " done" : ""), "aria-expanded": String(open), "data-key": one.name,
-      onclick: () => (open ? go() : go(one.name, (one.cases.find((c) => !solved(c)) || one.cases[0]).number)) }, make("span", {}, one.title), make("span", {}, `${done} of ${one.cases.length}`), make("progress", { max: one.cases.length, value: done, "aria-hidden": "true" }));
+    const top = make("button", { type: "button", class: "chapter" + (done === one.cases.length ? " done" : ""), "aria-expanded": String(open), "aria-current": open && !place[1] && "page", "data-key": one.name, onclick: () => go(one.name) }, make("span", {}, one.title), make("span", {}, `${done} of ${one.cases.length}`), make("progress", { max: one.cases.length, value: done, "aria-hidden": "true" }));
     if (!open) return [top];
     return [top, make("ul", {}, ...one.cases.map((c) => make("li", {}, make("button", { type: "button", "data-key": `${one.name}/${c.number}`, class: "case" + (solved(c) ? " done" : c.open ? " started" : ""),
       "aria-current": c === item && "page", onclick: () => go(one.name, c.number) }, make("span", {}, c.title), make("small", {}, solved(c) ? "solved" : c.open ? "started" : "")))),
@@ -218,7 +270,7 @@ function draw() {
   }
   if (!course) return;
   const lab = course.labs.find((one) => one.name === place[0]), item = lab && lab.cases.find((one) => String(one.number) === place[1]);
-  const state = JSON.stringify([course, place, on, doing, result, reading[place[0]]]);
+  const state = JSON.stringify([course, place, on, doing, result, reading[place[0]], item && steps(lab, item)]);
   if (state === drawn) return; // so that a click or selected text isn't lost every few seconds
   drawn = state;
   const old = document.activeElement, key = old?.dataset?.key || old?.id, at = old?.selectionStart;
@@ -228,8 +280,8 @@ function draw() {
   $("count").textContent = `${done} of ${all().length} solved`;
   $("on").replaceChildren(...onNow());
   $("chapters").replaceChildren(...chapters(lab, item));
-  $("main").replaceChildren(...(item ? casePage(lab, item) : lab && place[1] === "read" ? readingPage(lab) : home()).filter(Boolean));
-  document.title = (item ? item.title : lab && place[1] === "read" ? "Reading" : "Progress") + " - " + course.title;
+  $("main").replaceChildren(...(item ? casePage(lab, item) : lab && place[1] === "read" ? readingPage(lab) : lab ? chapterPage(lab) : home()).filter(Boolean));
+  document.title = (item ? item.title : lab ? short(lab) : "Progress") + " - " + course.title;
   const same = key && ([...document.querySelectorAll("[data-key]")].find((one) => one.dataset.key === key) || $(key));
   if (same) { same.focus({ preventScroll: true }); if (same.id === "answer") same.setSelectionRange(at, at); }
 }

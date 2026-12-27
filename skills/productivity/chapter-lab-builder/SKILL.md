@@ -64,8 +64,8 @@ kit, `~/Documents` or `~/Desktop`. Leave `lab.sh` unchanged: `check_lab.py`
 compares it with the template. A fault in it is repaired in the template first.
 
 Copy `assets/page/` into the `<course>-labs` folder too, if it isn't there or is
-older: `page.sh` and `page/`. It is one page for all labs, with the learner's
-progress. It finds new labs by itself, so there is nothing to write for it. It reads
+older: `page.sh` and `page/`. It is one page for all labs: a chapter, its cases,
+one task at a time, the check, what happened, the next case. It keeps the progress. It finds new labs by itself, so there is nothing to write for it. It reads
 only the parts of `case.md` below, and shows bold, code, lists, links and tables. The
 course's `README.md` gives it its title.
 
@@ -89,6 +89,8 @@ Three to five cases, easiest first. Each case:
 - says in every step which machine or window it is for, and puts the command at
   the end of the line, after a colon. Write `./lab.sh`: the learner sees the full
   path, on a line of its own;
+- has one thing to do per step, because the page opens one step at a time. The last
+  step is the check, and only that one: the page puts its button there;
 - has hints from a gentle question to the full command, so nobody gets stuck;
 - checks the **result** from the user's side, plus one line that catches the shortcut (switching the protection off, copying the old key);
 - ends with what it proves, "In a real job" and "On the exam".

@@ -37,6 +37,7 @@ nav .case.done::before { background: var(--good); border-color: var(--good); }
 nav .reading { grid-template-columns: 24px 1fr; color: var(--soft); }
 nav .reading::before { content: "\00a7"; }
 nav button[aria-current] { background: #fdf0c8; font-weight: 600; }
+main a { font-weight: 600; }
 nav ul { list-style: none; padding: 0 0 12px; }
 
 main { padding: 28px 28px 80px 0; }
@@ -58,7 +59,19 @@ blockquote { padding: 18px 22px; border-radius: 12px; background: #fdf0c8; font-
 label { font-weight: 600; }
 input { display: block; width: 260px; max-width: 100%; margin-top: 4px; padding: 9px 12px; font: inherit; border: 1px solid #8b877a; border-radius: 8px; background: #fff; color: inherit; }
 .note { padding: 14px 18px; border-radius: 10px; background: var(--sand); }
-.off { opacity: .6; }
+
+/* The tasks of a case: one is open at a time. */
+#path { list-style: none; padding: 0; border-bottom: 1px solid var(--line); counter-reset: task; }
+#path > li { margin: 0; border-top: 1px solid var(--line); counter-increment: task; }
+#path h4 { font-size: 16px; }
+#path h4 button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 0; background: none; border-radius: 0; text-align: left; }
+#path h4 button::before { content: counter(task); flex: none; width: 30px; height: 30px; border: 2px solid #8b877a; border-radius: 50%; font-size: 15px; line-height: 26px; text-align: center; }
+#path h4 button[aria-expanded="true"]::before { background: var(--ink); border-color: var(--ink); color: #fff; }
+#path .done h4 button::before { content: "\2713"; background: var(--good); border-color: var(--good); color: #fff; }
+#path .done h4 button[aria-expanded="false"], #path .later h4 button { font-weight: 400; color: var(--soft); }
+#path .body { padding: 0 0 20px 44px; }
+#path .body > * + * { margin-top: 14px; }
+#path .checks li { grid-template-columns: 76px 1fr; }
 .trouble { padding: 14px 18px; border-radius: 10px; border: 2px solid var(--bad); white-space: pre-line; overflow-wrap: anywhere; }
 .working { padding: 14px 18px; border-radius: 10px; background: var(--ink); color: #fff; }
 .checks { list-style: none; padding: 0; }
