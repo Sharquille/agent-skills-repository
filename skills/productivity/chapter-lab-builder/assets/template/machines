@@ -1,0 +1,3 @@
+# machine  image   MB  cable=address ...  [via=router's address] [+router]
+client     client  64  lan=10.0.0.10
+server     server  64  lan=10.0.0.20
