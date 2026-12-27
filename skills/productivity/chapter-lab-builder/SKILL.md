@@ -63,6 +63,12 @@ Copy the template to `~/development/<course>-labs/chNN-<subject>/`, never into t
 kit, `~/Documents` or `~/Desktop`. Leave `lab.sh` unchanged: `check_lab.py`
 compares it with the template. A fault in it is repaired in the template first.
 
+Copy `assets/page/` into the `<course>-labs` folder too, if it isn't there or is
+older: `page.sh` and `page/`. It is one page for all labs, with the learner's
+progress. It finds new labs by itself, so there is nothing to write for it. It reads
+only the parts of `case.md` below, and shows bold, code, lists, links and tables. The
+course's `README.md` gives it its title.
+
 | File | What to write |
 | --- | --- |
 | `machines` | One line per machine. Chapter N uses addresses in `10.N.x.0/24` |
@@ -126,8 +132,11 @@ and labs of different chapters can be tested at the same time:
 python3 <this skill>/scripts/check_lab.py <lab> --kit <Chapter-Kits>
 ```
 
+After a change to the page itself, run `python3 -B tests/test_page.py` in this skill.
+
 Then be the learner: start each case, open the terminal, and type the hints word
-for word. The tests don't see what stops a beginner. Look for:
+for word. Look at one case on the page too, in a narrow window. Afterwards delete the
+`.progress` files that your own test made, and never the learner's. The tests don't see what stops a beginner. Look for:
 
 - a message or question that the text doesn't mention;
 - a command that waits, because the lab has no internet;
@@ -145,7 +154,8 @@ the checker is satisfied, and each case was solved once by hand.
 
 End with `./lab.sh stop`. Then tell the learner, in plain words:
 
-- the one command to start, with the full path;
+- the one command to open the page, with the full path (`page.sh`, and `page.sh stop`),
+  and that the same works without it, with `lab.sh`;
 - where the lab runs: this computer, a server, or EVE-NG (`./lab.sh where`);
 - what they can do afterwards that they couldn't before;
 - which sections have no case, and why;

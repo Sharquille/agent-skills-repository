@@ -1,0 +1,142 @@
+"""Tests for the page of all labs: python3 tests/test_page.py (needs no Docker)."""
+import json, os, shutil, subprocess, tempfile, time, unittest, urllib.error, urllib.request
+from pathlib import Path
+
+PAGE = Path(__file__).resolve().parent.parent / "assets/page"
+CASE = """# The door
+
+sections: 1.1
+objectives: 4.5 Rules
+new exam: 4.1
+
+## Complaint
+
+"It is open."
+
+## Your job
+
+1. Look, in this window: `./lab.sh shell door`
+2. Give the number, in place of NUMBER: `./lab.sh check NUMBER`
+
+## Hints
+
+1. First hint.
+2. Second hint: `ls`
+
+## Afterwards
+
+THE CAUSE
+"""
+FAKE = """#!/bin/sh
+cd "$(dirname "$0")"
+printf '%s\\n' "$@" >said
+case $1 in
+check) [ "$2" = 7 ] && echo "  ok       It is shut" || { echo "  not yet  It is shut"; exit 1; } ;;
+hint) sleep 1 ;;
+esac
+"""
+
+
+class PageTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.folder)
+        shutil.copytree(PAGE, self.folder, dirs_exist_ok=True)
+        self.lab = self.folder / "ch01-door"
+        (self.lab / "cases/1-the-door").mkdir(parents=True)
+        (self.lab / "cases/1-the-door/case.md").write_text(CASE)
+        (self.lab / "README.md").write_text("# Chapter 1: doors\n\nAfter this you can shut one.\n")
+        (self.lab / "lab.sh").write_text(FAKE)
+        (self.lab / "lab.sh").chmod(0o755)
+        self.start()
+
+    def start(self, **more):
+        said = self.page("--no-open", **more)
+        self.address = said.split("http://")[1].split()[0]
+        self.addCleanup(self.page, "stop")
+
+    def page(self, *words, **more):
+        return subprocess.run([self.folder / "page.sh", *words], capture_output=True, text=True, check=True, timeout=20, env={**os.environ, **more}).stdout
+
+    def ask(self, path, data=None, **headers):
+        """The answer as (code, body)."""
+        body = data if isinstance(data, (bytes, type(None))) else json.dumps(data).encode()
+        request = urllib.request.Request(f"http://{self.address}{path}", body, {"Origin": f"http://{self.address}", **headers})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as said:
+                return said.status, said.read()
+        except urllib.error.HTTPError as said:
+            with said:
+                return said.code, said.read()
+
+    def do(self, action, value="", lab="ch01-door", **headers):
+        code, body = self.ask("/api/do", {"lab": lab, "action": action, "value": value}, **headers)
+        return code, json.loads(body)
+
+    def case(self):
+        return json.loads(self.ask("/api/labs")[1])["labs"][0]["cases"][0]
+
+    def test_shows_nothing_too_early(self):
+        everything = self.ask("/api/labs")[1].decode()
+        for secret in ("THE CAUSE", "First hint", "4.5 Rules"):
+            self.assertNotIn(secret, everything)
+        case = self.case()
+        self.assertEqual((case["asks"], case["of"], case["hints"]), ("NUMBER", 2, []))
+        self.assertIn("in the Terminal", case["job"])
+        self.assertIn(f"{self.lab}/lab.sh shell door", case["job"])
+
+        (self.lab / ".progress").write_text("1 1 1 100 0 0 0\n")
+        self.assertEqual(self.case()["hints"], ["First hint."])
+        self.assertNotIn("afterwards", self.case())
+        (self.lab / ".progress").write_text("1 0 1 100 200 1 1\nnonsense\n")
+        self.assertEqual((self.case()["afterwards"], self.case()["topics"]), ("THE CAUSE", ["4.5 Rules"]))
+        (self.lab / ".progress").write_text("1 1 0 300 200 1 1\n")  # the learner plays it again
+        self.assertNotIn("afterwards", self.case())
+
+    def test_runs_only_lab_commands(self):
+        self.assertEqual(self.do("check", "7"), (200, {"ok": True, "said": "ok       It is shut", "checks": [{"ok": True, "words": "It is shut"}]}))
+        self.assertFalse(self.do("check", "8")[1]["ok"])
+        self.do("check", "$(touch gone); 'x'")
+        self.assertEqual((self.lab / "said").read_text(), "check\n$(touch gone); 'x'\n")
+        self.assertFalse((self.lab / "gone").exists())
+        (self.lab / "said").unlink()
+        for action, value, lab in [("remove", "", "ch01-door"), ("shell", "door", "ch01-door"), ("case", "2", "ch01-door"), ("case", "*", "ch01-door"),
+                                   ("check", "a\nb", "ch01-door"), ("check", "a" * 101, "ch01-door"), ("check", "7", "../ch01-door"), ("check", "7", "")]:
+            self.assertIn(self.do(action, value, lab)[0], (400, 404), (action, value, lab))
+        self.assertFalse((self.lab / "said").exists())
+
+    def test_other_websites_stay_out(self):
+        self.assertEqual(self.do("check", "7", Origin="http://example.com")[0], 403)
+        self.assertEqual(self.do("check", "7", Host="example.com")[0], 403)
+        self.assertEqual(self.ask("/api/labs", Host="example.com:8111")[0], 403)
+        self.assertEqual(self.ask("/api/quit", b"{}", Origin="null")[0], 403)
+        self.assertEqual(self.ask("/api/do", b"x" * 3000)[0], 400)
+        self.assertEqual(self.ask("/api/do", b"[1]")[0], 400)
+        for path in ("/server.py", "/../page.sh", "/.log", "/api/reading?lab=../x"):
+            self.assertEqual(self.ask(path)[0], 404)
+        self.assertFalse((self.lab / "said").exists())
+
+    def test_one_thing_at_a_time(self):
+        first = subprocess.Popen(["curl", "-s", "-H", f"Origin: http://{self.address}", "-d", '{"lab":"ch01-door","action":"hint"}', f"http://{self.address}/api/do"], stdout=subprocess.DEVNULL)
+        time.sleep(0.4)
+        self.assertEqual(self.do("check", "7")[0], 409)
+        first.wait(10)
+        self.assertEqual(self.do("check", "7")[0], 200)
+
+    def test_starts_once_and_stops(self):
+        self.assertIn(self.address, self.page("--no-open"))
+        self.assertIn("has stopped", self.page("stop"))
+        self.assertIn("isn't running", self.page("stop"))
+        self.start(LABS_IDLE="1")
+        for _ in range(30):  # looking at the page isn't use, or a forgotten tab would keep it on for ever
+            try:
+                self.ask("/api/labs")
+                self.do("where")
+            except OSError:
+                return
+            time.sleep(0.2)
+        self.fail("it doesn't stop by itself")
+
+
+if __name__ == "__main__":
+    unittest.main()

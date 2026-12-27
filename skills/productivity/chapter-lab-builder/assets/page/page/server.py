@@ -1,0 +1,245 @@
+"""The page for all chapter labs. page.sh starts it; it needs only Python itself.
+
+It listens on this computer only. It reads the labs next to it, and the only
+programs it starts are their lab.sh files, with one of the ACTIONS below.
+"""
+import json, os, re, signal, subprocess, sys, threading, time, urllib.request, webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+HERE = Path(__file__).resolve().parent
+LABS = HERE.parent
+FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/page.js": ("page.js", "text/javascript")}
+ACTIONS = {"case": 300, "hint": 30, "check": 90, "stop": 60, "where": 20}  # seconds each may take
+PORTS = range(8111, 8120)
+IDLE = int(os.environ.get("LABS_IDLE", 8 * 3600))  # like the labs: nobody uses it, so it stops
+PROGRESS = ["open", "hints", "started", "solved", "needed", "times"]  # after the case's number, see note() in lab.sh
+
+used = time.monotonic()
+busy = {}  # one thing at a time in each lab
+guard = threading.Lock()
+
+
+def labs():
+    return sorted((f.parent for f in LABS.glob("*/lab.sh")), key=lambda lab: lab.name)
+
+
+def parts(text):
+    """A page's title and its ## parts."""
+    head, *rest = re.split(r"^## ", text, flags=re.M)
+    title = re.search(r"^# (.+)$", head, re.M)
+    return title[1] if title else "", head, {p.partition("\n")[0].strip(): p.partition("\n")[2].strip() for p in rest}
+
+
+def progress(lab):
+    file, found = lab / ".progress", {}
+    for line in file.read_text().splitlines() if file.is_file() else []:
+        words = line.split()
+        if len(words) == 7 and all(w.isdigit() for w in words):
+            found[int(words[0])] = dict(zip(PROGRESS, map(int, words[1:])))
+    return found
+
+
+def case(lab, folder, done):
+    title, head, part = parts((folder / "case.md").read_text())
+    number = int(folder.name.split("-")[0])
+    state = done.get(number, dict.fromkeys(PROGRESS, 0))
+    command = str(lab / "lab.sh").replace(str(Path.home()), "~", 1)
+    say = lambda name: part.get(name, "").replace("./lab.sh", command)
+    job = say("Your job").replace("in this window", "in the Terminal")
+    hints = [h.strip() for h in re.split(r"^\d+\. ", say("Hints"), flags=re.M) if h.strip()]
+    asks = re.search(r"lab\.sh check (\S+?)`", job)
+    page = {**state, "number": number, "title": title, "complaint": say("Complaint"), "job": job, "asks": asks[1] if asks else "",
+            "hints": hints[:state["hints"]], "of": len(hints)}  # only the hints that the learner asked for
+    if state["times"]:  # what the case was about would give it away before that
+        topics = re.search(r"^objectives: (.+)$", head, re.M)
+        page["topics"] = topics[1].split("; ") if topics else []
+    if state["times"] and not state["open"]:
+        page["afterwards"] = say("Afterwards")
+    return page
+
+
+def everything():
+    found = []
+    for lab in labs():
+        title, head, _ = parts((lab / "README.md").read_text())
+        done = progress(lab)
+        folders = [f.parent for f in lab.glob("cases/*/case.md")]
+        about = [line for line in head.splitlines() if line and not line.startswith("#")]
+        found.append({"name": lab.name, "title": title, "about": about[0] if about else "", "reading": (lab / "reading.md").is_file(),
+                      "cases": [case(lab, f, done) for f in sorted(folders, key=lambda f: int(f.name.split("-")[0]))]})
+    readme = LABS / "README.md"
+    return {"title": parts(readme.read_text())[0] if readme.is_file() else LABS.name, "labs": found,
+            "start": str(LABS / "page.sh").replace(str(Path.home()), "~", 1)}
+
+
+def run(lab, action, value):
+    """Runs lab.sh and gives back what it said. It gets no keyboard, and is ended if it takes too long."""
+    words = [str(lab / "lab.sh"), action] + ([value] if value else [])
+    with subprocess.Popen(words, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True) as child:
+        try:
+            said = child.communicate(timeout=ACTIONS[action])[0]
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid, signal.SIGKILL)
+            child.communicate()
+            return {"ok": False, "said": "That took too long, so I stopped waiting. Is the server on?", "checks": []}
+    said = said.decode(errors="replace")[-4000:]
+    checks = [{"ok": m[1] == "ok", "words": m[2]} for m in re.finditer(r"^  (ok|not yet) +(.+?)\r?$", said, re.M)]
+    return {"ok": child.returncode == 0, "said": said.strip(), "checks": checks}
+
+
+class Page(BaseHTTPRequestHandler):
+    timeout = 20  # for a browser that goes silent in the middle of a request
+
+    def log_message(self, *_):
+        pass
+
+    def answer(self, body, kind="application/json", code=200):
+        body = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(code)
+        for name, value in {
+            "Content-Type": kind + "; charset=utf-8", "Content-Length": len(body), "Cache-Control": "no-store",
+            "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+        }.items():
+            self.send_header(name, str(value))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def wrong(self, code, words):
+        self.close_connection = True
+        self.answer({"error": words}, code=code)
+
+    def ours(self):
+        """Another website must not reach this page through the learner's browser."""
+        port = self.server.server_address[1]
+        return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
+    def lab(self, name):
+        return next((lab for lab in labs() if lab.name == name), None)
+
+    def do_GET(self):
+        global used
+        if not self.ours():
+            return self.wrong(403, "This page is only for this computer.")
+        url = urlparse(self.path)
+        if url.path in FILES:
+            used = time.monotonic()
+            name, kind = FILES[url.path]
+            return self.answer((HERE / name).read_bytes(), kind)
+        if url.path == "/api/hello":
+            return self.answer({"labs": str(LABS)})
+        if url.path == "/api/labs":  # the page asks this every few seconds, so it doesn't count as use
+            return self.answer(everything())
+        if url.path == "/api/reading":
+            lab = self.lab(parse_qs(url.query).get("lab", [""])[0])
+            if lab and (lab / "reading.md").is_file():
+                used = time.monotonic()
+                return self.answer({"text": (lab / "reading.md").read_text()})
+        self.wrong(404, "There is nothing here.")
+
+    def do_POST(self):
+        global used
+        if not self.ours() or self.headers.get("Origin") != "http://" + self.headers["Host"]:
+            return self.wrong(403, "This page is only for this computer.")
+        length = self.headers.get("Content-Length", "")
+        if not length.isdigit() or int(length) > 2000:
+            return self.wrong(400, "That is too much.")
+        try:
+            asked = json.loads(self.rfile.read(int(length)))
+            name, action, value = (str(asked.get(key, "")) for key in ("lab", "action", "value"))
+        except (ValueError, AttributeError):
+            return self.wrong(400, "I don't understand that.")
+        if action != "where":  # the page asks that by itself
+            used = time.monotonic()
+        if self.path == "/api/quit":
+            self.answer({"ok": True})
+            return threading.Thread(target=self.server.shutdown).start()
+        lab = self.lab(name)
+        if self.path != "/api/do" or not lab or action not in ACTIONS:
+            return self.wrong(404, "There is nothing here.")
+        value = value.strip() if action in ("case", "check") else ""
+        if len(value) > 100 or not value.isprintable() or (action == "case" and not (value.isdecimal() and list(lab.glob(f"cases/{int(value)}-*/case.md")))):
+            return self.wrong(400, "That can't be right.")
+        with guard:
+            if name in busy:
+                return self.wrong(409, "This lab is still busy. Try again in a moment.")
+            busy[name] = action
+        try:
+            said = run(lab, action, value)
+        finally:
+            del busy[name]
+        self.answer(said)
+
+
+def newest():
+    """When the learner last did something in the Terminal."""
+    return max((f.stat().st_mtime for f in LABS.glob("*/.progress")), default=0)
+
+
+def serve(port):
+    server = ThreadingHTTPServer(("127.0.0.1", port), Page)
+    server.daemon_threads = True
+
+    def watch():
+        global used
+        seen = newest()
+        while True:
+            time.sleep(min(30, IDLE / 4))
+            now = newest()
+            if now != seen:
+                seen, used = now, time.monotonic()
+            if not busy and time.monotonic() - used > IDLE:
+                return server.shutdown()
+
+    threading.Thread(target=watch, daemon=True).start()
+    server.serve_forever()
+
+
+def ask(port, path, data=None):
+    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data, {"Origin": f"http://127.0.0.1:{port}"})
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=2) as said:
+            return json.load(said)
+    except (OSError, ValueError):
+        return None
+
+
+def ours(port):
+    """Another course may have its own page, at another port."""
+    return (ask(port, "/api/hello") or {}).get("labs") == str(LABS)
+
+
+def main(words):
+    if words[:1] == ["serve"]:
+        return serve(int(words[1]))
+    port = next(filter(ours, PORTS), None)
+    if words == ["stop"]:
+        if port:
+            ask(port, "/api/quit", b"{}")
+        return print("The page has stopped. Labs that are on stay on." if port else "The page isn't running.")
+    if words not in ([], ["--no-open"]):
+        raise SystemExit("Type page.sh to open the page, or page.sh stop to stop it.")
+    log = HERE / ".log"
+    for port in [port] if port else PORTS:
+        if ours(port):
+            break
+        with log.open("w") as out:
+            child = subprocess.Popen([sys.executable, __file__, "serve", str(port)], stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True)
+        for _ in range(100):
+            if child.poll() is not None or ours(port):
+                break
+            time.sleep(0.05)
+        if ours(port):
+            break
+        child.kill()  # another program has this port, so try the next one
+    else:
+        raise SystemExit("The page doesn't start:\n" + log.read_text()[-1000:])
+    print(f"The page is at http://127.0.0.1:{port}\nIt stops by itself after 8 hours without use. To stop it now, add: stop")
+    if not words:
+        webbrowser.open(f"http://127.0.0.1:{port}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

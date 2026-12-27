@@ -26,6 +26,7 @@ help() {
 
 	$(for file in cases/*/case.md; do echo "  $(number "$file")  $(sed -n 's/^# //p' "$file" | head -1)"; done)
 	END
+	[ ! -f ../page.sh ] || printf '\nOr use the page for all labs:\n     %s/page.sh\n' "$(dirname "$(dirname "$me")")"
 }
 each() { sed 's/#.*//; /^[[:space:]]*$/d' machines; }
 first() { each | awk 'NR == 1 { print $1 }'; }
@@ -64,7 +65,9 @@ if [ $# -gt 0 ]; then
 		ssh -o ConnectTimeout=8 "$server" "mkdir -p 'chapter-labs/$lab'" ||
 			{ echo "I can't reach the server $server. Start Docker on this computer, or name a server that has it: LAB_SERVER=name $me $1" >&2; exit 1; }
 		rsync -a --delete --exclude .now --exclude .answer --exclude eve ./ "$server:chapter-labs/$lab/"
-		exec ssh -q $tty "$server" "LAB_ME='$me' LAB_PLACE='the server $server' 'chapter-labs/$lab/lab.sh' $words"
+		ssh -q $tty "$server" "LAB_ME='$me' LAB_PLACE='the server $server' 'chapter-labs/$lab/lab.sh' $words" && status=0 || status=$?
+		case $1 in case | hint | check) rsync -aI "$server:chapter-labs/$lab/.progress" ./ 2>/dev/null || true ;; esac
+		exit $status
 	fi
 fi
 
@@ -178,6 +181,21 @@ now() {
 	read -r number hints <.now
 	dir=$(echo cases/"$number"-*)
 }
+# note started|hint|solved keeps the learner's progress in .progress, one line per case:
+# case, open (1 = started and not solved since), hints, started, solved, hints when solved, times solved.
+note() {
+	[ -f .progress ] || : >.progress
+	awk -v this="$number" -v what="$1" -v count="${2:-0}" -v now="$(date +%s)" '
+		$1 != this { print; next }
+		{ open = $2; hints = $3; started = $4; solved = $5; needed = $6; times = $7 }
+		END {
+			if (what == "started") { open = 1; hints = 0; started = now }
+			if (what == "hint") hints = count
+			if (what == "solved" && open) { open = 0; solved = now; needed = count; times++ }
+			print this, open + 0, hints + 0, started + 0, solved + 0, needed + 0, times + 0
+		}' .progress >.progress.new
+	mv .progress.new .progress
+}
 checked() { # checked [answer]: is the case solved?
 	missing=0 answer=${1:-}
 	. "./$dir/check.sh"
@@ -188,6 +206,8 @@ case ${1:-} in
 case)
 	echo "Setting up. The first time takes a minute."
 	begin "${2:-1}"
+	now
+	note started
 	printf '\n%s\n\n%s\n\n%s\n\nStuck? Open a second window on your computer, and type:\n     %s hint\n' "$(sed -n 's/^# //p' "$dir/case.md" | head -1)" "$(part Complaint)" "$(part 'Your job')" "$me"
 	;;
 shell)
@@ -200,12 +220,13 @@ hint)
 	line=$(part Hints | awk -v want=$((hints + 1)) '/^[0-9]+\. / { on = $0 + 0 == want } on')
 	[ -n "$line" ] || { echo "That was the last hint."; exit 0; }
 	echo "$number $((hints + 1))" >.now
+	note hint $((hints + 1))
 	echo "$line"
 	;;
 check)
 	now
 	box "$(first)" >/dev/null # says so if the lab has stopped
-	if checked "${2:-}"; then printf '\nSolved. Hints used: %s.\n\n%s\n' "$hints" "$(part Afterwards)"; else printf '\nNot solved yet. For a hint:\n     %s hint\n' "$me"; exit 1; fi
+	if checked "${2:-}"; then note solved "$hints"; printf '\nSolved. Hints used: %s.\n\n%s\n' "$hints" "$(part Afterwards)"; else printf '\nNot solved yet. For a hint:\n     %s hint\n' "$me"; exit 1; fi
 	;;
 where)
 	echo "This lab runs on ${LAB_PLACE:-this computer}, with Docker $(docker version -f '{{.Server.Version}}')."

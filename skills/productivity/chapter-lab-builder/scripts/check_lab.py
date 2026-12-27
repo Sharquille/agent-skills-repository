@@ -3,7 +3,8 @@
 
   check_lab.py ~/development/<course>-labs/ch03-crypto --kit <Chapter-Kits>
 
-It checks size, safety and structure, and that each case comes from the kit.
+It checks size, safety and structure, that each case comes from the kit, and that the
+page for all labs is there.
 While the kit follows an exam that has a successor (see NEXT), it also checks the
 reading page and the "new exam:" lines.
 `./lab.sh test` proves that the cases work. Both must pass.
@@ -68,6 +69,10 @@ def check(lab, kit=None):
     for synced in ("Documents", "Desktop"):
         need(Path.home() / synced not in lab.parents, f"{lab} is in a folder that iCloud syncs")
     need((lab / "lab.sh").read_bytes() == (TEMPLATE / "lab.sh").read_bytes(), "lab.sh differs from the skill's version")
+    page = SKILL / "assets/page"
+    for file in ("page.sh", "page/server.py", "page/index.html", "page/page.js", "page/style.css"):
+        copy = lab.parent / file
+        need(copy.is_file() and copy.read_bytes() == (page / file).read_bytes(), f"{file} next to the labs is missing, or differs from the skill's version")
     need("the example" not in (lab / "README.md").read_text(), "README.md is still the example")
 
     boxes = list(machines(lab))
