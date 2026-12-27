@@ -1,12 +1,12 @@
 ---
 name: chapter-lab-builder
 description: >-
-  Builds a small hands-on security lab for one finished study chapter: three to
+  Builds a small hands-on lab for one finished study chapter: three to
   five break-and-fix cases on a few tiny Docker machines, with hints, a check
   and an explanation, plus an EVE-NG file when the chapter is about networks.
   Reads the chapter from a chapter-study-kit Chapter-Kits folder and proves that
   every case fails before the repair and passes after it. Use when the learner
-  finished a Security+ or other technical chapter and wants a lab for it, says
+  finished a chapter of Security+, networking, Linux or another technical course and wants a lab for it, says
   chapter lab, docker lab, hands-on practice or /chapter-lab-builder with a
   chapter number, or wants an existing chapter lab repaired or extended.
   Do not use for the notes themselves (chapter-study-kit), quizzing
@@ -30,9 +30,11 @@ from a copy and change it.
 ## 1. Read the chapter
 
 The kit is **read-only**. For chapter N, read in `Chapter-Kits/Chapter-NN/<section>/`:
-`state.json`, the Core notes (above all the **TEST MOVE** lines), and
-`practice-plan.md`. Read the kit's `hub.json` for the exam version and
-`objectives.md` for the exam topics.
+`state.json`, the Core notes (`*-Study-Notes.md`), above all their **TEST MOVE** lines,
+and `practice-plan.md`. Read the kit's `hub.json` for the exam, and `objectives.md`
+for the exam topics. A kit may have no exam or no list of topics. Then leave out what
+the table in step 3 calls optional. No kit at all? Offer to make one with
+chapter-study-kit first: without checked notes, a case has nothing to stand on.
 
 For Security+, also read the decision in the kit's `relevance.md`: which version of
 the exam comes first. Cases train **that** version. What the next version adds goes
@@ -60,40 +62,56 @@ what a lab can teach and which form fits. In general:
 ## 3. Write the cases
 
 Copy the template to `~/development/<course>-labs/chNN-<subject>/`, never into the
-kit, `~/Documents` or `~/Desktop`. Leave `lab.sh` unchanged: `check_lab.py`
+kit, `~/Documents` or `~/Desktop`. Replace the example's case, `machines`, `files/`,
+`README.md` and `reading.md` with your own. Leave `lab.sh` unchanged: `check_lab.py`
 compares it with the template. A fault in it is repaired in the template first.
 
 Copy `assets/page/` into the `<course>-labs` folder too, if it isn't there or is
 older: `page.sh` and `page/`. It is one page for all labs: a chapter, its cases,
-one task at a time, the check, what happened, the next case. It keeps the progress. It finds new labs by itself, so there is nothing to write for it. It reads
-only the parts of `case.md` below, and shows bold, code, lists, links and tables. The
-course's `README.md` gives it its title.
+one task at a time, the check, what happened, the next case. It keeps the progress, and
+finds new labs by itself. It reads only the parts of `case.md` below, and shows bold,
+code, lists, links and tables. The `README.md` in the `<course>-labs` folder gives it
+its title: `# <Course> labs`, then what the labs are and how to start `./page.sh`.
 
 | File | What to write |
 | --- | --- |
-| `machines` | One line per machine. Chapter N uses addresses in `10.N.x.0/24` |
-| `Dockerfile` | One target per kind of machine, on the base image that is there |
+| `machines` | One line per machine. Chapter N uses addresses in `10.N.x.0/24`. If another course has those already, add 100 to N |
+| `Dockerfile` | One target per kind of machine, all `FROM base`. Keep the template's pinned Alpine image. Alpine packages for the lab are fetched while the image is built, and nothing after that |
 | `files/<image>.sh` | Puts that machine's services, or a router's firewall rules, in their first state. It must be safe to run twice |
-| `cases/<n>-<slug>/case.md` | `sections:`, `objectives:`, `new exam:`, then Complaint, Your job, Hints, Afterwards |
+| `cases/<n>-<slug>/case.md` | `sections: 3.1, 3.2`, `objectives: 1.4 Hashing; 1.4 Salting` (optional without an exam), `new exam:` (step 4), then Complaint, Your job, Hints, Afterwards |
 | `cases/<n>-<slug>/break.sh` | Puts the fault in. Random answers go in `.answer` |
 | `cases/<n>-<slug>/check.sh` | One `want "<what must be true>" <command>` per line |
 | `cases/<n>-<slug>/solve.sh` | The repair from the hints, and `answer=` |
-| `reading.md` | What the next exam adds to this chapter: see step 4 |
+| `cases/<n>-<slug>/shortcut.sh` | A repair that looks right but isn't. `./lab.sh test` proves that the check refuses it |
+| `reading.md` | Optional. What the next exam adds to this chapter: see step 4 |
 | `README.md` | What the learner can do afterwards, how to start, the table of cases, and which sections have no case |
 
-Three to five cases, easiest first. Each case:
+`lab.sh` runs these scripts where Docker is, not inside a machine. That can be a Mac, so
+use only what every system has there, and do the rest (`shuf`, `date -d`) with `on`:
+
+- `on <machine> '<command>'` runs a command on a machine, as root. A file that it makes
+  belongs to root, so give it to the right user, or the learner meets another fault than yours.
+- When the case asks a question, `break.sh` picks a random answer and writes it to
+  `.answer`. The last step ends with `./lab.sh check ADDRESS`, one word in capitals for
+  what is asked. `check.sh` compares: `want "The right address" test "$answer" = "$(cat .answer)"`.
+- `solve.sh` does what the hints say, and sets `answer=`, empty if there is no question.
+
+Three to five cases, easiest first, or two if the chapter has only two decisions. Each case:
 
 - comes from a TEST MOVE line, and names its section and exam topic;
 - opens with a **complaint** in the words of a colleague or customer, which may be wrong;
-- never names the cause before the hints do;
+- never names the cause before the hints do: not in the title, the text or a step;
 - says in every step which machine or window it is for, and puts the command at
   the end of the line, after a colon. Write `./lab.sh`: the learner sees the full
   path, on a line of its own;
-- has one thing to do per step, because the page opens one step at a time. The last
-  step is the check, and only that one: the page puts its button there;
-- has hints from a gentle question to the full command, so nobody gets stuck;
-- checks the **result** from the user's side, plus one line that catches the shortcut (switching the protection off, copying the old key);
-- ends with what it proves, "In a real job" and "On the exam".
+- has one thing to do per step, because the page opens one step at a time. Start with
+  what to do, and explain after it. A step that opens `nano` says how to save and leave.
+  The last step is the check, and only that one: the page puts its button there;
+- has hints from a gentle question to the full command, so nobody gets stuck. Give full
+  paths for files that the learner changes or deletes: somebody will type them on their
+  own computer;
+- checks the **result** from the user's side, plus one line that catches the shortcut (switching the protection off, copying the old key). It looks at the thing itself, not at a name or comment that anyone can change;
+- ends with what it proves, "In a real job" and, if there is an exam, "On the exam".
 
 Write for a beginner: short sentences, one new term at a time, and the machine's
 name in each step. A finished lab in the same `<course>-labs` folder is a
@@ -109,7 +127,7 @@ beyond `+router`.
 
 `references/security-plus-new-exam.md` says what SY0-801 asks, what each chapter's
 reading covers, and the numbers for `new exam:` lines. Without a next version of
-the exam, leave out `reading.md` and those lines.
+the exam, leave out `reading.md`, those lines, and the word `read` in the lab's `README.md`.
 
 - Search the notes first. Leave out what they already explain.
 - Say at the top that this is **not on your exam**, with the dates.
@@ -137,14 +155,19 @@ python3 <this skill>/scripts/check_lab.py <lab> --kit <Chapter-Kits>
 After a change to the page itself, run `python3 -B tests/test_page.py` in this skill.
 
 Then be the learner: start each case, open the terminal, and type the hints word
-for word. Look at one case on the page too, in a narrow window. Afterwards delete the
-`.progress` files that your own test made, and never the learner's. The tests don't see what stops a beginner. Look for:
+for word. `shell` needs a real terminal; without one, use `script -q /dev/null ./lab.sh shell`
+on a Mac. The tests don't see what stops a beginner. Look for:
 
 - a message or question that the text doesn't mention;
 - a command that waits, because the lab has no internet;
 - a list that opens in a viewer and wants `q`;
 - output that seems to say the opposite, such as a rule that looks wide open;
-- a hint that would also fit a harmless line.
+- a hint that would also fit a harmless line;
+- an error message that comes from your `break.sh`, and not from the fault.
+
+Look at one case on the page too, in a narrow window. Playing a case changes the
+learner's `.progress`. So put that file aside before you start, and put it back
+afterwards. If there was none, delete the one that you made.
 
 `lab.sh` uses the Docker on this computer. Without it, it uses the server `eve-ng`
 over SSH, or `LAB_SERVER`. Ask before you install anything anywhere.

@@ -6,7 +6,7 @@ lab=$(basename "$PWD") mark=chapter-lab=$(basename "$PWD")
 case $lab in *[!a-z0-9-]*) echo "The lab's folder may only have small letters, digits and dashes in its name." >&2; exit 1 ;; esac
 
 # The command as you can type it in any folder, such as ~/labs/ch03/lab.sh
-me=${LAB_ME:-$(echo "$PWD/lab.sh" | sed "s|^$HOME/|~/|")}
+me=${LAB_ME:-${LAB_SERVER:+LAB_SERVER=$LAB_SERVER }$(echo "$PWD/lab.sh" | sed "s|^$HOME/|~/|")}
 
 help() {
 	cat <<-END
@@ -18,8 +18,7 @@ help() {
 	  shell $(first)  go to a machine
 	  hint          one more hint
 	  check         did it work? If the case asks a question: check ANSWER
-	  where         where does this lab run, and is it running now?
-	  read          short reading: what the next version of the exam adds
+	  where         where does this lab run, and is it running now?$([ ! -f reading.md ] || printf '\n  read          short reading: what the next version of the exam adds')
 	  stop          stop the lab and delete its machines
 	  remove        delete its images too
 	  build         only make the images, for EVE-NG
@@ -47,10 +46,18 @@ if [ "${1:-}" = read ]; then
 	exit
 fi
 
+# quote <word> makes it safe to send to the shell on the server.
+quote() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
+unreachable() {
+	echo "I can't reach the server $server. Start Docker on this computer, or name a server that has it: LAB_SERVER=name ${me#LAB_SERVER=* } $1" >&2
+	exit 1
+}
+
 # Where the lab runs: on LAB_SERVER if you name one, else with the Docker on this
 # computer, else on the server eve-ng. LAB_PLACE is set once we are on the server.
 if [ $# -gt 0 ]; then
 	eve=tcp://127.0.0.1:4243 server=${LAB_SERVER:-} # EVE-NG keeps its Docker at that address
+	case $server in -* | *[!A-Za-z0-9@._-]*) echo "LAB_SERVER must be the name of a server, as in: ssh name" >&2; exit 1 ;; esac
 	if [ -n "$server" ] || docker ps >/dev/null 2>&1; then :
 	elif DOCKER_HOST=$eve docker ps >/dev/null 2>&1; then export DOCKER_HOST=$eve
 	elif [ -n "${LAB_PLACE:-}" ]; then echo "Docker doesn't answer on $LAB_PLACE." >&2; exit 1
@@ -59,17 +66,39 @@ if [ $# -gt 0 ]; then
 		! command -v docker >/dev/null || echo "Docker is on this computer but isn't running, so I try the server $server." >&2
 	fi
 	if [ -n "$server" ]; then
-		words="" tty=""
-		for word; do words="$words '$(printf %s "$word" | sed "s/'/'\\\\''/g")'"; done
+		words="" tty="" there=chapter-labs/$lab keep=""
+		for word; do words="$words $(quote "$word")"; done
+		words="LAB_ME=$(quote "$me") LAB_PLACE='the server $server' $there/lab.sh $words"
+		if [ "$1" = where ]; then # it only looks, so it sends nothing
+			ssh -q -o ConnectTimeout=8 "$server" "if [ -f $there/lab.sh ]; then $words; else echo \"This lab runs on the server $server. Its machines aren't running.\"; fi" && status=0 || status=$?
+			[ $status != 255 ] || unreachable where
+			exit $status
+		fi
 		[ ! -t 0 ] || tty=-t
-		ssh -o ConnectTimeout=8 "$server" "mkdir -p 'chapter-labs/$lab'" ||
-			{ echo "I can't reach the server $server. Start Docker on this computer, or name a server that has it: LAB_SERVER=name $me $1" >&2; exit 1; }
-		rsync -a --delete --exclude .now --exclude .answer --exclude eve ./ "$server:chapter-labs/$lab/"
-		ssh -q $tty "$server" "LAB_ME='$me' LAB_PLACE='the server $server' 'chapter-labs/$lab/lab.sh' $words" && status=0 || status=$?
-		case $1 in case | hint | check) rsync -aI "$server:chapter-labs/$lab/.progress" ./ 2>/dev/null || true ;; esac
+		ssh -o ConnectTimeout=8 "$server" "mkdir -p $there" || unreachable "$1"
+		# Only what changes the progress takes it along, and brings it back.
+		case $1 in case | hint | check) ;; *) keep="--exclude .progress" ;; esac
+		rsync -a --delete --exclude '.now*' --exclude .answer --exclude .lock --exclude '.progress.*' --exclude eve $keep ./ "$server:$there/"
+		ssh -q $tty "$server" "$words" && status=0 || status=$?
+		case $1 in case | hint | check) rsync -aI "$server:$there/.progress" ./ 2>/dev/null || true ;; esac
 		exit $status
 	fi
 fi
+
+# One thing at a time, because the page and a Terminal can ask at the same moment. The
+# lock has the number of the program that holds it, so one that was left behind is seen.
+lock() {
+	tries=0
+	until ln -s $$ .lock 2>/dev/null; do
+		holder=$(readlink .lock) || continue
+		if ! kill -0 "$holder" 2>/dev/null; then rm -f .lock; continue; fi
+		tries=$((tries + 1))
+		[ $tries -lt 20 ] || { echo "This lab is still busy. Try again in a moment." >&2; exit 1; }
+		sleep 0.5
+	done
+	trap 'rm -f .lock' EXIT
+	trap 'exit 1' HUP INT TERM
+}
 
 # box <machine> finds its container, whether Docker or EVE-NG started it. Another lab's
 # machine may disappear between the two questions, so that message is hidden.
@@ -172,9 +201,11 @@ renew() {
 begin() {
 	dir=$(echo cases/"$1"-*)
 	[ -f "$dir/case.md" ] || { echo "There is no case $1. Type $me for the list." >&2; exit 1; }
+	begun=$1
+	rm -f .now .answer
 	if in_eve; then stop && renew; else start; fi
-	echo "$1 0" >.now # first, because break.sh may change $1
 	[ ! -f "$dir/break.sh" ] || . "./$dir/break.sh"
+	echo "$begun 0" >.now # last, so a case that wasn't set up completely can't be checked
 }
 now() {
 	[ -f .now ] || { echo "Start a case first, such as: $me case 1" >&2; exit 1; }
@@ -202,6 +233,7 @@ checked() { # checked [answer]: is the case solved?
 	[ $missing = 0 ]
 }
 
+case ${1:-} in case | hint | check | build | stop | remove | test) lock ;; esac
 case ${1:-} in
 case)
 	echo "Setting up. The first time takes a minute."
@@ -226,7 +258,7 @@ hint)
 check)
 	now
 	box "$(first)" >/dev/null # says so if the lab has stopped
-	if checked "${2:-}"; then note solved "$hints"; printf '\nSolved. Hints used: %s.\n\n%s\n' "$hints" "$(part Afterwards)"; else printf '\nNot solved yet. For a hint:\n     %s hint\n' "$me"; exit 1; fi
+	if checked "${2:-}"; then note solved "$hints"; printf '\nSolved. Hints used: %s.\n\n%s\n' "$hints" "$(part Afterwards)"; else printf '\nNot solved yet. The machines are still on. To go back to one:\n     %s shell %s\nFor a hint:\n     %s hint\n' "$me" "$(first)" "$me"; exit 1; fi
 	;;
 where)
 	echo "This lab runs on ${LAB_PLACE:-this computer}, with Docker $(docker version -f '{{.Server.Version}}')."
@@ -255,13 +287,22 @@ remove)
 	[ -z "$old" ] || docker rmi -f $old >/dev/null
 	echo "Removed the lab's machines, networks and images."
 	;;
-test) # every case must fail its check before the repair, and pass it after. test 2 plays only case 2
+test) # every case must fail its check before the repair, and after a shortcut that repairs
+	# nothing (shortcut.sh, if there is one), and pass it after the repair. test 2 plays only case 2
 	wrong_cases=0
 	for file in cases/${2:-*}[!0-9]*/case.md; do
 		begin "$(number "$file")"
 		now
 		echo "case $(number "$file"), broken:"
 		if checked; then echo "  WRONG: it already counts as solved"; wrong_cases=1; fi
+		if [ -f "$dir/shortcut.sh" ]; then
+			. "./$dir/shortcut.sh"
+			now
+			echo "case $(number "$file"), with a shortcut:"
+			if checked "$answer"; then echo "  WRONG: the shortcut counts as solved"; wrong_cases=1; fi
+			begin "$(number "$file")"
+			now
+		fi
 		. "./$dir/solve.sh"
 		echo "case $(number "$file"), repaired:"
 		checked "$answer" || { echo "  WRONG: the repair doesn't count"; wrong_cases=1; }

@@ -59,7 +59,7 @@ a chapter may have been revised.
 | 4 | Passkeys, backup codes, just-in-time and emergency access, access reviews, gMSA (3.2, 4.5); getting around MFA (2.5) |
 | 5 | Out-of-band management, Security Service Edge, device health in Zero Trust (3.2, 4.1) |
 | 6 | Built-in tools used by attackers (2.3); user enumeration and altered logs (2.5, 4.8) |
-| 7 | IPAM and CSPM, reading a pen test report (4.3); CVE against CVSS, life cycle (2.1) |
+| 7 | IPAM and CSPM, reading a pen test report (4.3); the life cycle of a threat (2.1) |
 | 8 | Secrets in code and in public repositories (2.4, 4.1); language models inside applications (2.4, 2.6); errors that say too much (2.4) |
 | 9 | Negotiation, who must be told, the post-incident report (4.7); ATT&CK, Kill Chain, Diamond Model (5.5); backups nobody can change (3.4) |
 | 10 | BIMI (4.1); public storage and several clouds (2.4, 3.1); posture management (4.3) |

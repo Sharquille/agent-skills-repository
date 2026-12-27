@@ -12,8 +12,10 @@ HERE = Path(__file__).resolve().parent
 LABS = HERE.parent
 FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/page.js": ("page.js", "text/javascript")}
 ACTIONS = {"case": 300, "hint": 30, "check": 90, "stop": 60, "where": 20}  # seconds each may take
-PORTS = range(8111, 8120)
+FIRST = int(os.environ.get("LABS_PORT", 8111))  # the tests use their own, so they never answer a page that is open
+PORTS = range(FIRST, FIRST + 9)
 IDLE = int(os.environ.get("LABS_IDLE", 8 * 3600))  # like the labs: nobody uses it, so it stops
+SERVER = f"LAB_SERVER={os.environ['LAB_SERVER']} " if os.environ.get("LAB_SERVER") else ""  # so that every command says it too
 PROGRESS = ["open", "hints", "started", "solved", "needed", "times"]  # after the case's number, see note() in lab.sh
 
 used = time.monotonic()
@@ -45,7 +47,7 @@ def case(lab, folder, done):
     title, head, part = parts((folder / "case.md").read_text())
     number = int(folder.name.split("-")[0])
     state = done.get(number, dict.fromkeys(PROGRESS, 0))
-    command = str(lab / "lab.sh").replace(str(Path.home()), "~", 1)
+    command = SERVER + str(lab / "lab.sh").replace(str(Path.home()), "~", 1)
     say = lambda name: part.get(name, "").replace("./lab.sh", command)
     job = say("Your job").replace("in this window", "in the Terminal")
     hints = [h.strip() for h in re.split(r"^\d+\. ", say("Hints"), flags=re.M) if h.strip()]
@@ -77,7 +79,7 @@ def everything():
                       "cases": [case(lab, f, done) for f in sorted(folders, key=lambda f: int(f.name.split("-")[0]))]})
     readme = LABS / "README.md"
     return {"title": parts(readme.read_text())[0] if readme.is_file() else LABS.name, "labs": found,
-            "start": str(LABS / "page.sh").replace(str(Path.home()), "~", 1)}
+            "start": SERVER + str(LABS / "page.sh").replace(str(Path.home()), "~", 1)}
 
 
 def run(lab, action, value):
@@ -160,6 +162,8 @@ class Page(BaseHTTPRequestHandler):
         if action != "where":  # the page asks that by itself, so it isn't use
             used = time.monotonic()
         if self.path == "/api/quit":
+            if busy:
+                return self.wrong(409, "A lab is still busy. Try again in a moment.")
             self.answer({"ok": True})
             return threading.Thread(target=self.server.shutdown).start()
         lab = self.lab(name)
@@ -170,6 +174,10 @@ class Page(BaseHTTPRequestHandler):
             return self.wrong(400, "That can't be right.")
         if action == "where":  # it only looks, so it may happen beside something else
             return self.answer(run(lab, action, ""))
+        if action in ("hint", "check"):  # a page that is behind must not check another case
+            started = {number: one["started"] for number, one in progress(lab).items()}
+            if started and str(max(started, key=started.get)) != str(asked.get("case")):
+                return self.wrong(409, "Another case of this lab was started. Open that one, or start this one again.")
         with guard:
             if name in busy:
                 return self.wrong(409, "This lab is still busy. Try again in a moment.")
@@ -224,8 +232,8 @@ def main(words):
         return serve(int(words[1]))
     port = next(filter(ours, PORTS), None)
     if words == ["stop"]:
-        if port:
-            ask(port, "/api/quit", b"{}")
+        if port and not ask(port, "/api/quit", b"{}"):
+            raise SystemExit("A lab is still busy. Try again in a moment.")
         return print("The page has stopped. Labs that are on stay on." if port else "The page isn't running.")
     if words not in ([], ["--no-open"]):
         raise SystemExit("Type page.sh to open the page, or page.sh stop to stop it.")

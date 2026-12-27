@@ -86,8 +86,12 @@ async function call(path, data) {
   return body;
 }
 async function refresh() {
-  const before = course;
-  course = await call("api/labs");
+  const before = course, said = await call("api/labs");
+  if (before && said.start !== before.start) { // another course has this address now
+    lost = true;
+    return draw();
+  }
+  course = said;
   lost = false;
   for (const lab of course.labs) { // a case that was started in the Terminal
     const started = Math.max(...lab.cases.map((item) => item.started));
@@ -111,7 +115,7 @@ async function act(lab, action, value = "") {
   result = null;
   draw();
   try {
-    const said = await call("api/do", { lab: lab.name, action, value: String(value) });
+    const said = await call("api/do", { lab: lab.name, action, value: String(value), case: place[1] });
     if (action === "case" || action === "hint" ? !said.ok : true) result = { lab: lab.name, action, ...said };
     if (action === "stop" && said.ok) { on[lab.name] = false; result = null; }
   } catch (problem) {
@@ -141,7 +145,7 @@ function home() {
     page.push(make("p", {}, repeat.length ? `These needed ${MANY_HINTS} hints or more, or are more than three weeks ago.` : `Nothing yet. A case comes here if it needed ${MANY_HINTS} hints or more, or after three weeks.`));
     if (repeat.length) page.push(make("ul", { class: "again" }, ...repeat.map(({ lab, item }) => make("li", {},
       make("div", {}, make("strong", {}, item.title), make("small", {}, `${short(lab)}, case ${item.number}. Solved on ${day(item.solved)} with ${count(item.needed, "hint")}.`),
-        make("small", {}, "Exam topics: " + item.topics.join(", "))),
+        item.topics.length > 0 && make("small", {}, "Exam topics: " + item.topics.join(", "))),
       make("button", { type: "button", "aria-label": "Open " + item.title, onclick: () => go(lab.name, item.number) }, "Open")))));
   }
   return page;
@@ -165,15 +169,19 @@ function steps(lab, item) {
   } };
 }
 const first = (text) => text.replace(/[`*]/g, "").match(/^.+?[.?:](?= |$)/)?.[0].replace(/[.:]$/, "") || text;
+// A task that is still to come has only its number: its words could give the answer away.
+// The page checks from outside, so the learner can stay on the machine. Only EVE-NG's
+// machines stay on when the next case starts, so there it says to leave.
+const stay = (lab, text) => (on[lab.name].eve ? text : text.replace(/Type `exit`[^.]*\. (?:Then )?(\w)/, (_, letter) => letter.toUpperCase()));
 function path(lab, item, reply) {
   const { at, open, to } = steps(lab, item), last = item.steps.length - 1;
   return make("ol", { id: "path" }, ...item.steps.map((step, n) => {
     const top = make("h4", {}, make("button", { type: "button", "aria-expanded": String(n === open), "data-key": "step " + n, onclick: () => to(at, n) },
-      make("span", {}, n === open ? `Task ${n + 1} of ${last + 1}` : n === last ? "Check your work" : first(step))));
+      make("span", {}, n === open ? `Task ${n + 1} of ${last + 1}` : n === last ? "Check your work" : n > at ? `Task ${n + 1}` : first(step))));
     const box = make("li", { class: n < at ? "done" : n > at ? "later" : "" }, top);
     if (n !== open) return box;
     const check = () => act(lab, "check", item.asks ? answer : "");
-    box.append(make("div", { class: "body" }, make("div", {}, ...line(step)),
+    box.append(make("div", { class: "body" }, make("div", {}, ...line(n === last ? stay(lab, step) : step)),
       n < last && make("div", { class: "buttons" }, make("button", { type: "button", class: "go", "data-key": "done", onclick: () => to(Math.max(at, n + 1), n + 1) }, "Done, next task")),
       n === last && make("div", { class: "buttons" },
         item.asks && make("label", {}, `Your answer (${item.asks})`, make("input", { id: "answer", autocomplete: "off", autocapitalize: "off", spellcheck: "false", maxlength: 100, value: answer,
@@ -195,21 +203,23 @@ function casePage(lab, item) {
     const then = lab.cases.find((one) => !solved(one));
     page.push(working(lab), trouble);
     if (mine?.action === "check" && mine.checks.length) page.push(checks(mine.checks));
-    page.push(make("div", { class: "after" }, make("h3", {}, `Solved, with ${item.needed ? count(item.needed, "hint") : "no hints"}`), ...prose(item.afterwards), make("p", { class: "where" }, "Exam topics: " + item.topics.join(", "))));
+    page.push(make("div", { class: "after" }, make("h3", {}, `Solved, with ${item.needed ? count(item.needed, "hint") : "no hints"}`), ...prose(item.afterwards), item.topics.length > 0 && make("p", { class: "where" }, "Exam topics: " + item.topics.join(", "))));
     page.push(make("div", { class: "buttons" },
-      make("button", { type: "button", class: "go", onclick: () => (then ? go(lab.name, then.number) : go(lab.name)) }, then ? `Next: case ${then.number}, ${then.title}` : `Finish ${short(lab)}`),
+      make("button", { type: "button", class: "go", onclick: () => { go(lab.name, ...(then ? [then.number] : [])); if (!then && on[lab.name] && !on[lab.name].eve) act(lab, "stop"); } }, then ? `Next: case ${then.number}, ${then.title}` : `Finish ${short(lab)}`),
       button("Do this case again", "case", item.number), on[lab.name] && button("Stop the lab", "stop")));
     return page;
   }
   if (item.brief) page.push(make("div", { class: "note" }, ...prose(item.brief)));
   if (!here) {
-    page.push(make("p", {}, `${count(item.steps.length, "task")}. In your notes: ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}.`),
+    const other = on[lab.name] && lab.cases.find((one) => one !== item && one.open && !solved(one) && one.started > item.started);
+    page.push(other && make("p", {}, `This stops case ${other.number}, which you haven't finished.`), make("p", {}, `${count(item.steps.length, "task")}. In your notes: ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}.`),
       make("div", { class: "buttons" }, button(item.open ? "Start this case again" : "Start this case", "case", item.number, { class: "go" })),
       item.open && make("p", { class: "where" }, "The machines of this case are off. It starts from the beginning."), working(lab), trouble);
     return page;
   }
   const checking = doing?.action === "check" || mine?.action === "check";
-  const reply = !checking ? [] : [working(lab), trouble, mine?.checks.length > 0 && checks(mine.checks), mine?.checks.length > 0 && !mine.ok && make("p", {}, "Not solved yet. Go back to any task by clicking it, or take a hint.")];
+  const reply = !checking ? [] : [working(lab), trouble, mine?.checks.length > 0 && checks(mine.checks), mine?.checks.length > 0 && !mine.ok && make("p", {}, "Not solved yet. Go back to any task by clicking it, or take a hint."),
+    mine?.checks.length > 0 && !mine.ok && make("div", {}, ...line("Is the Terminal back at your own computer? Then go to the machine again first: " + item.steps[0].match(/`[^`]*`$/)))];
   page.push(make("h3", {}, "Your tasks"), path(lab, item, reply), make("h3", {}, "Stuck?"));
   if (item.hints.length) page.push(make("ol", { id: "hints" }, ...item.hints.map((hint) => make("li", {}, ...line(hint)))));
   if (!checking) page.push(working(lab), trouble);
@@ -218,7 +228,7 @@ function casePage(lab, item) {
   return page;
 }
 function chapterPage(lab) {
-  const todo = lab.cases.find((item) => item.open && !solved(item)) || lab.cases.find((item) => !solved(item)), repeat = again().filter((one) => one.lab === lab);
+  const todo = lab.cases.filter((item) => item.open && !solved(item)).sort((a, b) => b.started - a.started)[0] || lab.cases.find((item) => !solved(item)), repeat = again().filter((one) => one.lab === lab);
   const page = [make("h2", {}, lab.title)];
   const after = course.labs[course.labs.indexOf(lab) + 1], elsewhere = next();
   if (todo) {

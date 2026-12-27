@@ -8,7 +8,7 @@ with your hands; the kit's practice questions cover the rest.
 | 1 Security concepts | Nothing on a machine | No lab: sort controls with chapter-competency-loop |
 | 2 Attacks, social engineering, malware | Read a mail's hidden lines; find a hidden program and what starts it; match file hashes, quarantine | Docker |
 | 3 Cryptography | Read traffic, check hashes and signatures, replace and revoke certificates | Docker |
-| 4 Identity and access | End a leaver's account; groups and file rights; sudo; SSH keys instead of passwords | Docker |
+| 4 Identity and access | End a leaver's account; groups and file rights; sudo; SSH keys instead of passwords; two different proofs | Docker |
 | 5 Network architecture | Order of firewall rules, screened subnet, protecting the firewall itself. No VPN or 802.1X: too much equipment | Docker and EVE-NG |
 | 6 Monitoring and network attacks | Password spraying in a log; ARP poisoning in recorded traffic; beaconing in flow lists; tune one Suricata rule | Docker |
 | 7 Vulnerabilities, scanning | Find an unknown port, rank findings by a rule, repair and scan again | Docker |

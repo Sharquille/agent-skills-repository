@@ -26,23 +26,31 @@ def machines(lab):
         words = line.split("#")[0].split()
         if words:
             name, image, memory, *rest = words
-            cables = dict(w.split("=") for w in rest if "=" in w and not w.startswith("via="))
+            cables = dict(w.split("=", 1) for w in rest if "=" in w and not w.startswith("via="))
+            try:  # these words end up in commands
+                right = all(re.fullmatch(r"[a-z][a-z0-9-]*", w) for w in (name, image, *cables)) and memory.isdecimal()
+                [ipaddress.IPv4Address(w.split("=", 1)[1]) for w in rest if "=" in w]
+            except ValueError:
+                right = False
+            if not right or any("=" not in w and w != "+router" for w in rest):
+                raise SystemExit(f"WRONG: I don't understand this line in machines: {line}")
             yield name, image, int(memory), cables, [w for w in rest if w[0] == "+" or w.startswith("via=")]
 
 
 def topics(kit):
-    """The exam topics in the kit's list, such as {"1.4": {"hashing", ...}}."""
-    found = {}
-    for line in (kit / "objectives.md").read_text().splitlines():
+    """The exam topics in the kit's list, such as {"1.4": {"hashing", ...}}. Its lines look like
+    | 1.4 | Hashing | 3.1 |. A kit without the list gives {}."""
+    found, page = {}, kit / "objectives.md"
+    for line in page.read_text().splitlines() if page.is_file() else []:
         cells = [c.strip() for c in line.split("|")]
         if len(cells) > 4 and re.fullmatch(r"\d\.\d+", cells[1]):
             found.setdefault(cells[1], set()).add(cells[2].lower())
     return found
 
 
-def new_topics(kit):
+def new_topics(exam):
     """The topics of the exam's successor, such as {"4.5": "identity and access"}, or {}."""
-    page = kit and NEXT.get(json.loads((kit / "hub.json").read_text()).get("exam"))
+    page = NEXT.get(exam)
     return dict(re.findall(r"^\| (\d\.\d) \| ([^|]+?) \|", page.read_text(), re.M)) if page else {}
 
 
@@ -84,6 +92,14 @@ def check(lab, kit=None):
     for a in addresses:
         need(ipaddress.ip_address(a).is_private, f"{a} is a real internet address")
 
+    # Labs of two courses can run at the same time, and lab.sh knows them by the folder's name.
+    nets = {a.rpartition(".")[0] for a in addresses}
+    for other in lab.parent.parent.glob("*/*/machines"):
+        if other.parent != lab and (other.parent / "lab.sh").is_file():
+            need(other.parent.name != lab.name, f"{other.parent} has the same name; choose another")
+            both = nets & {a.rpartition(".")[0] for b in machines(other.parent) for a in b[3].values()}
+            need(not both, f"{other.parent} uses the same network: {', '.join(sorted(both))}.x")
+
     build = (lab / "Dockerfile").read_text()
     stages = dict(reversed(m) for m in re.findall(r"^FROM (\S+) AS (\S+)$", build, re.M))
     need(len(stages) == len(re.findall(r"^FROM ", build, re.M)), "each FROM in the Dockerfile needs a name: FROM ... AS ...")
@@ -94,9 +110,15 @@ def check(lab, kit=None):
 
     cases = sorted((lab / "cases").iterdir(), key=lambda c: int(c.name.split("-")[0]))
     need([int(c.name.split("-")[0]) for c in cases] == list(range(1, len(cases) + 1)), "the cases aren't numbered 1, 2, 3")
-    known, new = topics(kit) if kit else {}, new_topics(kit)
+    exam = json.loads((kit / "hub.json").read_text()).get("exam") if kit else None
+    known, new = topics(kit) if kit else {}, new_topics(exam)
     if new:
         check_reading(lab, new, need)
+    elif kit:
+        need(not (lab / "reading.md").exists(), "reading.md is only for an exam that has a successor; remove it")
+    if exam and not known:
+        notes.append("the kit has no list of exam topics (objectives.md); check the objectives: lines against the official list")
+    readme = (lab / "README.md").read_text()
     for case in cases:
         text = (case / "case.md").read_text()
         say = lambda ok, words: need(ok, f"{case.name}: {words}")
@@ -106,21 +128,25 @@ def check(lab, kit=None):
         hints = re.findall(r"^(\d+)\. ", text.split("## Hints")[-1].split("## ")[0], re.M)
         say(len(hints) >= 2 and hints == [str(n + 1) for n in range(len(hints))], "needs at least two hints, numbered from 1")
         steps = re.findall(r"^\d+\. (.+)$", text.split("## Your job")[-1].split("\n## ")[0], re.M)
+        title = re.search(r"^# (.+)$", text, re.M)
+        say(title and f"| {case.name.split('-')[0]}. {title[1]} |" in readme, "its title isn't in the table of README.md, as | 1. Title |")
+        say(all("Ctrl+X" in step for step in steps if "`nano " in step) and ("`nano " not in text or "Ctrl+X" in text), "nano is used, but not how to save and leave it: Ctrl+O and Enter, then Ctrl+X")
         say(steps and [n for n, step in enumerate(steps) if "`./lab.sh check" in step] == [len(steps) - 1] and steps[-1].endswith("`"), "only the last step of Your job must be the check, and end with its command")
-        for field in ("**In a real job:**", "**On the exam:**"):
+        for field in ["**In a real job:**"] + ["**On the exam:**"] * bool(exam or not kit):
             say(field in text, f"has no {field}")
         sections = re.search(r"^sections: (.+)$", text, re.M)
         objectives = re.search(r"^objectives: (.+)$", text, re.M)
-        say(sections and objectives, "needs a sections: and an objectives: line")
+        say(sections, "needs a sections: line")
+        say(objectives or (kit and not exam), "needs an objectives: line")
         if new:
             later = re.search(r"^new exam: (.+)$", text, re.M)
             say(later and set(later[1].split(", ")) <= set(new), "needs a line 'new exam: 4.5' with topics that exist")
-        if not (kit and sections and objectives):
+        if not kit:
             continue
-        for section in sections[1].split(", "):
+        for section in sections[1].split(", ") if sections else []:
             state = kit / f"Chapter-{int(section.split('.')[0]):02}" / section / "state.json"
             say(state.is_file() and json.loads(state.read_text())["status"] == "ready", f"section {section} isn't ready in the kit")
-        for objective in objectives[1].split("; "):
+        for objective in objectives[1].split("; ") if objectives and known else []:
             number, _, item = objective.partition(" ")
             if item.lower() not in known.get(number, ()):
                 notes.append(f"{case.name}: '{objective}' isn't in the kit's objectives.md; check it against the official list")

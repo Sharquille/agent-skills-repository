@@ -58,7 +58,7 @@ class PageTest(unittest.TestCase):
         self.addCleanup(self.page, "stop")
 
     def page(self, *words, **more):
-        return subprocess.run([self.folder / "page.sh", *words], capture_output=True, text=True, check=True, timeout=20, env={**os.environ, **more}).stdout
+        return subprocess.run([self.folder / "page.sh", *words], capture_output=True, text=True, check=True, timeout=20, env={**os.environ, "LABS_PORT": "8191", **more}).stdout
 
     def ask(self, path, data=None, **headers):
         """The answer as (code, body)."""
@@ -71,8 +71,8 @@ class PageTest(unittest.TestCase):
             with said:
                 return said.code, said.read()
 
-    def do(self, action, value="", lab="ch01-door", **headers):
-        code, body = self.ask("/api/do", {"lab": lab, "action": action, "value": value}, **headers)
+    def do(self, action, value="", lab="ch01-door", case="1", **headers):
+        code, body = self.ask("/api/do", {"lab": lab, "action": action, "value": value, "case": case}, **headers)
         return code, json.loads(body)
 
     def case(self):
@@ -107,6 +107,20 @@ class PageTest(unittest.TestCase):
             self.assertIn(self.do(action, value, lab)[0], (400, 404), (action, value, lab))
         self.assertFalse((self.lab / "said").exists())
 
+    def test_checks_only_the_case_that_is_on(self):
+        (self.lab / ".progress").write_text("1 1 0 100 0 0 0\n2 1 0 200 0 0 0\n")  # case 2 was started later
+        self.assertEqual(self.do("check", "7", case="1")[0], 409)
+        self.assertFalse((self.lab / "said").exists())
+        self.assertEqual(self.do("check", "7", case="2")[0], 200)
+
+    def test_every_command_names_the_server(self):
+        self.page("stop")
+        self.start(LAB_SERVER="box")
+        self.assertIn(f"`LAB_SERVER=box {self.lab}/lab.sh shell door`", self.case()["steps"][0])
+
+    def test_uses_its_own_address(self):
+        self.assertEqual(self.address, "127.0.0.1:8191")  # and not that of the learner's page
+
     def test_other_websites_stay_out(self):
         self.assertEqual(self.do("check", "7", Origin="http://example.com")[0], 403)
         self.assertEqual(self.do("check", "7", Host="example.com")[0], 403)
@@ -123,6 +137,7 @@ class PageTest(unittest.TestCase):
         time.sleep(0.4)
         self.assertEqual(self.do("check", "7")[0], 409)
         self.assertEqual(self.do("where")[0], 200)
+        self.assertEqual(self.ask("/api/quit", b"{}")[0], 409)
         first.wait(10)
         self.assertEqual(self.do("check", "7")[0], 200)
 
