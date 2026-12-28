@@ -28,3 +28,18 @@ A connection that is refused at once means that the machine is there, but nobody
 **In a real job:** say what you checked, not only that it works again.
 
 **On the exam:** monitoring tells you that something is down. It doesn't tell you why.
+
+## Ways
+
+### Look, then start
+
+When you don't know yet what is wrong.
+
+- On **server**, see what runs: `ps | grep nginx`
+- Start what is missing: `nginx`
+
+### Without leaving the client
+
+When ten servers have the same problem.
+
+- On **client**, start it only if it doesn't run, and try the site: `ssh server 'pgrep nginx || nginx' && curl http://server`

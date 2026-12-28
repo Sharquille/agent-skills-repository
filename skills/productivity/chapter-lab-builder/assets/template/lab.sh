@@ -18,6 +18,8 @@ help() {
 	  shell $(first)  go to a machine
 	  hint          one more hint. For one task, such as task 3: hint 3
 	  check         did it work? If the case asks a question: check ANSWER
+	  ways          other ways to do the case that you solved last. For case 2: ways 2
+	  wireshark     open the recording of this case in Wireshark, on your own computer
 	  where         where does this lab run, and is it running now?$([ ! -f reading.md ] || printf '\n  read          short reading: what the next version of the exam adds')
 	  stop          stop the lab and delete its machines
 	  remove        delete its images too
@@ -34,6 +36,7 @@ number() { basename "$(dirname "$1")" | cut -d- -f1; }
 # gets a line of its own, so it is easy to copy.
 part() {
 	awk -v want="## $1" -v me="$me" '/^## / { on = $0 == want; next } !on || !(seen = seen || /./) { next }
+		sub(/^### /, "") { $0 = ++count ". " $0 }
 		{ gsub(/\*\*/, ""); gsub(/\.\/lab\.sh/, me) }
 		match($0, /: `[^`]+`$/) { $0 = substr($0, 1, RSTART) "\n     " substr($0, RSTART + 3, RLENGTH - 4) }
 		{ print }' "$dir/case.md"
@@ -43,6 +46,31 @@ part() {
 if [ "${1:-}" = read ]; then
 	[ -f reading.md ] || { echo "This lab has no reading."; exit 0; }
 	sed -E 's/\*\*//g; s/\[([^]]+)\]\(([^)]+)\)/\1 (\2)/g' reading.md | fold -s -w 90 | less -FX
+	exit
+fi
+# So do the ways to do a case, but only when it is solved: see note() for what is in .progress.
+if [ "${1:-}" = ways ]; then
+	number=$(awk -v this="${2:-}" '$7 && !$2 && (this == "" ? $5 > last : $1 == this) { last = $5; n = $1 } END { print n }' .progress 2>/dev/null) || :
+	[ -n "$number" ] || { echo "First solve the case. Then this shows other ways to do it."; exit 1; }
+	dir=$(echo cases/"$number"-*)
+	part Ways
+	exit
+fi
+# Wireshark runs on this computer, wherever the lab is. It gets a copy of the file that the case
+# names, as in "recording: client wire.pcap". Without a keyboard, because ssh changes the file if it has one.
+if [ "${1:-}" = wireshark ]; then
+	number=$(awk '$4 > last { last = $4; n = $1 } END { print n }' .progress 2>/dev/null) || :
+	set -- $(sed -n 's/^recording: //p' cases/"${number:-0}"-*/case.md 2>/dev/null)
+	[ $# = 2 ] || { echo "The case that you started last has no recording."; exit 1; }
+	file=$(mktemp -d)/$2
+	./lab.sh copy "$1" "$2" </dev/null >"$file"
+	if open -a Wireshark "$file" 2>/dev/null; then :
+	elif command -v wireshark >/dev/null; then wireshark "$file" >/dev/null 2>&1 &
+	else
+		printf 'Wireshark is not on this computer. It is free: https://www.wireshark.org\nThen open this file with it: %s\nOr read the recording in the lab, with tcpdump.\n' "$file"
+		exit 1
+	fi
+	echo "The recording is open in Wireshark."
 	exit
 fi
 
@@ -248,6 +276,10 @@ shell)
 	where=$(box "$name")
 	exec docker exec -it "$where" sh -l
 	;;
+copy) # copy <machine> <file> sends what is in it, for wireshark
+	where=$(box "$2")
+	docker exec "$where" cat "$3"
+	;;
 hint)
 	now
 	# The first one that wasn't shown yet, of all hints or of one task.
@@ -263,7 +295,7 @@ check)
 	now
 	box "$(first)" >/dev/null # says so if the lab has stopped
 	used=$([ "$hints" = 0 ] && echo 0 || echo "$hints" | tr , '\n' | grep -c .)
-	if checked "${2:-}"; then note solved "$used"; printf '\nSolved. Hints used: %s.\n\n%s\n' "$used" "$(part Afterwards)"; else printf '\nNot solved yet. The machines are still on. To go back to one:\n     %s shell %s\nFor a hint:\n     %s hint\n' "$me" "$(first)" "$me"; exit 1; fi
+	if checked "${2:-}"; then note solved "$used"; printf '\nSolved. Hints used: %s.\n\n%s\n\nTo compare your commands with other ways to do it:\n     %s ways\n' "$used" "$(part Afterwards)" "$me"; else printf '\nNot solved yet. The machines are still on. To go back to one:\n     %s shell %s\nFor a hint:\n     %s hint\n' "$me" "$(first)" "$me"; exit 1; fi
 	;;
 where)
 	echo "This lab runs on ${LAB_PLACE:-this computer}, with Docker $(docker version -f '{{.Server.Version}}')."

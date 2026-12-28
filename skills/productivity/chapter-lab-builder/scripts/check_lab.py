@@ -13,7 +13,7 @@ import argparse, ipaddress, json, re
 from pathlib import Path
 
 MOST_MACHINES, MOST_MEMORY = 5, 512  # MB
-PARTS = ["Complaint", "Your job", "Hints", "Afterwards"]
+PARTS = ["Complaint", "Your job", "Hints", "Afterwards", "Ways"]
 SKILL = Path(__file__).resolve().parent.parent
 TEMPLATE = SKILL / "assets/template"
 NEXT = {"SY0-701": SKILL / "references/security-plus-new-exam.md"}  # exam: what its successor asks
@@ -133,6 +133,16 @@ def check(lab, kit=None):
         alone = [n for n, step in enumerate(steps[1:-1], 2) if not re.search(r": `[^`]+`$", step)]
         say(all(n in helped for n in alone), f"a task without its command needs a hint: {[n for n in alone if n not in helped]}")
         say(alone or "./lab.sh check`" not in (steps or [""])[-1], "gives every command away, so nothing is left to work out")
+        found = re.split(r"^### ", text.partition("\n## Ways\n")[2], flags=re.M)[1:]
+        say(len(found) >= 2, "Ways needs at least two ways to do it, each with its name after ###")
+        for way in found:
+            name, *rest = re.split(r"\n\s*\n", way.strip())
+            lines = rest[1].splitlines() if len(rest) == 2 else []
+            say(lines and re.match(r"- On (\*\*\w+\*\*|your own computer), ", lines[0]) and all(l.startswith("- ") for l in lines) and re.search(r": `[^`]+`$", rest[1], re.M),
+                f"the way '{name}' needs a line that says when to use it, and then a list with its commands. The first one says where: - On **pc**, ...")
+        recording = re.search(r"^recording: (\S+) \S+$", text, re.M)
+        say(recording[1] in {b[0] for b in boxes} if recording else ".pcap" not in text and "\nrecording:" not in text,
+            "a case with a recording needs a line for Wireshark with the machine and the file, such as 'recording: client wire.pcap'")
         title = re.search(r"^# (.+)$", text, re.M)
         say(title and f"| {case.name.split('-')[0]}. {title[1]} |" in readme, "its title isn't in the table of README.md, as | 1. Title |")
         say(all("Ctrl+X" in step for step in steps if re.search(r"`[^`]*\bnano ", step)) and (not re.search(r"`[^`]*\bnano ", text) or "Ctrl+X" in text), "nano is used, but not how to save and leave it: Ctrl+O and Enter, then Ctrl+X")

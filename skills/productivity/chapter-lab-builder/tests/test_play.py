@@ -6,8 +6,10 @@ PLAY = Path(__file__).parents[1] / "scripts" / "play.py"
 # A stand-in for lab.sh. Its machine is a shell with the same kind of prompt.
 LAB = """#!/bin/sh
 case $1 in
+case) rm -f broken ;;
+wireshark) echo 1MOyoQIABAAAAAAAAAAAAP//AAABAAAAAAAAAAAAAAAqAAAAKgAAAP///////wIAAAAAAQgGAAEIAAYEAAECAAAAAAEKAQABAAAAAAAACgEAAg== | base64 -d >recording; open -a Wireshark recording; echo It is open ;;
 shell) PS1='box:~# ' exec sh ;;
-check) [ "$2" = 42 ] && echo Solved || echo Not yet ;;
+check) [ "$2" = 42 ] && [ ! -e broken ] && echo Solved || echo Not yet ;;
 where) echo "Its machines aren't running." ;;
 esac
 """
@@ -30,6 +32,20 @@ Words.
 ## Afterwards
 
 Never type `rm this`.
+
+## Ways
+
+### By hand
+
+When there is one.
+
+- On **box**, look: `echo number 42`
+
+### In one go
+
+When there are many.
+
+- On **box**, look twice: `echo number 42; echo number 42`
 """
 GOOD = r"""> ./lab.sh shell box
 > echo number 42
@@ -47,6 +63,7 @@ class Play(unittest.TestCase):
             place.mkdir(parents=True)
             (place / "case.md").write_text(case)
             (place / "play.txt").write_text(script)
+            (place.parents[1] / "machines").write_text("# machine\nbox box 64 lan=10.1.0.2\n")
             lab = place.parents[1] / "lab.sh"
             lab.write_text(LAB)
             lab.chmod(0o755)
@@ -64,6 +81,22 @@ class Play(unittest.TestCase):
         ended, said = self.play(GOOD, CASE.replace("1. Look closer.", "1. Look closer: `echo again and again`"))
         self.assertEqual(ended, 1)
         self.assertIn("nobody tried this command from case.md: echo again and again", said)
+
+    def test_does_the_case_again_in_every_way(self):
+        ended, said = self.play(GOOD, CASE.replace("42; echo number 42`", "42; touch broken`"))
+        self.assertEqual(ended, 1)
+        self.assertIn("in the way 'In one go': expected: Solved", said)
+        self.assertNotIn("By hand", said)  # that one was typed already
+
+    def test_a_way_with_its_own_lines(self):
+        more = "way In one go\nwindow box\n> echo number 42; echo number 42\n"
+        self.assertEqual(self.play(GOOD + more)[0], 0)
+        self.assertIn("expected: seven", self.play(GOOD + more + "< seven\n")[1])
+        self.assertIn("a way that case.md doesn't have: By foot", self.play(GOOD + "way By foot\n> exit\n")[1])
+
+    def test_wireshark_never_opens(self):
+        ended, said = self.play(GOOD + "way In one go\n> ./lab.sh wireshark\n< It is open\nfilter arp\n< Sender IP address: 10.1.0.1\nfilter tcp\n! Sender\n", CASE + "- `./lab.sh wireshark`, `arp` and `tcp`\n")
+        self.assertEqual((ended, "in the way" in said), (1, False), said)  # only the command that nobody typed is left
 
     def test_something_else_appears(self):
         ended, said = self.play(GOOD.replace("< Solved", "! Solved"))

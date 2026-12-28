@@ -28,6 +28,21 @@ Doors can be shut.
 ## Afterwards
 
 THE CAUSE
+
+## Ways
+
+### By hand
+
+When it is **one** door.
+
+- On **door**, look: `ls -l`
+- Then shut it: `./lab.sh shell door`
+
+### ALL DOORS
+
+When there are many.
+
+- On **door**: `shut *`
 """
 FAKE = """#!/bin/sh
 cd "$(dirname "$0")"
@@ -80,7 +95,7 @@ class PageTest(unittest.TestCase):
 
     def test_shows_nothing_too_early(self):
         everything = self.ask("/api/labs")[1].decode()
-        for secret in ("THE CAUSE", "First hint", "4.5 Rules"):
+        for secret in ("THE CAUSE", "First hint", "4.5 Rules", "By hand", "ALL DOORS", "ls -l"):
             self.assertNotIn(secret, everything)
         case = self.case()
         self.assertEqual((case["asks"], case["hints"]), ("NUMBER", [{"task": 1, "text": ""}, {"task": 2, "text": ""}]))
@@ -98,8 +113,35 @@ class PageTest(unittest.TestCase):
         self.assertEqual((self.lab / "said").read_text(), "hint\n2\n")  # it asks for that task
         (self.lab / ".progress").write_text("1 0 1 100 200 1 1\nnonsense\n")
         self.assertEqual((self.case()["afterwards"], self.case()["topics"]), ("THE CAUSE", ["4.5 Rules"]))
+        self.assertEqual(self.case()["ways"], [{"name": "By hand", "when": "When it is **one** door.", "steps": ["On **door**, look: `ls -l`", f"Then shut it: `{self.lab}/lab.sh shell door`"]},
+                                               {"name": "ALL DOORS", "when": "When there are many.", "steps": ["On **door**: `shut *`"]}])
         (self.lab / ".progress").write_text("1 1 0 300 200 1 1\n")  # the learner plays it again
         self.assertNotIn("afterwards", self.case())
+        self.assertNotIn("ways", self.case())
+
+    def test_wireshark_gets_the_recording_of_the_case_that_is_on(self):
+        self.assertFalse(self.case()["recording"])
+        shutil.copy(PAGE.parent / "template/lab.sh", self.lab / "lab.sh")
+        bin = self.folder / "bin"
+        bin.mkdir()
+        (bin / "docker").write_text('#!/bin/sh\ncase "$*" in "ps -q") echo 7 ;; ps) ;; inspect*) echo door ch01-door-door:1 7 ;; "exec 7 cat door.pcap") printf "a\\nb\\r\\0c" ;; *) exit 1 ;; esac\n')
+        (bin / "open").write_text(f'#!/bin/sh\n[ "$1 $2" = "-a Wireshark" ] && [ ! -e "{self.folder}/none" ] && cp "$3" "{self.folder}/opened"\n')
+        for name in ("docker", "open"):
+            (bin / name).chmod(0o755)
+        self.page("stop")
+        self.start(PATH=f"{bin}:/usr/bin:/bin:/usr/sbin:/sbin", PYTHON=sys.executable)
+        self.assertIn("no recording", self.do("wireshark")[1]["said"])
+        file = self.lab / "cases/1-the-door/case.md"
+        file.write_text(CASE.replace("new exam:", "recording: door door.pcap\nnew exam:"))
+        (self.lab / ".progress").write_text("1 1 0 100 0 0 0\n")
+        self.assertTrue(self.case()["recording"])
+        said = self.do("wireshark", "; ls")[1]
+        self.assertEqual((said["ok"], said["said"]), (True, "The recording is open in Wireshark."))
+        self.assertEqual((self.folder / "opened").read_bytes(), b"a\nb\r\0c")
+        (self.folder / "none").touch()  # a computer without Wireshark
+        said = self.do("wireshark")[1]
+        self.assertFalse(said["ok"])
+        self.assertEqual(Path(said["said"].split("with it: ")[1].splitlines()[0]).read_bytes(), b"a\nb\r\0c")
 
     def test_runs_only_lab_commands(self):
         self.assertEqual(self.do("check", "7"), (200, {"ok": True, "said": "ok       It is shut", "checks": [{"ok": True, "words": "It is shut"}]}))

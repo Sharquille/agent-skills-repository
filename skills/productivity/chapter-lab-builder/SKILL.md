@@ -68,7 +68,7 @@ compares it with the template. A fault in it is repaired in the template first.
 
 Copy `assets/page/` into the `<course>-labs` folder too, if it isn't there or is
 older: `page.sh` and `page/`. It is one page for all labs: a chapter, its cases,
-one task at a time, the check, what happened, the next case. It keeps the progress, and
+one task at a time, the check, what happened, other ways to do it, the next case. It keeps the progress, and
 finds new labs by itself. It reads only the parts of `case.md` below, and shows bold,
 code, lists, links and tables. The `README.md` in the `<course>-labs` folder gives it
 its title: `# <Course> labs`, then what the labs are and how to start `./page.sh`.
@@ -78,7 +78,7 @@ its title: `# <Course> labs`, then what the labs are and how to start `./page.sh
 | `machines` | One line per machine. Chapter N uses addresses in `10.N.x.0/24`. If another course has those already, add 100 to N |
 | `Dockerfile` | One target per kind of machine, all `FROM base`. Keep the template's pinned Alpine image. Alpine packages for the lab are fetched while the image is built, and nothing after that |
 | `files/<image>.sh` | Puts that machine's services, or a router's firewall rules, in their first state. It must be safe to run twice |
-| `cases/<n>-<slug>/case.md` | `sections: 3.1, 3.2`, `objectives: 1.4 Hashing; 1.4 Salting` (optional without an exam), `new exam:` (step 4), then Complaint, Your job, Hints, Afterwards |
+| `cases/<n>-<slug>/case.md` | `sections: 3.1, 3.2`, `objectives: 1.4 Hashing; 1.4 Salting` (optional without an exam), `new exam:` (step 4), then Complaint, Your job, Hints, Afterwards, Ways. If the learner reads a recording of network traffic, also `recording: client wire.pcap`, the machine and the file: then the page gets a button that opens it in Wireshark |
 | `cases/<n>-<slug>/break.sh` | Puts the fault in. Random answers go in `.answer` |
 | `cases/<n>-<slug>/check.sh` | One `want "<what must be true>" <command>` per line |
 | `cases/<n>-<slug>/solve.sh` | The repair from the hints, and `answer=` |
@@ -120,7 +120,17 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
   paths for files that the learner changes or deletes: somebody will type them on their
   own computer;
 - checks the **result** from the user's side, plus one line that catches the shortcut (switching the protection off, copying the old key). It looks at the thing itself, not at a name or comment that anyone can change;
-- ends with what it proves, "In a real job" and, if there is an exam, "On the exam".
+- ends with what it proves, "In a real job" and, if there is an exam, "On the exam";
+- has two to four `## Ways` to do it, from step by step to the most efficient, so the learner
+  can compare them with what they typed. The page and `./lab.sh ways` show them only when the
+  case is solved. Each has a name after `###`, a line that says **when** it is the better
+  choice (one file or thousands, by hand or in a script, no editor), and a list with its
+  commands. The first way is that of the hints. A short command isn't always better: say what
+  a fast way misses or risks. Say what a cryptic piece does. The first line names the machine,
+  and so does each line where it changes: `- On **pc**, ...` or `- On your own computer, ...`;
+- mentions `./lab.sh wireshark` in Your job if it has a recording, and has a way that uses
+  it, with the text for the filter bar. It opens on the learner's own computer, wherever the
+  lab runs, and somebody without it can do everything with `tcpdump`.
 
 Write for a beginner: short sentences, one new term at a time, and the machine's
 name in each step. A finished lab in the same `<course>-labs` folder is a
@@ -168,7 +178,10 @@ python3 <this skill>/scripts/play.py <lab>
 `lab.sh test` runs your own repair, so it can pass while the page's words are wrong.
 `play.py` is the learner: it types each `play.txt` in a real terminal, on a copy. It fails
 if a command isn't in `case.md`, if one in `case.md` was never typed, or if something
-else appears. The top of the script explains the lines of `play.txt`. In each one:
+else appears. After that it does the case again in each of the ways, and each must solve it.
+A way with an editor or a question needs its own lines, after `way <name>`. Wireshark itself
+never opens: `filter` asks `tshark`, which comes with it. The top of the script explains the
+lines of `play.txt`. In each one:
 
 - prove **every claim** of the text, also the fault itself. If a program "comes back
   after a minute", end it, write `minute`, and look for it;

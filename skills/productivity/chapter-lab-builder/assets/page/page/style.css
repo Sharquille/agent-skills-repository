@@ -72,6 +72,13 @@ input { display: block; width: 260px; max-width: 100%; margin-top: 4px; padding:
 #path .body { padding: 0 0 20px 44px; }
 #path .body > * + * { margin-top: 14px; }
 #path .checks li { grid-template-columns: 76px 1fr; }
+.ways { list-style: none; padding: 0; border-bottom: 1px solid var(--line); }
+.ways > li { margin: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+.ways h4 { font-size: 16px; }
+.ways h4 button { display: flex; justify-content: space-between; gap: 14px; width: 100%; padding: 2px 0; background: none; border-radius: 0; text-align: left; }
+.ways h4 button::after { content: "Show"; color: var(--good); }
+.ways h4 button[aria-expanded="true"]::after { content: "Hide"; }
+.ways > li > ul { margin-top: 12px; list-style: disc; }
 .trouble { padding: 14px 18px; border-radius: 10px; border: 2px solid var(--bad); white-space: pre-line; overflow-wrap: anywhere; }
 .working { padding: 14px 18px; border-radius: 10px; background: var(--ink); color: #fff; }
 .checks { list-style: none; padding: 0; }

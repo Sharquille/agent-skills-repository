@@ -3,7 +3,7 @@
 It listens on this computer only. It reads the labs next to it, and the only
 programs it starts are their lab.sh files, with one of the ACTIONS below, and on a
 Mac the Terminal, on one of the lab's machines. It also closes those Terminal windows
-when nobody uses them any more, and never another one.
+when nobody uses them any more, and never another one. lab.sh itself can open Wireshark.
 """
 import json, os, re, shlex, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlparse
 HERE = Path(__file__).resolve().parent
 LABS = HERE.parent
 FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/page.js": ("page.js", "text/javascript")}
-ACTIONS = {"case": 300, "hint": 30, "check": 90, "stop": 60, "where": 20}  # seconds each may take
+ACTIONS = {"case": 300, "hint": 30, "check": 90, "stop": 60, "where": 20, "wireshark": 60}  # seconds each may take
 FIRST = int(os.environ.get("LABS_PORT", 8111))  # the tests use their own, so they never answer a page that is open
 PORTS = range(FIRST, FIRST + 9)
 IDLE = int(os.environ.get("LABS_IDLE", 8 * 3600))  # like the labs: nobody uses it, so it stops
@@ -76,12 +76,16 @@ def case(lab, folder, done):
         steps[-1] = re.sub(f",? in place of {re.escape(last[2])}$", "", last[1]) + "."
     notes = re.search(r"^sections: (.+)$", head, re.M)
     page = {**state, "number": number, "title": title, "complaint": say("Complaint"), "brief": brief, "steps": steps, "asks": last[2] if last else "", "notes": notes[1] if notes else "",
-            "hints": hints}
+            "hints": hints, "recording": bool(re.search(r"^recording: ", head, re.M))}
     if state["times"]:  # what the case was about would give it away before that
         topics = re.search(r"^objectives: (.+)$", head, re.M)
         page["topics"] = topics[1].split("; ") if topics else []
     if state["times"] and not state["open"]:
         page["afterwards"] = say("Afterwards")
+        page["ways"] = []
+        for way in re.split(r"^### ", say("Ways"), flags=re.M)[1:]:  # its name, when to use it, and its commands
+            name, when, commands = (part.strip() for part in re.split(r"\n\s*\n", way, maxsplit=2))
+            page["ways"].append({"name": name, "when": when, "steps": re.findall(r"^- (.+)$", commands, re.M)})
     return page
 
 
