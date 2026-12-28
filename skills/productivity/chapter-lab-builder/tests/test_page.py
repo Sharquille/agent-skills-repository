@@ -146,6 +146,13 @@ class PageTest(unittest.TestCase):
         self.assertEqual((self.lab / ".progress").read_text(), "1 1 c2,1 100 0 0 0\n")
         self.assertEqual(self.case()["hints"][0]["text"], "First hint.")
 
+    def test_tells_a_tab_that_the_page_is_newer(self):
+        version = lambda: json.loads(self.ask("/api/labs")[1])["version"]
+        old = version()
+        self.assertEqual(version(), old)
+        os.utime(self.folder / "page/page.js", (old + 9, old + 9))
+        self.assertNotEqual(version(), old)
+
     def test_finds_the_words_to_match(self):
         self.assertEqual(json.loads(self.ask("/api/labs")[1])["labs"][0]["match"], [])
         (self.lab / "match.md").write_text("# Words\n\n- **Lock**: keeps a door shut\n- **Hinge**: lets it `turn`\n")

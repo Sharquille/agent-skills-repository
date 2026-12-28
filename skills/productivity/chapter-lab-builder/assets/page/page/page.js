@@ -110,6 +110,7 @@ async function refresh() {
     lost = true;
     return draw();
   }
+  if (before && said.version !== before.version) return location.reload();
   course = said;
   lost = false;
   for (const lab of course.labs) { // a case that was started in the Terminal

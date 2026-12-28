@@ -114,7 +114,8 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
   The learner doesn't see it at first: a command with a space in it stays hidden until they
   click **Show what to type**, or type `./lab.sh show 3`, and that counts as help. So the text
   in front of it must be enough to write the command alone: which program, which file, what
-  each unknown option does, and what to look for in the answer. For a step that repeats an earlier one,
+  each unknown option does, and what to look for in the answer. Write out in full what nobody can
+  guess: how a value is written (`-subj "/O=Lab/CN=NAME"`), a pattern, quotation marks. For a step that repeats an earlier one,
   "as in task 2" is enough. Read each step without its command. "Find out what is wrong" leaves people
   lost, and nobody should have to look anything up elsewhere;
 - leaves to the learner what they found: the command has a word in capitals there (NAME,

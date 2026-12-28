@@ -114,6 +114,7 @@ def everything():
                       "cases": [case(lab, f, done) for f in sorted(folders, key=lambda f: int(f.name.split("-")[0]))]})
     readme = LABS / "README.md"
     return {"title": parts(readme.read_text())[0] if readme.is_file() else LABS.name, "labs": found, "terminal": sys.platform == "darwin",
+            "version": max((HERE / name).stat().st_mtime for name, _ in FILES.values()),  # a tab that is still open loads a newer page by itself
             "start": SERVER + str(LABS / "page.sh").replace(str(Path.home()), "~", 1)}
 
 
