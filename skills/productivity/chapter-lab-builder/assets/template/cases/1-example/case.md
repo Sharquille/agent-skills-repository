@@ -12,8 +12,9 @@ new exam: 4.4
 
 1. Go to the client, in this window. The line will then start with `client:~#`: `./lab.sh shell client`
 2. Try the site: `curl http://server`
-3. Go to the server with `ssh server`, find out why, and repair it.
-4. Type `exit` until your own computer's name is back. Then see if it worked: `./lab.sh check`
+3. Go to the server: `ssh server`
+4. Find out why nobody answers there, with `ps`, and repair it. The website's program is `nginx`.
+5. Type `exit` until your own computer's name is back. Then see if it worked: `./lab.sh check`
 
 ## Hints
 

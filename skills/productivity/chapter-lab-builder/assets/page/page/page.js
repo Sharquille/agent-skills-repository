@@ -229,7 +229,7 @@ function casePage(lab, item) {
     return page;
   }
   const checking = doing?.action === "check" || mine?.action === "check";
-  const reply = !checking ? [] : [working(lab), trouble, mine?.checks.length > 0 && checks(mine.checks), mine?.checks.length > 0 && !mine.ok && make("p", {}, "Not solved yet. Go back to any task by clicking it, or take a hint."),
+  const reply = !checking ? [] : [working(lab), trouble, mine?.checks.length > 0 && make("p", {}, mine.ok ? "Everything is as it should be:" : "This is how it should be at the end. What says Not yet isn't true yet:"), mine?.checks.length > 0 && checks(mine.checks), mine?.checks.length > 0 && !mine.ok && make("p", {}, "Click any task above to read it again, or take a hint below."),
     mine?.checks.length > 0 && !mine.ok && make("div", {}, ...line("Is the Terminal back at your own computer? Then go to the machine again first: " + item.steps[0].match(/`[^`]*`$/)))];
   page.push(make("h3", {}, "Your tasks"), path(lab, item, reply), make("h3", {}, "Stuck?"));
   if (item.hints.length) page.push(make("ol", { id: "hints" }, ...item.hints.map((hint) => make("li", {}, ...line(hint)))));

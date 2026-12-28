@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Plays a lab the way a learner does: play.py <lab folder> [case]
+
+Each case has a play.txt with what the learner types and what must then appear. This
+types it in a real terminal, on a copy of the lab, so the learner's progress stays as it is.
+It fails if a command isn't in case.md, because then the learner can't know it, and if a
+command in case.md is never typed, because then nobody knows whether it works.
+
+  > command        type it. {NAME} is something found earlier; case.md has NAME there
+  & answer         answer a question, such as a password or y
+  < pattern        the last output must match. (?P<NAME>...) keeps a part of it
+  ! pattern        the last output must not match
+  when pattern => NAME text     if the last output matches, NAME is that text from now on
+  unless pattern => NAME text   the same, if it doesn't match
+  screen command   for less and top: open it, look, and leave with q
+  nano command | file      open the file in nano. Then, one per line:
+    - pattern              delete the line that matches
+    = pattern => text      put this text in its place
+    + text                 add this line at the end
+  work NAME = command      work something out on this computer, as the learner does in their head
+  window name      go to another Terminal window
+  stop             press Ctrl+C
+  minute           wait until the next full minute is over, for what cron must, or mustn't, start
+  known words      words in case.md that look like a command, but aren't one to type
+"""
+import fcntl, os, pty, re, select, shutil, signal, struct, subprocess, sys, tempfile, termios, time
+from pathlib import Path
+
+READY = re.compile(r"(mac\$|[a-z][a-z0-9]*:\S*[#$]|assword: ?|\[y/n\]:?) ?$")
+OPENED = re.compile(r"\n[^\n]*\S")  # something came after the command itself, so the program has the keys
+CODES = re.compile(r"\x1b\][^\x07]*\x07|\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[()][A-Z0-9]|\x1b[=>78]|[\x00\x07\x0e\x0f]")
+
+
+class Window:
+    def __init__(self, folder):
+        self.child, self.file = pty.fork()
+        if not self.child:
+            os.chdir(folder)
+            os.execve("/bin/sh", ["sh"], {**os.environ, "PS1": "mac$ ", "TERM": "xterm", "HISTFILE": "/dev/null"})
+        fcntl.ioctl(self.file, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 400, 0, 0))  # wide, so nothing wraps
+        self.read(READY, 5)
+
+    def read(self, until=None, most=90, quiet=1.0):
+        """Reads until the pattern is at the end, or without one until nothing comes for a moment."""
+        data, end, last = b"", time.time() + most, time.time()
+        while time.time() < end:
+            if select.select([self.file], [], [], 0.15)[0]:
+                try: data += os.read(self.file, 65536)
+                except OSError: break
+                last = time.time()
+            elif until and until.search(self.text(data)): return self.text(data)
+            elif not until and time.time() - last > quiet: return self.text(data)
+        if until: raise TimeoutError(self.text(data)[-600:])
+        return self.text(data)
+
+    def text(self, data): return CODES.sub("", data.decode(errors="replace")).replace("\r", "")
+    def keys(self, keys): os.write(self.file, keys.encode())
+
+    def type(self, line):
+        self.keys(line + "\r")
+        time.sleep(0.2)
+        return self.read(READY).partition("\n")[2]  # without the line itself
+
+
+def commands(text):
+    """The commands of the steps and hints: what stands alone at the end, or has a space in it."""
+    text = re.sub(r"\n## (Complaint|Afterwards)\n.*?(?=\n## |\Z)", "", text, flags=re.S)
+    found = re.findall(r": `([^`\n]+)`$", text, re.M)
+    return dict.fromkeys(found + [c for c in re.findall(r"`([^`\n]+)`", text) if re.match(r"(\./|[a-z][\w.-]+ )", c)])
+
+
+def play(lab, case):
+    text, script = (case / "case.md").read_text(), (case / "play.txt").read_text().splitlines()
+    windows, name, found, typed, problems, said, edit = {"1": Window(lab)}, "1", {}, set(), [], "", None
+    quoted = set(re.findall(r"`([^`\n]+)`", text))
+
+    def fill(line): return re.sub(r"\{([A-Z]+)\}", lambda m: found.get(m[1], m[0]), line)
+    def allowed(line):
+        plain = re.sub(r"\{([A-Z]+)\}", r"\1", line)
+        typed.add(plain)
+        if plain not in quoted | {"exit"}: problems.append(f"case.md never tells you to type: {plain}")
+        return fill(line)
+    def close():
+        nonlocal edit, said
+        if edit is not None:
+            window.keys("\x0f"); window.read(quiet=0.4)
+            window.keys("\r"); window.read(quiet=0.4)
+            window.keys("\x18"); said, edit = window.read(READY, 15), None
+
+    try:
+        said = windows["1"].type(f"./lab.sh case {case.name.split('-')[0]}")
+        for line in script:
+            if not line.strip() or line.startswith("#"): continue
+            what, _, rest = line.strip().partition(" ")
+            window = windows[name]
+            if edit is not None and what in "-=+":
+                pattern, _, new = rest.partition(" => ")
+                typed.add(rest if what == "+" else new)
+                at = len(edit) if what == "+" else next((n for n, l in enumerate(edit) if re.search(pattern, l)), None)
+                if at is None: raise ValueError(f"no line in the file matches: {pattern}")
+                window.keys("\x1b[1;5H"); window.keys("\x1b\\")  # to the first line
+                window.read(quiet=0.3, most=2)
+                for _ in range(at): window.keys("\x1b[B")
+                if what != "+": window.keys("\x0b")
+                if what != "-":
+                    # A line keeps the spaces or tabs in front, as a learner would.
+                    new = fill(rest if what == "+" else re.match(r"\s*", edit[at])[0] + new)
+                    window.keys(new + "\r")
+                window.read(quiet=0.4, most=5)
+                edit[at:at + (what != "+")] = [] if what == "-" else [new]
+                continue
+            close()
+            if what == ">": said = window.type(allowed(rest))
+            elif what == "&": said = window.type(fill(rest))
+            elif what == "screen":
+                window.keys(allowed(rest) + "\r"); said = window.read(OPENED, 30) + window.read()
+                window.keys("q"); window.read(READY, 10)
+            elif what == "nano":
+                command, _, file = rest.rpartition(" | ")
+                command = allowed(command)
+                window.type("clear")
+                edit = window.type(f"cat {file} 2>/dev/null").split("\n")[:-1]
+                window.keys(command + "\r"); window.read(OPENED, 30); window.read()
+            elif what == "<":
+                match = re.search(fill(rest), said, re.M)
+                if match: found.update({k: v for k, v in match.groupdict().items() if v})
+                else: problems.append(f"expected: {fill(rest)}\n      but it said: {said.strip()[-500:]}")
+            elif what == "!":
+                if re.search(fill(rest), said, re.M): problems.append(f"should not appear: {fill(rest)}\n      in: {said.strip()[-300:]}")
+            elif what == "work":
+                key, _, command = rest.partition(" = ")
+                found[key] = subprocess.run(["sh", "-c", fill(command)], capture_output=True, text=True, timeout=10).stdout.strip()
+            elif what == "window":
+                name = rest
+                if name not in windows: windows[name] = Window(lab)
+            elif what in ("when", "unless"):
+                pattern, _, new = rest.partition(" => ")
+                if bool(re.search(fill(pattern), said, re.M)) == (what == "when"):
+                    key, _, value = new.partition(" ")
+                    found[key] = fill(value)
+            elif what == "stop": window.keys("\x03"); said = window.read(READY, 15)
+            elif what == "minute": time.sleep(64 - time.time() % 60)
+            elif what == "known": typed.add(rest)
+            else: raise ValueError(f"play.txt has a line I don't know: {line}")
+        problems += [f"nobody tried this command from case.md: {c}" for c in commands(text) if not any(c in t for t in typed)]
+    except (TimeoutError, ValueError) as problem:
+        problems.append(f"stuck at: {line.strip()}\n      {problem}")
+    finally:
+        for window in windows.values():
+            os.kill(window.child, signal.SIGHUP); os.close(window.file); os.waitpid(window.child, 0)
+    return problems
+
+
+def main():
+    if len(sys.argv) not in (2, 3): sys.exit(__doc__)
+    source = Path(sys.argv[1]).resolve()
+    where = subprocess.run([source / "lab.sh", "where"], capture_output=True, text=True).stdout
+    if "are running" in where: sys.exit("Somebody is using this lab. Stop it first.")
+    bad = 0
+    with tempfile.TemporaryDirectory() as folder:
+        lab = Path(folder) / source.name  # the same name, because the images and machines have it too
+        shutil.copytree(source, lab, ignore=shutil.ignore_patterns(".progress*", ".now*", ".answer", ".lock"))
+        try:
+            for case in sorted((lab / "cases").glob(f"{sys.argv[2]}-*" if len(sys.argv) == 3 else "*")):
+                problems = play(lab, case) if (case / "play.txt").exists() else ["there is no play.txt"]
+                print(f"{'WRONG' if problems else 'fine '}  {source.name} {case.name}", *(f"  - {p}" for p in problems), sep="\n", flush=True)
+                bad += bool(problems)
+        finally:
+            subprocess.run([lab / "lab.sh", "stop"], capture_output=True)
+    sys.exit(bool(bad))
+
+
+main()

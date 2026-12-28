@@ -83,6 +83,7 @@ its title: `# <Course> labs`, then what the labs are and how to start `./page.sh
 | `cases/<n>-<slug>/check.sh` | One `want "<what must be true>" <command>` per line |
 | `cases/<n>-<slug>/solve.sh` | The repair from the hints, and `answer=` |
 | `cases/<n>-<slug>/shortcut.sh` | A repair that looks right but isn't. `./lab.sh test` proves that the check refuses it |
+| `cases/<n>-<slug>/play.txt` | What the learner types, taken word for word from the steps and hints, and what must then appear. `scripts/play.py` types it: see step 5 |
 | `reading.md` | Optional. What the next exam adds to this chapter: see step 4 |
 | `README.md` | What the learner can do afterwards, how to start, the table of cases, and which sections have no case |
 
@@ -105,7 +106,10 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
   the end of the line, after a colon. Write `./lab.sh`: the learner sees the full
   path, on a line of its own;
 - has one thing to do per step, because the page opens one step at a time. Start with
-  what to do, and explain after it. A step that opens `nano` says how to save and leave.
+  what to do, and explain after it. Every step names the machine, the goal, and the
+  command, tool or file to use ("with `usermod`"). What to conclude from it, and the full
+  command, are for the learner and the hints. "Find out what is wrong" alone leaves
+  people lost. A step that opens `nano` says how to save and leave.
   The last step is the check, and only that one: the page puts its button there;
 - has hints from a gentle question to the full command, so nobody gets stuck. Give full
   paths for files that the learner changes or deletes: somebody will type them on their
@@ -141,7 +145,7 @@ The learner opens it with `./lab.sh read`.
 
 ## 5. Prove it
 
-Both must pass. Run them again after every change. `./lab.sh test 2` plays only case 2,
+All three must pass. Run them again after every change. `./lab.sh test 2` plays only case 2,
 and labs of different chapters can be tested at the same time:
 
 ```bash
@@ -152,11 +156,24 @@ and labs of different chapters can be tested at the same time:
 python3 <this skill>/scripts/check_lab.py <lab> --kit <Chapter-Kits>
 ```
 
+```bash
+python3 <this skill>/scripts/play.py <lab>
+```
+
+`lab.sh test` runs your own repair, so it can pass while the page's words are wrong.
+`play.py` is the learner: it types each `play.txt` in a real terminal, on a copy. It fails
+if a command isn't in `case.md`, if one in `case.md` was never typed, or if something
+else appears. The top of the script explains the lines of `play.txt`. In each one:
+
+- prove **every claim** of the text, also the fault itself. If a program "comes back
+  after a minute", end it, write `minute`, and look for it;
+- after the repair, wait again if something could undo it;
+- type what the learner sees, not what you know: take names and numbers from the output.
+
 After a change to the page itself, run `python3 -B tests/test_page.py` in this skill.
 
-Then be the learner: start each case, open the terminal, and type the hints word
-for word. `shell` needs a real terminal; without one, use `script -q /dev/null ./lab.sh shell`
-on a Mac. The tests don't see what stops a beginner. Look for:
+Then read each case as a beginner, next to what `play.py` saw. The tests don't see what
+stops a beginner. Look for:
 
 - a message or question that the text doesn't mention;
 - a command that waits, because the lab has no internet;

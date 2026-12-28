@@ -1,0 +1,13 @@
+> ./lab.sh shell client
+> curl http://server
+< Failed to connect|Could not connect
+> ssh server
+> ps | grep nginx
+! nginx: master
+> nginx
+> ps | grep nginx
+< nginx: master
+> exit
+> exit
+> ./lab.sh check
+< Solved

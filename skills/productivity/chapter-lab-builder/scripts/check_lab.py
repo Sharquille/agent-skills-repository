@@ -122,7 +122,7 @@ def check(lab, kit=None):
     for case in cases:
         text = (case / "case.md").read_text()
         say = lambda ok, words: need(ok, f"{case.name}: {words}")
-        for file in ("check.sh", "solve.sh"):
+        for file in ("check.sh", "solve.sh", "play.txt"):
             say((case / file).is_file(), f"{file} is missing")
         say(re.findall(r"^## (.+)$", text, re.M) == PARTS, "the parts must be " + ", ".join(PARTS))
         hints = re.findall(r"^(\d+)\. ", text.split("## Hints")[-1].split("## ")[0], re.M)
@@ -130,7 +130,7 @@ def check(lab, kit=None):
         steps = re.findall(r"^\d+\. (.+)$", text.split("## Your job")[-1].split("\n## ")[0], re.M)
         title = re.search(r"^# (.+)$", text, re.M)
         say(title and f"| {case.name.split('-')[0]}. {title[1]} |" in readme, "its title isn't in the table of README.md, as | 1. Title |")
-        say(all("Ctrl+X" in step for step in steps if "`nano " in step) and ("`nano " not in text or "Ctrl+X" in text), "nano is used, but not how to save and leave it: Ctrl+O and Enter, then Ctrl+X")
+        say(all("Ctrl+X" in step for step in steps if re.search(r"`[^`]*\bnano ", step)) and (not re.search(r"`[^`]*\bnano ", text) or "Ctrl+X" in text), "nano is used, but not how to save and leave it: Ctrl+O and Enter, then Ctrl+X")
         say(steps and [n for n, step in enumerate(steps) if "`./lab.sh check" in step] == [len(steps) - 1] and steps[-1].endswith("`"), "only the last step of Your job must be the check, and end with its command")
         for field in ["**In a real job:**"] + ["**On the exam:**"] * bool(exam or not kit):
             say(field in text, f"has no {field}")
