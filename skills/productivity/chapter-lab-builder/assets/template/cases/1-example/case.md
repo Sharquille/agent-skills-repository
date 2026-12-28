@@ -13,13 +13,13 @@ new exam: 4.4
 1. Go to the client, in this window. The line will then start with `client:~#`: `./lab.sh shell client`
 2. Try the site: `curl http://server`
 3. Go to the server: `ssh server`
-4. Find out why nobody answers there, with `ps`, and repair it. The website's program is `nginx`.
+4. Find out why nobody answers there, and repair it. The website's program is `nginx`, and `ps` shows what runs.
 5. Type `exit` until your own computer's name is back. Then see if it worked: `./lab.sh check`
 
 ## Hints
 
-1. Is the program that answers visitors running? `ps | grep nginx`
-2. Start it: `nginx`
+1. Task 4: Is the program that answers visitors running? Only this line of your own may appear: `ps | grep nginx`
+2. Task 4: Nobody started it. Its name is also the command: `nginx`
 
 ## Afterwards
 

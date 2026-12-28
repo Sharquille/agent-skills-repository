@@ -146,7 +146,7 @@ async function act(lab, action, value = "") {
 function home() {
   const todo = next(), done = all().filter(({ item }) => solved(item)).length, repeat = again();
   const page = [make("h2", {}, done ? "Your progress" : "Start here")];
-  if (!done) page.push(...prose("Something is wrong in every case, and you find out what.\n\n1. Read the complaint, and start the case.\n2. Do the tasks, one at a time. You type the commands in the **Terminal**." + (course.terminal ? " The button **Open the Terminal** opens it on the right machine." : "") + " Keep it next to this window.\n3. Stuck? Take a hint. The first ones are small.\n4. Check your work. Then the page explains what happened, and opens the next case."));
+  if (!done) page.push(...prose("Something is wrong in every case, and you find out what.\n\n1. Read the complaint, and start the case.\n2. Do the tasks, one at a time. You type the commands in the **Terminal**." + (course.terminal ? " The button **Open the Terminal** opens it on the right machine." : "") + " Keep it next to this window.\n3. Stuck? Every task has its own hints. The first one is small.\n4. Check your work. Then the page explains what happened, and opens the next case."));
   else page.push(make("p", {}, `You solved ${done} of ${count(all().length, "case")}.`));
   if (todo) page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => (todo.item.open || todo.lab.cases.some(solved) ? go(todo.lab.name, todo.item.number) : go(todo.lab.name)) },
     `${todo.item.open ? "Carry on with" : done ? "Next:" : "Start with"} ${short(todo.lab)}${todo.item.open || todo.lab.cases.some(solved) ? `, case ${todo.item.number}` : ""}`)));
@@ -192,12 +192,15 @@ function path(lab, item, reply) {
     const box = make("li", { class: n < at ? "done" : n > at ? "later" : "" }, top);
     if (n !== open) return box;
     const check = () => act(lab, "check", item.asks ? answer : "");
+    const hints = item.hints.filter((hint) => hint.task === n + 1), shown = hints.filter((hint) => hint.text);
+    const more = shown.length < hints.length && make("button", { type: "button", "data-key": "hint", disabled: Boolean(doing), onclick: () => act(lab, "hint", String(n + 1)) }, `Hint ${shown.length + 1} of ${hints.length}`);
     box.append(make("div", { class: "body" }, make("div", {}, ...line(n === last ? stay(lab, step) : step)),
-      n < last && make("div", { class: "buttons" }, make("button", { type: "button", class: "go", "data-key": "done", onclick: () => to(Math.max(at, n + 1), n + 1) }, "Done, next task")),
+      shown.length > 0 && make("ul", { id: "hints" }, ...shown.map((hint) => make("li", {}, ...line(hint.text)))),
+      n < last && make("div", { class: "buttons" }, make("button", { type: "button", class: "go", "data-key": "done", onclick: () => to(Math.max(at, n + 1), n + 1) }, "Done, next task"), more),
       n === last && make("div", { class: "buttons" },
         item.asks && make("label", {}, `Your answer (${item.asks})`, make("input", { id: "answer", autocomplete: "off", autocapitalize: "off", spellcheck: "false", maxlength: 100, value: answer,
           oninput: (event) => { answer = event.target.value; }, onkeydown: (event) => { if (event.key === "Enter") check(); } })),
-        make("button", { type: "button", class: "go", "data-key": "check", disabled: Boolean(doing), onclick: check }, "Check my work")),
+        make("button", { type: "button", class: "go", "data-key": "check", disabled: Boolean(doing), onclick: check }, "Check my work"), more),
       ...(n === last ? reply : [])));
     return box;
   }));
@@ -229,13 +232,11 @@ function casePage(lab, item) {
     return page;
   }
   const checking = doing?.action === "check" || mine?.action === "check";
-  const reply = !checking ? [] : [working(lab), trouble, mine?.checks.length > 0 && make("p", {}, mine.ok ? "Everything is as it should be:" : "This is how it should be at the end. What says Not yet isn't true yet:"), mine?.checks.length > 0 && checks(mine.checks), mine?.checks.length > 0 && !mine.ok && make("p", {}, "Click any task above to read it again, or take a hint below."),
+  const reply = !checking ? [] : [working(lab), trouble, mine?.checks.length > 0 && make("p", {}, mine.ok ? "Everything is as it should be:" : "This is how it should be at the end. What says Not yet isn't true yet:"), mine?.checks.length > 0 && checks(mine.checks), mine?.checks.length > 0 && !mine.ok && make("p", {}, "Click any task above to read it again. Each one has its own hints."),
     mine?.checks.length > 0 && !mine.ok && make("div", {}, ...line("Is the Terminal back at your own computer? Then go to the machine again first: " + item.steps[0].match(/`[^`]*`$/)))];
-  page.push(make("h3", {}, "Your tasks"), path(lab, item, reply), make("h3", {}, "Stuck?"));
-  if (item.hints.length) page.push(make("ol", { id: "hints" }, ...item.hints.map((hint) => make("li", {}, ...line(hint)))));
+  page.push(make("h3", {}, "Your tasks"), path(lab, item, reply));
   if (!checking) page.push(working(lab), trouble);
-  page.push(make("div", { class: "buttons" }, button(item.hints.length < item.of ? `Hint ${item.hints.length + 1} of ${item.of}` : "No more hints", "hint", "", item.hints.length < item.of ? {} : { disabled: true }),
-    button("Start again", "case", item.number), button("Stop the lab", "stop")));
+  page.push(make("div", { class: "buttons" }, button("Start again", "case", item.number), button("Stop the lab", "stop")));
   return page;
 }
 function chapterPage(lab) {

@@ -22,8 +22,8 @@ Doors can be shut.
 
 ## Hints
 
-1. First hint.
-2. Second hint: `ls`
+1. Task 1: First hint.
+2. Task 2: Second hint: `ls`
 
 ## Afterwards
 
@@ -83,13 +83,19 @@ class PageTest(unittest.TestCase):
         for secret in ("THE CAUSE", "First hint", "4.5 Rules"):
             self.assertNotIn(secret, everything)
         case = self.case()
-        self.assertEqual((case["asks"], case["of"], case["hints"]), ("NUMBER", 2, []))
+        self.assertEqual((case["asks"], case["hints"]), ("NUMBER", [{"task": 1, "text": ""}, {"task": 2, "text": ""}]))
         self.assertEqual(case["steps"], [f"Look, in the Terminal: `{self.lab}/lab.sh shell door`", "Give the number."])
         self.assertEqual((case["brief"], case["notes"]), ("Doors can be shut.", "1.1"))
 
         (self.lab / ".progress").write_text("1 1 1 100 0 0 0\n")
-        self.assertEqual(self.case()["hints"], ["First hint."])
+        self.assertEqual(self.case()["hints"], [{"task": 1, "text": "First hint."}, {"task": 2, "text": ""}])
+        (self.lab / ".progress").write_text("1 1 2 100 0 0 0\n")  # only the one for the second task
+        self.assertEqual([hint["text"] for hint in self.case()["hints"]], ["", "Second hint: `ls`"])
+        (self.lab / ".progress").write_text("1 1 2,1 100 0 0 0\n")
+        self.assertEqual([hint["text"] for hint in self.case()["hints"]], ["First hint.", "Second hint: `ls`"])
         self.assertNotIn("afterwards", self.case())
+        self.assertTrue(self.do("hint", "2")[1]["ok"])
+        self.assertEqual((self.lab / "said").read_text(), "hint\n2\n")  # it asks for that task
         (self.lab / ".progress").write_text("1 0 1 100 200 1 1\nnonsense\n")
         self.assertEqual((self.case()["afterwards"], self.case()["topics"]), ("THE CAUSE", ["4.5 Rules"]))
         (self.lab / ".progress").write_text("1 1 0 300 200 1 1\n")  # the learner plays it again
@@ -102,7 +108,7 @@ class PageTest(unittest.TestCase):
         self.assertEqual((self.lab / "said").read_text(), "check\n$(touch gone); 'x'\n")
         self.assertFalse((self.lab / "gone").exists())
         (self.lab / "said").unlink()
-        for action, value, lab in [("remove", "", "ch01-door"), ("shell", "door", "ch01-door"), ("case", "2", "ch01-door"), ("case", "*", "ch01-door"),
+        for action, value, lab in [("remove", "", "ch01-door"), ("shell", "door", "ch01-door"), ("case", "2", "ch01-door"), ("hint", "x", "ch01-door"), ("case", "*", "ch01-door"),
                                    ("check", "a\nb", "ch01-door"), ("check", "a" * 101, "ch01-door"), ("check", "7", "../ch01-door"), ("check", "7", "")]:
             self.assertIn(self.do(action, value, lab)[0], (400, 404), (action, value, lab))
         self.assertFalse((self.lab / "said").exists())

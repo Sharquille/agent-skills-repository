@@ -16,7 +16,7 @@ help() {
 
 	  case 1        start a case, always from a clean lab
 	  shell $(first)  go to a machine
-	  hint          one more hint
+	  hint          one more hint. For one task, such as task 3: hint 3
 	  check         did it work? If the case asks a question: check ANSWER
 	  where         where does this lab run, and is it running now?$([ ! -f reading.md ] || printf '\n  read          short reading: what the next version of the exam adds')
 	  stop          stop the lab and delete its machines
@@ -213,7 +213,8 @@ now() {
 	dir=$(echo cases/"$number"-*)
 }
 # note started|hint|solved keeps the learner's progress in .progress, one line per case:
-# case, open (1 = started and not solved since), hints, started, solved, hints when solved, times solved.
+# case, open (1 = started and not solved since), the numbers of its hints that were shown,
+# as in 1,3 or 0 for none, started, solved, how many hints when solved, times solved.
 note() {
 	[ -f .progress ] || : >.progress
 	awk -v this="$number" -v what="$1" -v count="${2:-0}" -v now="$(date +%s)" '
@@ -223,7 +224,7 @@ note() {
 			if (what == "started") { open = 1; hints = 0; started = now }
 			if (what == "hint") hints = count
 			if (what == "solved" && open) { open = 0; solved = now; needed = count; times++ }
-			print this, open + 0, hints + 0, started + 0, solved + 0, needed + 0, times + 0
+			print this, open + 0, hints == "" ? 0 : hints, started + 0, solved + 0, needed + 0, times + 0
 		}' .progress >.progress.new
 	mv .progress.new .progress
 }
@@ -240,7 +241,7 @@ case)
 	begin "${2:-1}"
 	now
 	note started
-	printf '\n%s\n\n%s\n\n%s\n\nStuck? Open a second window on your computer, and type:\n     %s hint\n' "$(sed -n 's/^# //p' "$dir/case.md" | head -1)" "$(part Complaint)" "$(part 'Your job')" "$me"
+	printf '\n%s\n\n%s\n\n%s\n\nStuck? Open a second window on your computer. For a hint about task 2, type:\n     %s hint 2\n' "$(sed -n 's/^# //p' "$dir/case.md" | head -1)" "$(part Complaint)" "$(part 'Your job')" "$me"
 	;;
 shell)
 	name=${2:-$(first)}
@@ -249,16 +250,20 @@ shell)
 	;;
 hint)
 	now
-	line=$(part Hints | awk -v want=$((hints + 1)) '/^[0-9]+\. / { on = $0 + 0 == want } on')
-	[ -n "$line" ] || { echo "That was the last hint."; exit 0; }
-	echo "$number $((hints + 1))" >.now
-	note hint $((hints + 1))
-	echo "$line"
+	# The first one that wasn't shown yet, of all hints or of one task.
+	line=$(part Hints | awk -v shown=",$hints," -v task="${2:-}" '
+		/^[0-9]+\. / { on = !found && !index(shown, "," $0 + 0 ",") && (task == "" || $3 == task ":"); if (on) found = 1 } on')
+	[ -n "$line" ] || { echo "There are no more hints${2:+ for task $2}."; exit 0; }
+	hints=$([ "$hints" = 0 ] || echo "$hints,")${line%%.*}
+	echo "$number $hints" >.now
+	note hint "$hints"
+	echo "${line#*. }"
 	;;
 check)
 	now
 	box "$(first)" >/dev/null # says so if the lab has stopped
-	if checked "${2:-}"; then note solved "$hints"; printf '\nSolved. Hints used: %s.\n\n%s\n' "$hints" "$(part Afterwards)"; else printf '\nNot solved yet. The machines are still on. To go back to one:\n     %s shell %s\nFor a hint:\n     %s hint\n' "$me" "$(first)" "$me"; exit 1; fi
+	used=$([ "$hints" = 0 ] && echo 0 || echo "$hints" | tr , '\n' | grep -c .)
+	if checked "${2:-}"; then note solved "$used"; printf '\nSolved. Hints used: %s.\n\n%s\n' "$used" "$(part Afterwards)"; else printf '\nNot solved yet. The machines are still on. To go back to one:\n     %s shell %s\nFor a hint:\n     %s hint\n' "$me" "$(first)" "$me"; exit 1; fi
 	;;
 where)
 	echo "This lab runs on ${LAB_PLACE:-this computer}, with Docker $(docker version -f '{{.Server.Version}}')."

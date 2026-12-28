@@ -106,12 +106,17 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
   the end of the line, after a colon. Write `./lab.sh`: the learner sees the full
   path, on a line of its own;
 - has one thing to do per step, because the page opens one step at a time. Start with
-  what to do, and explain after it. Every step names the machine, the goal, and the
-  command, tool or file to use ("with `usermod`"). What to conclude from it, and the full
-  command, are for the learner and the hints. "Find out what is wrong" alone leaves
-  people lost. A step that opens `nano` says how to save and leave.
+  what to do, and explain after it. A step that opens `nano` says how to save and leave.
   The last step is the check, and only that one: the page puts its button there;
-- has hints from a gentle question to the full command, so nobody gets stuck. Give full
+- keeps to the middle between lost and spoon-fed. Every step says the goal and names the
+  tool or file ("with `usermod`"), and how to see that it worked, if that isn't plain.
+  "Find out what is wrong" alone leaves people lost. The full command is in the step only
+  for going to a machine, a first look that shows the problem, opening a file, and what
+  exists only in this lab. What finds the cause or repairs it is in the hints, and so is a
+  command that an earlier step already gave;
+- has hints for each task: `1. Task 3: ...`. The first is a gentle question or idea, the
+  last has the full command, so nobody gets stuck. The page shows them at their own task,
+  and in the Terminal it is `./lab.sh hint 3`. Give full
   paths for files that the learner changes or deletes: somebody will type them on their
   own computer;
 - checks the **result** from the user's side, plus one line that catches the shortcut (switching the protection off, copying the old key). It looks at the thing itself, not at a name or comment that anyone can change;

@@ -39,19 +39,20 @@ def progress(lab):
     file, found = lab / ".progress", {}
     for line in file.read_text().splitlines() if file.is_file() else []:
         words = line.split()
-        if len(words) == 7 and all(w.isdigit() for w in words):
-            found[int(words[0])] = dict(zip(PROGRESS, map(int, words[1:])))
+        if len(words) == 7 and all(w.isdigit() for w in words[:2] + words[3:]) and re.fullmatch(r"\d+(,\d+)*", words[2]):
+            found[int(words[0])] = {**dict(zip(PROGRESS, (int(w.partition(",")[0]) for w in words[1:]))), "hints": [int(n) for n in words[2].split(",") if n != "0"]}
     return found
 
 
 def case(lab, folder, done):
     title, head, part = parts((folder / "case.md").read_text())
     number = int(folder.name.split("-")[0])
-    state = done.get(number, dict.fromkeys(PROGRESS, 0))
+    state = done.get(number, {**dict.fromkeys(PROGRESS, 0), "hints": []})
     command = SERVER + str(lab / "lab.sh").replace(str(Path.home()), "~", 1)
     say = lambda name: part.get(name, "").replace("./lab.sh", command)
     job = say("Your job").replace("in this window", "in the Terminal")
-    hints = [h.strip() for h in re.split(r"^\d+\. ", say("Hints"), flags=re.M) if h.strip()]
+    # Each hint belongs to a task. The page gets the text of those that the learner asked for.
+    hints = [{"task": int(h[2]), "text": h[3].strip() if int(h[1]) in state["hints"] else ""} for h in re.finditer(r"^(\d+)\. Task (\d+): (.*(?:\n(?!\d+\. ).*)*)", say("Hints"), re.M)]
     # Every case has numbered steps, and the last one is the check, for which the page has a button.
     steps = [" ".join(s.split()) for s in re.findall(r"^\d+\. (.+)$", job, re.M)]
     brief = "\n\n".join(p for p in re.split(r"\n\s*\n", re.sub(r"^\d+\. .+$", "\n", job, flags=re.M)) if p.strip())
@@ -60,7 +61,7 @@ def case(lab, folder, done):
         steps[-1] = re.sub(f",? in place of {re.escape(last[2])}$", "", last[1]) + "."
     notes = re.search(r"^sections: (.+)$", head, re.M)
     page = {**state, "number": number, "title": title, "complaint": say("Complaint"), "brief": brief, "steps": steps, "asks": last[2] if last else "", "notes": notes[1] if notes else "",
-            "hints": hints[:state["hints"]], "of": len(hints)}  # only the hints that the learner asked for
+            "hints": hints}
     if state["times"]:  # what the case was about would give it away before that
         topics = re.search(r"^objectives: (.+)$", head, re.M)
         page["topics"] = topics[1].split("; ") if topics else []
@@ -185,8 +186,8 @@ class Page(BaseHTTPRequestHandler):
             return self.answer(terminal(lab, value))
         if self.path != "/api/do" or not lab or action not in ACTIONS:
             return self.wrong(404, "There is nothing here.")
-        value = value.strip() if action in ("case", "check") else ""
-        if len(value) > 100 or not value.isprintable() or (action == "case" and not (value.isdecimal() and list(lab.glob(f"cases/{int(value)}-*/case.md")))):
+        value = value.strip() if action in ("case", "check", "hint") else ""
+        if len(value) > 100 or not value.isprintable() or (action == "hint" and not re.fullmatch("[0-9]*", value)) or (action == "case" and not (value.isdecimal() and list(lab.glob(f"cases/{int(value)}-*/case.md")))):
             return self.wrong(400, "That can't be right.")
         if action == "where":  # it only looks, so it may happen beside something else
             return self.answer(run(lab, action, ""))

@@ -125,9 +125,14 @@ def check(lab, kit=None):
         for file in ("check.sh", "solve.sh", "play.txt"):
             say((case / file).is_file(), f"{file} is missing")
         say(re.findall(r"^## (.+)$", text, re.M) == PARTS, "the parts must be " + ", ".join(PARTS))
-        hints = re.findall(r"^(\d+)\. ", text.split("## Hints")[-1].split("## ")[0], re.M)
-        say(len(hints) >= 2 and hints == [str(n + 1) for n in range(len(hints))], "needs at least two hints, numbered from 1")
+        hints = re.findall(r"^(\d+)\. (?:Task (\d+): )?", text.split("## Hints")[-1].split("## ")[0], re.M)
+        say(len(hints) >= 2 and [n for n, _ in hints] == [str(n + 1) for n in range(len(hints))], "needs at least two hints, numbered from 1")
         steps = re.findall(r"^\d+\. (.+)$", text.split("## Your job")[-1].split("\n## ")[0], re.M)
+        helped = [int(task or 0) for _, task in hints]
+        say(helped == sorted(helped) and all(0 < task <= len(steps) for task in helped), "every hint must say its task, in the order of the tasks, as in: 1. Task 2: ...")
+        alone = [n for n, step in enumerate(steps[1:-1], 2) if not re.search(r": `[^`]+`$", step)]
+        say(all(n in helped for n in alone), f"a task without its command needs a hint: {[n for n in alone if n not in helped]}")
+        say(alone or "./lab.sh check`" not in (steps or [""])[-1], "gives every command away, so nothing is left to work out")
         title = re.search(r"^# (.+)$", text, re.M)
         say(title and f"| {case.name.split('-')[0]}. {title[1]} |" in readme, "its title isn't in the table of README.md, as | 1. Title |")
         say(all("Ctrl+X" in step for step in steps if re.search(r"`[^`]*\bnano ", step)) and (not re.search(r"`[^`]*\bnano ", text) or "Ctrl+X" in text), "nano is used, but not how to save and leave it: Ctrl+O and Enter, then Ctrl+X")
