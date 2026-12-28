@@ -81,7 +81,7 @@ its title: `# <Course> labs`, then what the labs are and how to start `./page.sh
 | `cases/<n>-<slug>/case.md` | `sections: 3.1, 3.2`, `objectives: 1.4 Hashing; 1.4 Salting` (optional without an exam), `new exam:` (step 4), then Complaint, Your job, Hints, Afterwards, Ways. If the learner reads a recording of network traffic, also `recording: client wire.pcap`, the machine and the file: then the page gets a button that opens it in Wireshark |
 | `cases/<n>-<slug>/break.sh` | Puts the fault in. Random answers go in `.answer` |
 | `cases/<n>-<slug>/check.sh` | One `want "<what must be true>" <command>` per line |
-| `cases/<n>-<slug>/solve.sh` | The repair from the hints, and `answer=` |
+| `cases/<n>-<slug>/solve.sh` | The repair from the steps, and `answer=` |
 | `cases/<n>-<slug>/shortcut.sh` | A repair that looks right but isn't. `./lab.sh test` proves that the check refuses it |
 | `cases/<n>-<slug>/play.txt` | What the learner types, taken word for word from the steps and hints, and what must then appear. `scripts/play.py` types it: see step 5 |
 | `reading.md` | Optional. What the next exam adds to this chapter: see step 4 |
@@ -95,27 +95,31 @@ use only what every system has there, and do the rest (`shuf`, `date -d`) with `
 - When the case asks a question, `break.sh` picks a random answer and writes it to
   `.answer`. The last step ends with `./lab.sh check ADDRESS`, one word in capitals for
   what is asked. `check.sh` compares: `want "The right address" test "$answer" = "$(cat .answer)"`.
-- `solve.sh` does what the hints say, and sets `answer=`, empty if there is no question.
+- `solve.sh` does what the steps say, and sets `answer=`, empty if there is no question.
 
 Three to five cases, easiest first, or two if the chapter has only two decisions. Each case:
 
 - comes from a TEST MOVE line, and names its section and exam topic;
 - opens with a **complaint** in the words of a colleague or customer, which may be wrong;
-- never names the cause before the hints do: not in the title, the text or a step;
+- never names the cause before the learner could have seen it: not in the title, the text or an earlier step;
 - says in every step which machine or window it is for, and puts the command at
   the end of the line, after a colon. Write `./lab.sh`: the learner sees the full
   path, on a line of its own;
 - has one thing to do per step, because the page opens one step at a time. Start with
-  what to do, and explain after it. A step that opens `nano` says how to save and leave.
-  The last step is the check, and only that one: the page puts its button there;
-- keeps to the middle between lost and spoon-fed. Every step says the goal and names the
-  tool or file ("with `usermod`"), and how to see that it worked, if that isn't plain.
-  "Find out what is wrong" alone leaves people lost. The full command is in the step only
-  for going to a machine, a first look that shows the problem, opening a file, and what
-  exists only in this lab. What finds the cause or repairs it is in the hints, and so is a
-  command that an earlier step already gave;
-- has hints for each task: `1. Task 3: ...`. The first is a gentle question or idea, the
-  last has the full command, so nobody gets stuck. The page shows them at their own task,
+  what to do, and explain after it. The command comes last, so what must happen after it,
+  such as `exit`, goes at the start of the next step. The step with the last change in
+  `nano` says how to save and leave. The last step is the check, and only that one: the page puts its button there;
+- gives the full command in every step, also in one that repeats an earlier step. These are
+  study labs: people learn a command by using it. So each step also says why it is needed,
+  what an unknown option means, and what to look for in the answer. A command alone teaches
+  copying, and "find out what is wrong" alone leaves people lost. Nobody should have to
+  look anything up elsewhere;
+- leaves to the learner what they found: the command has a word in capitals there (NAME,
+  PORT, GROUP), the step says what goes in its place, and a hint leads to the answer;
+- gives a line for a file its own step, after the step that opens the file. Only a step that
+  asks the learner to think has no command;
+- has at least two hints: `1. Task 3: ...`. A hint explains what people misread, or what to
+  do when it didn't work. It doesn't repeat the command. The page shows it at its own task,
   and in the Terminal it is `./lab.sh hint 3`. Give full
   paths for files that the learner changes or deletes: somebody will type them on their
   own computer;
@@ -125,7 +129,7 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
   can compare them with what they typed. The page and `./lab.sh ways` show them only when the
   case is solved. Each has a name after `###`, a line that says **when** it is the better
   choice (one file or thousands, by hand or in a script, no editor), and a list with its
-  commands. The first way is that of the hints. A short command isn't always better: say what
+  commands. The first way is that of the steps. A short command isn't always better: say what
   a fast way misses or risks. Say what a cryptic piece does. The first line names the machine,
   and so does each line where it changes: `- On **pc**, ...` or `- On your own computer, ...`;
 - mentions `./lab.sh wireshark` in Your job if it has a recording, and has a way that uses

@@ -32,6 +32,7 @@ function line(text) { // a command at the end of a line gets a box of its own, w
   const machine = command[2].match(/lab\.sh shell ([a-z0-9-]+)$/);
   return [...words(command[1] + ":"), make("div", { class: "command" }, make("code", {}, command[2]),
     machine && course.terminal && opener(place[0], machine[1]), on[place[0]] && /lab\.sh wireshark$/.test(command[2]) && shark(place[0]),
+    on[place[0]] && /lab\.sh screen$/.test(command[2]) && screen(place[0]),
     make("button", { type: "button", "aria-label": "Copy the command " + command[2], onclick: () => copy(command[2]) }, "Copy"))];
 }
 function prose(text) {
@@ -51,11 +52,12 @@ function prose(text) {
 // A new Terminal window, already on that machine.
 const opener = (lab, machine) => make("button", { type: "button", "data-key": `terminal ${lab} ${machine}`, onclick: () => openApp(lab, "terminal", machine) }, "Open the Terminal");
 const shark = (lab) => make("button", { type: "button", disabled: Boolean(doing), "data-key": "wireshark " + lab, onclick: () => openApp(lab, "wireshark") }, "Open in Wireshark");
+const screen = (lab) => make("button", { type: "button", disabled: Boolean(doing), "data-key": "screen " + lab, onclick: () => openApp(lab, "screen") }, "Open Windows");
 async function openApp(lab, action, value = "") {
   let said;
-  if (action === "wireshark") { doing = { lab, action }; result = null; draw(); } // it has to fetch the recording first
+  if (action !== "terminal") { doing = { lab, action }; result = null; draw(); } // it has to fetch something first
   try { said = await call("api/do", { lab, action, value }); } catch (problem) { said = { ok: false, said: problem.message }; }
-  if (action === "wireshark") doing = null;
+  if (action !== "terminal") doing = null;
   if (!said.ok && !lost) result = { lab, action, ok: false, said: said.said, checks: [] };
   draw();
 }
@@ -64,11 +66,14 @@ async function copy(text) {
     const box = make("textarea", {}, text); // when the browser doesn't allow the first way
     document.body.append(box); box.select(); document.execCommand("copy"); box.remove();
   }
+  const item = course.labs.find((lab) => lab.name === place[0])?.cases.find((one) => String(one.number) === place[1]);
+  $("copied").textContent = item && onWindows(item) ? "Copied. In Windows, paste it with Command and V." : "Copied. Paste it in the Terminal.";
   $("copied").hidden = false;
   clearTimeout(copy.timer);
   copy.timer = setTimeout(() => { $("copied").hidden = true; }, 2500);
 }
 
+const onWindows = (item) => /lab\.sh screen`$/.test(item.steps[0]);
 const now = () => Date.now() / 1000;
 const day = (seconds) => new Date(seconds * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
@@ -137,6 +142,7 @@ async function act(lab, action, value = "") {
   doing = null;
   await refresh().catch(() => {});
   if (action !== "hint" && action !== "stop" && !lost) await look(lab.name);
+  if (action === "case") for (const name of Object.keys(on)) if (on[name] && name !== lab.name) look(name); // Windows stops the others
   if (location.hash !== from) return; // the learner has gone on already
   // What is new must be in sight.
   if (action === "case") scrollTo(0, 0);
@@ -148,7 +154,7 @@ async function act(lab, action, value = "") {
 function home() {
   const todo = next(), done = all().filter(({ item }) => solved(item)).length, repeat = again();
   const page = [make("h2", {}, done ? "Your progress" : "Start here")];
-  if (!done) page.push(...prose("Something is wrong in every case, and you find out what.\n\n1. Read the complaint, and start the case.\n2. Do the tasks, one at a time. You type the commands in the **Terminal**." + (course.terminal ? " The button **Open the Terminal** opens it on the right machine, and windows that you no longer use close when you start another case." : "") + " Keep it next to this window.\n3. Stuck? Every task has its own hints. The first one is small.\n4. Check your work. Then the page explains what happened, shows other ways to do it, and opens the next case."));
+  if (!done) page.push(...prose("Something is wrong in every case, and you find out what.\n\n1. Read the complaint, and start the case.\n2. Do the tasks, one at a time. Each says what the command does, and you type it in the **Terminal**." + (course.terminal ? " The button **Open the Terminal** opens it on the right machine, and windows that you no longer use close when you start another case." : "") + " Keep it next to this window.\n3. Stuck? Many tasks have a hint, for when it doesn't do what you expect.\n4. Check your work. Then the page explains what happened, shows other ways to do it, and opens the next case."));
   else page.push(make("p", {}, `You solved ${done} of ${count(all().length, "case")}.`));
   if (todo) page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => (todo.item.open || todo.lab.cases.some(solved) ? go(todo.lab.name, todo.item.number) : go(todo.lab.name)) },
     `${todo.item.open ? "Carry on with" : done ? "Next:" : "Start with"} ${short(todo.lab)}${todo.item.open || todo.lab.cases.some(solved) ? `, case ${todo.item.number}` : ""}`)));
@@ -164,7 +170,7 @@ function home() {
   return page;
 }
 function working(lab) {
-  const saying = { case: "Setting up. The first time takes a minute.", check: "Checking your work.", hint: "Getting the hint.", stop: "Stopping the lab.", wireshark: "Getting the recording. Wireshark opens in a moment." };
+  const saying = { case: "Setting up. The first time takes a minute.", check: "Checking your work.", hint: "Getting the hint.", stop: "Stopping the lab.", wireshark: "Getting the recording. Wireshark opens in a moment.", screen: "Windows opens in a new tab in a moment." };
   return doing && doing.lab === lab.name && make("p", { class: "working", role: "status" }, saying[doing.action]);
 }
 // The step the learner is at. It is only for the eye, so the browser keeps it, for this attempt.
@@ -228,7 +234,7 @@ function casePage(lab, item) {
     page.push(working(lab), trouble);
     if (mine?.action === "check" && mine.checks.length) page.push(checks(mine.checks));
     page.push(make("div", { class: "after" }, make("h3", {}, `Solved, with ${item.needed ? count(item.needed, "hint") : "no hints"}`), ...prose(item.afterwards), item.topics.length > 0 && make("p", { class: "where" }, "Exam topics: " + item.topics.join(", "))));
-    if (item.ways.length) page.push(make("h3", {}, "Ways to do it"), make("p", {}, "Compare them with what you typed. To try one, do this case again."), ways(lab, item));
+    if (item.ways.length) page.push(make("h3", {}, "Ways to do it"), make("p", {}, "Compare them with what you did. To try one, do this case again."), ways(lab, item));
     page.push(make("div", { class: "buttons" },
       make("button", { type: "button", class: "go", onclick: () => { go(lab.name, ...(then ? [then.number] : [])); if (!then && on[lab.name] && !on[lab.name].eve) act(lab, "stop"); } }, then ? `Next: case ${then.number}, ${then.title}` : `Finish ${short(lab)}`),
       button("Do this case again", "case", item.number), on[lab.name] && button("Stop the lab", "stop")));
@@ -237,14 +243,15 @@ function casePage(lab, item) {
   if (item.brief) page.push(make("div", { class: "note" }, ...prose(item.brief)));
   if (!here) {
     const other = on[lab.name] && lab.cases.find((one) => one !== item && one.open && !solved(one) && one.started > item.started);
-    page.push(other && make("p", {}, `This stops case ${other.number}, which you haven't finished.`), make("p", {}, `${count(item.steps.length, "task")}. In your notes: ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}.`),
+    const others = Object.keys(on).filter((name) => on[name] && !on[name].eve && name !== lab.name && (onWindows(item) || onWindows(course.labs.find((one) => one.name === name).cases[0])));
+    page.push(others.length > 0 && make("p", {}, `Windows needs the server for itself. So this stops ${others.map((name) => short(course.labs.find((one) => one.name === name))).join(" and ")}, and a case that is open there starts from the beginning next time.`), other && make("p", {}, `This stops case ${other.number}, which you haven't finished.`), make("p", {}, `${count(item.steps.length, "task")}. In your notes: ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}.`),
       make("div", { class: "buttons" }, button(item.open ? "Start this case again" : "Start this case", "case", item.number, { class: "go" })),
       item.open && make("p", { class: "where" }, "The machines of this case are off. It starts from the beginning."), working(lab), trouble);
     return page;
   }
   const checking = doing?.action === "check" || mine?.action === "check";
   const reply = !checking ? [] : [working(lab), trouble, mine?.checks.length > 0 && make("p", {}, mine.ok ? "Everything is as it should be:" : "This is how it should be at the end. What says Not yet isn't true yet:"), mine?.checks.length > 0 && checks(mine.checks), mine?.checks.length > 0 && !mine.ok && make("p", {}, "Click any task above to read it again. Each one has its own hints."),
-    mine?.checks.length > 0 && !mine.ok && make("div", {}, ...line("Is the Terminal back at your own computer? Then go to the machine again first: " + item.steps[0].match(/`[^`]*`$/)))];
+    mine?.checks.length > 0 && !mine.ok && make("div", {}, ...line((onWindows(item) ? "Did you close the tab with Windows? Then open it again: " : "Is the Terminal back at your own computer? Then go to the machine again first: ") + item.steps[0].match(/`[^`]*`$/)))];
   page.push(make("h3", {}, "Your tasks"), path(lab, item, reply));
   if (!checking) page.push(working(lab), trouble);
   page.push(make("div", { class: "buttons" }, button("Start again", "case", item.number), button("Stop the lab", "stop")));
@@ -290,7 +297,7 @@ function onNow() {
   return Object.entries(on).filter(([, state]) => state).map(([name, state]) => {
     const lab = course.labs.find((one) => one.name === name), item = lab.cases.reduce((a, b) => (b.started > a.started ? b : a));
     return make("p", {}, make("span", {}, "On now: ", make("a", { href: `#${name}/${item.number}` }, `${short(lab)}, case ${item.number}`), state.eve ? ", in EVE-NG" : `, on ${state.place}`),
-      course.terminal && opener(name, item.steps[0].match(/shell ([a-z0-9-]+)`$/)[1]), item.recording && shark(name),
+      onWindows(item) ? screen(name) : course.terminal && opener(name, item.steps[0].match(/shell ([a-z0-9-]+)`$/)[1]), item.recording && shark(name),
       state.eve ? "To stop it, go to EVE-NG: More actions, Stop all nodes." : make("button", { type: "button", disabled: Boolean(doing), "data-key": "stop " + name, onclick: () => act(lab, "stop") }, "Stop"));
   });
 }

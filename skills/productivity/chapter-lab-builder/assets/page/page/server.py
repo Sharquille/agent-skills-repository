@@ -3,7 +3,8 @@
 It listens on this computer only. It reads the labs next to it, and the only
 programs it starts are their lab.sh files, with one of the ACTIONS below, and on a
 Mac the Terminal, on one of the lab's machines. It also closes those Terminal windows
-when nobody uses them any more, and never another one. lab.sh itself can open Wireshark.
+when nobody uses them any more, and never another one. lab.sh itself can open Wireshark, and
+the screen of a Windows machine in the browser.
 """
 import json, os, re, shlex, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 HERE = Path(__file__).resolve().parent
 LABS = HERE.parent
 FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/page.js": ("page.js", "text/javascript")}
-ACTIONS = {"case": 300, "hint": 30, "check": 90, "stop": 60, "where": 20, "wireshark": 60}  # seconds each may take
+ACTIONS = {"case": 300, "hint": 30, "check": 90, "stop": 60, "where": 20, "wireshark": 60, "screen": 60}  # seconds each may take
 FIRST = int(os.environ.get("LABS_PORT", 8111))  # the tests use their own, so they never answer a page that is open
 PORTS = range(FIRST, FIRST + 9)
 IDLE = int(os.environ.get("LABS_IDLE", 8 * 3600))  # like the labs: nobody uses it, so it stops

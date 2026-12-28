@@ -88,6 +88,12 @@ class Play(unittest.TestCase):
         self.assertIn("in the way 'In one go': expected: Solved", said)
         self.assertNotIn("By hand", said)  # that one was typed already
 
+    def test_a_way_that_was_typed_with_a_word_filled_in(self):
+        # A second time, this command would break the case. So it passes only if nobody types it again.
+        case = CASE.replace("2. Look: `echo", "2. Type `mkdir NAME || touch broken`, and look: `echo").replace("**, look: `echo number 42`", "**, look: `mkdir once || touch broken`")
+        ended, said = self.play(GOOD.replace("> exit", "work NAME = echo once\n> mkdir {NAME} || touch broken\n> exit"), case)
+        self.assertEqual(ended, 0, said)
+
     def test_a_way_with_its_own_lines(self):
         more = "way In one go\nwindow box\n> echo number 42; echo number 42\n"
         self.assertEqual(self.play(GOOD + more)[0], 0)

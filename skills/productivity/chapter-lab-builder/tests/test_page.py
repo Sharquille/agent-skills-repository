@@ -143,6 +143,34 @@ class PageTest(unittest.TestCase):
         self.assertFalse(said["ok"])
         self.assertEqual(Path(said["said"].split("with it: ")[1].splitlines()[0]).read_bytes(), b"a\nb\r\0c")
 
+    def test_opens_the_screen_of_windows(self):
+        shutil.copy(PAGE.parent / "template/lab.sh", self.lab / "lab.sh")
+        bin = self.folder / "bin"
+        bin.mkdir()
+        (bin / "docker").write_text("#!/bin/sh\nexit 1\n")  # so the lab is on a server
+        (bin / "open").write_text(f'#!/bin/sh\necho "$1" >"{self.folder}/opened"\n')
+        (bin / "ssh").write_text(f'''#!/bin/sh
+case "$*" in
+*127.0.0.1:8121:*) exit 255 ;; # another program has that port
+*-L*) echo "$*" >"{self.folder}/tunnel" ;;
+*) cat "{self.folder}/socket" ;;
+esac
+''')
+        for name in ("docker", "open", "ssh"):
+            (bin / name).chmod(0o755)
+        (self.lab / "machines").write_text("windows windows 4700 lan=10.9.0.10 +windows\n")
+        self.page("stop")
+        self.start(PATH=f"{bin}:/usr/bin:/bin:/usr/sbin:/sbin", PYTHON=sys.executable)
+        self.assertFalse(self.do("screen")[1]["ok"])  # the lab isn't on
+        self.assertFalse((self.folder / "opened").exists())
+        (self.folder / "socket").write_text("/home/me/screen.sock\n")
+        said = self.do("screen", "; ls")[1]
+        self.assertEqual((said["ok"], said["said"].splitlines()[-1]), (True, "Windows opens in your browser, at http://127.0.0.1:8122/"))
+        self.assertEqual((self.folder / "opened").read_text(), "http://127.0.0.1:8122/\n")
+        self.assertIn("-L 127.0.0.1:8122:/home/me/screen.sock eve-ng sleep 20", (self.folder / "tunnel").read_text())
+        said = subprocess.run([self.lab / "lab.sh"], capture_output=True, text=True).stdout
+        self.assertRegex(said, r"\n  screen +open Windows in your browser\n")
+
     def test_runs_only_lab_commands(self):
         self.assertEqual(self.do("check", "7"), (200, {"ok": True, "said": "ok       It is shut", "checks": [{"ok": True, "words": "It is shut"}]}))
         self.assertFalse(self.do("check", "8")[1]["ok"])

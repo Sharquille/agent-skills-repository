@@ -12,7 +12,7 @@ reading page and the "new exam:" lines.
 import argparse, ipaddress, json, re
 from pathlib import Path
 
-MOST_MACHINES, MOST_MEMORY = 5, 512  # MB
+MOST_MACHINES, MOST_MEMORY, MOST_WINDOWS = 5, 512, 5000  # MB
 PARTS = ["Complaint", "Your job", "Hints", "Afterwards", "Ways"]
 SKILL = Path(__file__).resolve().parent.parent
 TEMPLATE = SKILL / "assets/template"
@@ -32,7 +32,7 @@ def machines(lab):
                 [ipaddress.IPv4Address(w.split("=", 1)[1]) for w in rest if "=" in w]
             except ValueError:
                 right = False
-            if not right or any("=" not in w and w != "+router" for w in rest):
+            if not right or any("=" not in w and w not in ("+router", "+windows") for w in rest):
                 raise SystemExit(f"WRONG: I don't understand this line in machines: {line}")
             yield name, image, int(memory), cables, [w for w in rest if w[0] == "+" or w.startswith("via=")]
 
@@ -85,8 +85,10 @@ def check(lab, kit=None):
 
     boxes = list(machines(lab))
     need(len(boxes) <= MOST_MACHINES, f"{len(boxes)} machines; the most is {MOST_MACHINES}")
-    memory = sum(b[2] for b in boxes)
-    need(memory <= MOST_MEMORY, f"{memory} MB of memory; the most is {MOST_MEMORY}")
+    windows = boxes[0][0] if "+windows" in boxes[0][4] else None  # then its cases are clicks, not commands
+    need(all("+windows" not in b[4] for b in boxes[1:]), "a machine with Windows must be the first, and the only one")
+    memory = sum(b[2] for b in boxes if b[0] != windows)
+    need(memory <= MOST_MEMORY and (not windows or boxes[0][2] <= MOST_WINDOWS), f"{memory} MB of memory; the most is {MOST_MEMORY}, and {MOST_WINDOWS} for Windows")
     addresses = [a for b in boxes for a in b[3].values()]
     need(len(addresses) == len(set(addresses)), "two machines have the same address")
     for a in addresses:
@@ -112,7 +114,9 @@ def check(lab, kit=None):
     need([int(c.name.split("-")[0]) for c in cases] == list(range(1, len(cases) + 1)), "the cases aren't numbered 1, 2, 3")
     exam = json.loads((kit / "hub.json").read_text()).get("exam") if kit else None
     known, new = topics(kit) if kit else {}, new_topics(exam)
-    if new:
+    if new and any(other.parent != lab for other in lab.parent.glob(lab.name.split("-")[0] + "-*/reading.md")):
+        need(not (lab / "reading.md").exists(), "another lab of this chapter has the reading.md already")
+    elif new:
         check_reading(lab, new, need)
     elif kit:
         need(not (lab / "reading.md").exists(), "reading.md is only for an exam that has a successor; remove it")
@@ -122,17 +126,18 @@ def check(lab, kit=None):
     for case in cases:
         text = (case / "case.md").read_text()
         say = lambda ok, words: need(ok, f"{case.name}: {words}")
-        for file in ("check.sh", "solve.sh", "play.txt"):
+        for file in ["check.sh", "solve.sh"] + ["play.txt"] * (not windows):
             say((case / file).is_file(), f"{file} is missing")
         say(re.findall(r"^## (.+)$", text, re.M) == PARTS, "the parts must be " + ", ".join(PARTS))
-        hints = re.findall(r"^(\d+)\. (?:Task (\d+): )?", text.split("## Hints")[-1].split("## ")[0], re.M)
-        say(len(hints) >= 2 and [n for n, _ in hints] == [str(n + 1) for n in range(len(hints))], "needs at least two hints, numbered from 1")
+        hints = re.findall(r"^(\d+)\. (?:Task (\d+): )?(.*)$", text.split("## Hints")[-1].split("## ")[0], re.M)
+        say(len(hints) >= 2 and [n for n, *_ in hints] == [str(n + 1) for n in range(len(hints))], "needs at least two hints, numbered from 1")
         steps = re.findall(r"^\d+\. (.+)$", text.split("## Your job")[-1].split("\n## ")[0], re.M)
-        helped = [int(task or 0) for _, task in hints]
+        helped = [int(task or 0) for _, task, _ in hints]
         say(helped == sorted(helped) and all(0 < task <= len(steps) for task in helped), "every hint must say its task, in the order of the tasks, as in: 1. Task 2: ...")
-        alone = [n for n, step in enumerate(steps[1:-1], 2) if not re.search(r": `[^`]+`$", step)]
-        say(all(n in helped for n in alone), f"a task without its command needs a hint: {[n for n in alone if n not in helped]}")
-        say(alone or "./lab.sh check`" not in (steps or [""])[-1], "gives every command away, so nothing is left to work out")
+        command = re.compile(r": `[^`]+`$")
+        alone = [n for n, step in enumerate(steps, 1) if not command.search(step)]
+        only = [n for n in alone if n not in helped or any(int(task or 0) == n and command.search(words) for _, task, words in hints)]
+        say(windows or not only, f"a task needs its full command at the end, after a colon, and not only in a hint: {only}. If it only asks to think, give it a hint without a command")
         found = re.split(r"^### ", text.partition("\n## Ways\n")[2], flags=re.M)[1:]
         say(len(found) >= 2, "Ways needs at least two ways to do it, each with its name after ###")
         for way in found:
@@ -145,7 +150,8 @@ def check(lab, kit=None):
             "a case with a recording needs a line for Wireshark with the machine and the file, such as 'recording: client wire.pcap'")
         title = re.search(r"^# (.+)$", text, re.M)
         say(title and f"| {case.name.split('-')[0]}. {title[1]} |" in readme, "its title isn't in the table of README.md, as | 1. Title |")
-        say(all("Ctrl+X" in step for step in steps if re.search(r"`[^`]*\bnano ", step)) and (not re.search(r"`[^`]*\bnano ", text) or "Ctrl+X" in text), "nano is used, but not how to save and leave it: Ctrl+O and Enter, then Ctrl+X")
+        say(all("Ctrl+X" in " ".join(steps[n:n + 3]) for n, step in enumerate(steps) if re.search(r"`[^`]*\bnano ", step)) and (not re.search(r"`[^`]*\bnano ", text) or "Ctrl+X" in text), "nano is used, but not how to save and leave it: Ctrl+O and Enter, then Ctrl+X")
+        say(not windows or steps[0].endswith(": `./lab.sh screen`"), "the first task opens Windows, and ends with `./lab.sh screen`")
         say(steps and [n for n, step in enumerate(steps) if "`./lab.sh check" in step] == [len(steps) - 1] and steps[-1].endswith("`"), "only the last step of Your job must be the check, and end with its command")
         for field in ["**In a real job:**"] + ["**On the exam:**"] * bool(exam or not kit):
             say(field in text, f"has no {field}")

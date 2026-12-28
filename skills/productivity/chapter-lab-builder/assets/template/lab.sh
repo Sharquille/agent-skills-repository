@@ -15,7 +15,7 @@ help() {
 	Type  $me  and then one of these:
 
 	  case 1        start a case, always from a clean lab
-	  shell $(first)  go to a machine
+	  $(entrance)  $([ "$(entrance)" = screen ] && echo 'open Windows in your browser' || echo 'go to a machine')
 	  hint          one more hint. For one task, such as task 3: hint 3
 	  check         did it work? If the case asks a question: check ANSWER
 	  ways          other ways to do the case that you solved last. For case 2: ways 2
@@ -31,6 +31,7 @@ help() {
 }
 each() { sed 's/#.*//; /^[[:space:]]*$/d' machines; }
 first() { each | awk 'NR == 1 { print $1 }'; }
+entrance() { each | awk 'NR == 1 { print / \+windows/ ? "screen" : "shell " $1 }'; } # how the learner gets to it
 number() { basename "$(dirname "$1")" | cut -d- -f1; }
 # part <heading> prints one part of the case's text. A command at the end of a line
 # gets a line of its own, so it is easy to copy.
@@ -102,6 +103,21 @@ if [ $# -gt 0 ]; then
 			[ $status != 255 ] || unreachable where
 			exit $status
 		fi
+		if [ "$1" = screen ]; then
+			# It is a web page, in a socket on the server that only you can open. SSH brings that to this
+			# computer, for the browser. SSH ends by itself, soon after the learner closes the tab.
+			socket=$(ssh -q -o ConnectTimeout=8 "$server" "if [ -f $there/lab.sh ]; then $words; else echo 'Start a case first.' >&2; exit 1; fi") && status=0 || status=$?
+			[ $status != 255 ] || unreachable screen
+			[ $status = 0 ] || exit $status
+			for port in 8121 8122 8123 8124 8125 8126 8127 8128 8129; do
+				ssh -q -f -o ExitOnForwardFailure=yes -L "127.0.0.1:$port:$socket" "$server" 'sleep 20' </dev/null >/dev/null 2>&1 || continue
+				open "http://127.0.0.1:$port/" 2>/dev/null || xdg-open "http://127.0.0.1:$port/" 2>/dev/null || :
+				echo "Windows opens in your browser, at http://127.0.0.1:$port/"
+				exit
+			done
+			echo "Windows is open too often already. Close some of its tabs." >&2
+			exit 1
+		fi
 		[ ! -t 0 ] || tty=-t
 		ssh -o ConnectTimeout=8 "$server" "mkdir -p $there" || unreachable "$1"
 		# Only what changes the progress takes it along, and brings it back.
@@ -159,6 +175,20 @@ stop() {
 	[ -z "$old" ] || docker network rm $old >/dev/null
 }
 
+# alone keeps Windows by itself, because it needs much more of the server than all other labs
+# together: before it starts, the other labs stop, and it stops before another lab starts.
+# EVE-NG's machines have other names, so they stay.
+alone() {
+	for other in $(docker ps -a --filter label=chapter-lab --format '{{.Label "chapter-lab"}} {{.Names}} {{.Image}}' |
+		awk -v lab="$lab" -v all="$([ "$(entrance)" = screen ] && echo 1)" '$1 != lab && index($2, $1 "-") == 1 && (all || $1 ~ /-windows$/) { print $1 }' | sort -u); do
+		echo "Stopping $other, because Windows runs alone."
+		(lab=$other mark=chapter-lab=$other; stop)
+	done
+	[ "$(entrance)" = screen ] || return 0
+	free=$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)
+	[ "$free" -ge 6000 ] || { echo "Windows needs 6000 MB of free memory, and ${LAB_PLACE:-this computer} has $free. Stop something else there first." >&2; exit 1; }
+}
+
 build() {
 	for image in $(each | awk '{ print $2 }' | sort -u); do
 		said=$(docker build -q --build-arg "lab=$lab" --label "$mark" --target "$image" -t "$lab-$image:1" . 2>&1) || { echo "$said" >&2; exit 1; }
@@ -170,7 +200,9 @@ build() {
 start() {
 	version=$(docker version -f '{{.Server.Version}}')
 	[ "${version%%.*}" -ge 28 ] || { echo "This lab needs Docker 28 or newer. Here is $version." >&2; exit 1; }
+	[ "$(entrance)" != screen ] || [ -f "$HOME/windows-labs/server.state" ] || { echo "The Windows for this lab isn't on ${LAB_PLACE:-this computer} yet. README.md says how to make it." >&2; exit 1; }
 	stop
+	alone
 	build
 	names=$(each | awk '{ for (i = 4; i <= NF; i++) if ($i ~ /^[a-z0-9]+=[0-9]/ && $i !~ /^via=/) { sub(/.*=/, "", $i); printf "--add-host %s:%s ", $1, $i; break } }')
 	each | awk '{ for (i = 4; i <= NF; i++) if ($i ~ /=/ && $i !~ /^via=/) print $i }' | sed 's/\.[0-9]*$//' | sort -u | tr = ' ' | while read -r cable net; do
@@ -180,14 +212,18 @@ start() {
 	each | while read -r name image memory rest; do
 		rights="" via="" first=1
 		for word in $rest; do
-			case $word in +router) rights="--cap-add NET_ADMIN --sysctl net.ipv4.ip_forward=1" ;; via=*) via=${word#via=} ;; esac
+			case $word in
+			+router) rights="--cap-add NET_ADMIN --sysctl net.ipv4.ip_forward=1" ;;
+			+windows) rights="--device /dev/kvm --cpus 4 --volume $HOME/windows-labs:/windows:ro --volume $HOME/windows-labs/screen:/screen" ;;
+			via=*) via=${word#via=} ;;
+			esac
 		done
 		for word in $rest; do
 			case $word in via=* | +*) continue ;; esac
 			cable=$lab-${word%%=*} address=${word#*=}
 			if [ $first = 1 ]; then
-				docker create --init --label "$mark" --name "$lab-$name" --hostname "$name" $names $rights \
-					--memory "${memory}m" --memory-swap "${memory}m" --cpus 1 --pids-limit 200 \
+				docker create --init --label "$mark" --name "$lab-$name" --hostname "$name" $names \
+					--memory "${memory}m" --memory-swap "${memory}m" --cpus 1 --pids-limit 200 $rights \
 					--log-driver json-file --log-opt max-size=1m --log-opt max-file=1 \
 					-e LAB_SECONDS=28800 --network "$cable" --ip "$address" "$lab-$image:1" >/dev/null
 				first=0
@@ -276,6 +312,12 @@ shell)
 	where=$(box "$name")
 	exec docker exec -it "$where" sh -l
 	;;
+screen) # where the screen of Windows is, for the part above that opens it
+	[ "$(entrance)" = screen ] || { echo "This lab has no Windows." >&2; exit 1; }
+	[ -n "${LAB_PLACE:-}" ] || { echo "Windows opens over SSH, also from this computer itself: LAB_SERVER=localhost $me screen" >&2; exit 1; }
+	box "$(first)" >/dev/null
+	echo "$HOME/windows-labs/screen/screen.sock"
+	;;
 copy) # copy <machine> <file> sends what is in it, for wireshark
 	where=$(box "$2")
 	docker exec "$where" cat "$3"
@@ -295,7 +337,7 @@ check)
 	now
 	box "$(first)" >/dev/null # says so if the lab has stopped
 	used=$([ "$hints" = 0 ] && echo 0 || echo "$hints" | tr , '\n' | grep -c .)
-	if checked "${2:-}"; then note solved "$used"; printf '\nSolved. Hints used: %s.\n\n%s\n\nTo compare your commands with other ways to do it:\n     %s ways\n' "$used" "$(part Afterwards)" "$me"; else printf '\nNot solved yet. The machines are still on. To go back to one:\n     %s shell %s\nFor a hint:\n     %s hint\n' "$me" "$(first)" "$me"; exit 1; fi
+	if checked "${2:-}"; then note solved "$used"; printf '\nSolved. Hints used: %s.\n\n%s\n\nTo compare your commands with other ways to do it:\n     %s ways\n' "$used" "$(part Afterwards)" "$me"; else printf '\nNot solved yet. The machines are still on. To go back to one:\n     %s %s\nFor a hint:\n     %s hint\n' "$me" "$(entrance)" "$me"; exit 1; fi
 	;;
 where)
 	echo "This lab runs on ${LAB_PLACE:-this computer}, with Docker $(docker version -f '{{.Server.Version}}')."

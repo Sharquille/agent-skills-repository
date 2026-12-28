@@ -80,24 +80,23 @@ def commands(text):
 
 
 def ways(text, script):
-    """What to type for each way, as lines of play.txt: [(name, lines)]."""
+    """What to type for each way, as lines of play.txt: [(name, lines, commands)]. No commands: it has its own lines."""
     first, *own = re.split(r"^way (.+)\n", script, flags=re.M)
     own = dict(zip(own[::2], own[1::2]))
     keys = set(re.findall(r"\?P<([A-Z]+)>", script)) | set(re.findall(r"^work ([A-Z]+) =", script, re.M))
-    plain = re.sub(r"\{([A-Z]+)\}", r"\1", first)
-    typed = lambda command: re.search(rf"^\S.* {re.escape(command)}( \| \S+)?$", plain, re.M)
     asks = re.search(r"lab\.sh check ([A-Z]+)`", text)
     check = ["window 1", "> ./lab.sh check" + (f" {{{asks[1]}}}" if asks else ""), "< Solved"]
     found = []
     for way in re.split(r"^### ", text.partition("\n## Ways\n")[2].partition("\n## ")[0], flags=re.M)[1:]:
         name, steps, lines = way.partition("\n")[0].strip(), re.findall(r"^- (.+)$", way, re.M), []
         commands = [(re.match(r"On (?:\*\*(\w+)\*\*|your own computer)", step), re.search(r": `([^`]+)`$", step)) for step in steps]
-        if name in own: lines = own.pop(name).splitlines()
-        elif not all(typed(command[1]) for _, command in commands if command):
+        same = [command[1] for _, command in commands if command]
+        if name in own: lines, same = own.pop(name).splitlines(), []
+        else:
             for machine, command in commands:
                 if machine: lines += [f"window {machine[1] or 1}"]
                 if command: lines += ["> " + re.sub(r"\b[A-Z]+\b", lambda m: "{%s}" % m[0] if m[0] in keys else m[0], command[1])]
-        if lines: found.append((name, lines + check))
+        found.append((name, lines + check, same))
     if own: raise ValueError(f"play.txt has a way that case.md doesn't have: {', '.join(own)}")
     return first.splitlines(), found
 
@@ -107,7 +106,7 @@ def play(lab, case):
     script, others = ways(text, (case / "play.txt").read_text())
     machines = re.findall(r"^([a-z]\w*)\s", (lab / "machines").read_text(), re.M)
     finds = [line[5:] for line in script if line.startswith("find ")]
-    windows, name, found, typed, problems, said, edit, now = {}, "1", {}, set(), [], "", None, ""
+    windows, name, found, typed, sent, problems, said, edit, now = {}, "1", {}, set(), set(), [], "", None, ""
     quoted = set(re.findall(r"`([^`\n]+)`", text))
 
     def start():
@@ -123,11 +122,17 @@ def play(lab, case):
         windows.clear()
 
     def fill(line): return re.sub(r"\{([A-Z]+)\}", lambda m: found.get(m[1], m[0]), line)
+    def plain(line): return re.sub(r"\{([A-Z]+)\}", r"\1", line)
     def allowed(line):
-        plain = re.sub(r"\{([A-Z]+)\}", r"\1", line)
-        typed.add(plain)
-        if plain not in quoted | {"exit"}: problems.append(f"case.md never tells you to type: {plain}")
+        typed.add(plain(line))
+        if not now: sent.update((plain(line), fill(line)))
+        if plain(line) not in quoted | {"exit"}: problems.append(f"case.md never tells you to type: {plain(line)}")
         return fill(line)
+    def lines():
+        """The learner's part, and then each way that isn't the same as what was typed there."""
+        yield from script
+        for way, own, same in others:
+            if not same or not sent.issuperset(same): yield from ["way " + way, *own]
     def close():
         nonlocal edit, said
         if edit is not None:
@@ -137,13 +142,13 @@ def play(lab, case):
 
     try:
         start()
-        for line in script + [line for way, lines in others for line in ["way " + way, *lines]]:
+        for line in lines():
             if not line.strip() or line.startswith(("#", "find ")): continue
             what, _, rest = line.strip().partition(" ")
             window = windows[name]
             if edit is not None and what in "-=+":
                 pattern, _, new = rest.partition(" => ")
-                typed.add(rest if what == "+" else new)
+                typed.add(plain(rest if what == "+" else new))
                 at = len(edit) if what == "+" else next((n for n, l in enumerate(edit) if re.search(pattern, l)), None)
                 if at is None: raise ValueError(f"no line in the file matches: {pattern}")
                 window.keys("\x1b[1;5H"); window.keys("\x1b\\")  # to the first line
@@ -154,6 +159,7 @@ def play(lab, case):
                     # A line keeps the spaces or tabs in front, as a learner would.
                     new = fill(rest if what == "+" else re.match(r"\s*", edit[at])[0] + new)
                     window.keys(new + "\r")
+                    if not now: sent.add(new.strip())
                 window.read(quiet=0.4, most=5)
                 edit[at:at + (what != "+")] = [] if what == "-" else [new]
                 continue
@@ -203,7 +209,7 @@ def play(lab, case):
                 said = done.stdout + done.stderr
             elif what == "known": typed.add(rest)
             else: raise ValueError(f"play.txt has a line I don't know: {line}")
-        if not problems: now, problems = "", [f"nobody tried this command from case.md: {c}" for c in commands(text) if not any(c in t for t in typed)]
+        if not problems: now, problems = "", [f"nobody tried this command from case.md: {c}" for c in commands(text) if not any(c in t for t in typed | sent)]
     except (TimeoutError, ValueError, FileNotFoundError) as problem:
         problems.append(f"stuck at: {line.strip()}\n      {problem}")
     finally:
