@@ -2,7 +2,8 @@
 
 It listens on this computer only. It reads the labs next to it, and the only
 programs it starts are their lab.sh files, with one of the ACTIONS below, and on a
-Mac the Terminal, on one of the lab's machines.
+Mac the Terminal, on one of the lab's machines. It also closes those Terminal windows
+when nobody uses them any more, and never another one.
 """
 import json, os, re, shlex, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,6 +19,20 @@ PORTS = range(FIRST, FIRST + 9)
 IDLE = int(os.environ.get("LABS_IDLE", 8 * 3600))  # like the labs: nobody uses it, so it stops
 SERVER = f"LAB_SERVER={os.environ['LAB_SERVER']} " if os.environ.get("LAB_SERVER") else ""  # so that every command says it too
 PROGRESS = ["open", "hints", "started", "solved", "needed", "times"]  # after the case's number, see note() in lab.sh
+
+# The end of the script in each Terminal window. The Terminal keeps a window open when its shell
+# has ended, so the window closes itself. That needs no permission, and only works from inside it.
+CLOSE = """
+"${SHELL:-/bin/zsh}" -l
+this=$(osascript -e "tell application \\"Terminal\\" to id of every window whose tty of tab 1 is \\"$(tty)\\"")
+(
+	trap '' HUP
+	for try in 1 2 3 4 5 6 7 8 9; do
+		sleep 0.5
+		kill -0 $PPID || { osascript -e "tell application \\"Terminal\\" to if (count tabs of window id $this) is 1 then close window id $this"; break; }
+	done
+) </dev/null >/dev/null 2>&1 &
+"""
 
 used = time.monotonic()
 busy = {}  # one thing at a time in each lab
@@ -101,13 +116,30 @@ def run(lab, action, value):
 
 def terminal(lab, machine):
     """Opens a new Terminal window on that machine. After `exit`, the learner is back on the Mac in it."""
-    file, path = tempfile.mkstemp(suffix=".command")
+    file, path = tempfile.mkstemp(prefix=f"lab-window-{FIRST}-", suffix=".command")  # the number tells tidy() which are its own
     server = f"export LAB_SERVER={shlex.quote(os.environ['LAB_SERVER'])}\n" if SERVER else ""  # a new window doesn't know it
     with os.fdopen(file, "w") as script:
-        script.write(f'#!/bin/sh\nrm -f "$0"\ncd\nclear\n{server}{shlex.quote(str(lab / "lab.sh"))} shell {machine}\nexec "${{SHELL:-/bin/zsh}}" -l\n')
+        script.write(f'#!/bin/sh\nrm -f "$0"\ncd\nclear\n{server}{shlex.quote(str(lab / "lab.sh"))} shell {machine}{CLOSE}')
     os.chmod(path, 0o700)
     done = subprocess.run(["open", "-a", "Terminal", path], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
     return {"ok": done.returncode == 0, "said": done.stderr.strip() or "The Terminal is open.", "checks": []}
+
+
+def tidy():
+    """Ends the shell in each window of terminal() that is back at the Mac and has nothing running. Then the window closes itself."""
+    old = None
+    for _ in range(10):  # the machine has only just gone, so a window may need a moment to get back
+        said = subprocess.run(["ps", "-xwwo", "pid=,ppid=,command="], capture_output=True, text=True, errors="replace").stdout
+        programs = [line.split(None, 2) for line in said.splitlines()]
+        windows = {pid for pid, _, command in programs if re.fullmatch(rf"/bin/sh .*/lab-window-{FIRST}-\w+\.command", command)}
+        old = windows if old is None else old & windows  # not one that was opened since
+        if not old:
+            return
+        busy_ones = {parent for _, parent, _ in programs}
+        for pid, parent, command in programs:
+            if parent in old and pid not in busy_ones and re.fullmatch(r"\S+ -l", command):
+                os.kill(int(pid), signal.SIGHUP)
+        time.sleep(0.5)
 
 
 class Page(BaseHTTPRequestHandler):
@@ -203,6 +235,8 @@ class Page(BaseHTTPRequestHandler):
             said = run(lab, action, value)
         finally:
             del busy[name]
+        if action in ("case", "stop") and said["ok"] and sys.platform == "darwin":
+            threading.Thread(target=tidy, daemon=True).start()
         self.answer(said)
 
 

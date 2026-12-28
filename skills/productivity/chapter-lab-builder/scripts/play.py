@@ -147,7 +147,8 @@ def play(lab, case):
         problems.append(f"stuck at: {line.strip()}\n      {problem}")
     finally:
         for window in windows.values():
-            os.kill(window.child, signal.SIGHUP); os.close(window.file); os.waitpid(window.child, 0)
+            for group in {os.tcgetpgrp(window.file), window.child}: os.killpg(group, signal.SIGKILL)  # a ssh that is still open too
+            os.close(window.file); os.waitpid(window.child, 0)
     return problems
 
 

@@ -128,7 +128,9 @@ class PageTest(unittest.TestCase):
     def test_opens_the_terminal_on_a_machine(self):
         self.page("stop")
         (self.folder / "open").write_text(f'#!/bin/sh\necho "$1 $2" >"{self.folder}/opened"; cp "$3" "{self.folder}/window"; rm "$3"\n')  # no real window in a test
-        (self.folder / "open").chmod(0o755)
+        (self.folder / "osascript").write_text("#!/bin/sh\n")
+        for name in ("open", "osascript"):
+            (self.folder / name).chmod(0o755)
         self.start(PATH=f"{self.folder}:{os.environ['PATH']}", LAB_SERVER="box")
         (self.lab / "machines").write_text("# machine\ndoor door 64 lan=10.1.0.2\n")
         for wrong in ("", "window", "door; ls", "machine", "#"):
@@ -137,9 +139,44 @@ class PageTest(unittest.TestCase):
         self.assertTrue(self.do("terminal", "door")[1]["ok"])
         self.assertEqual((self.folder / "opened").read_text(), "-a Terminal\n")
         self.assertEqual(self.do("terminal", "door", Origin="http://example.com")[0], 403)
-        subprocess.run([self.folder / "window"], env={**os.environ, "SHELL": "/usr/bin/true", "TERM": "dumb"}, stdout=subprocess.DEVNULL, check=True, timeout=10)
+        subprocess.run([self.folder / "window"], env={**os.environ, "PATH": f"{self.folder}:{os.environ['PATH']}", "SHELL": "/usr/bin/true", "TERM": "dumb"}, stdout=subprocess.DEVNULL, check=True, timeout=10)
         self.assertEqual((self.lab / "said").read_text(), "shell\ndoor\n")
         self.assertFalse((self.folder / "window").exists())  # it cleans itself up
+
+    @unittest.skipUnless(sys.platform == "darwin", "only a Mac has this button")
+    def test_closes_only_windows_that_nobody_uses(self):
+        self.page("stop")
+        for name, does in {"open": f'echo "$3" >"{self.folder}/opened"', "osascript": f'case $2 in *close*) echo "$2" >>"{self.folder}/closed" ;; *) echo 7 ;; esac'}.items():
+            (self.folder / name).write_text(f"#!/bin/sh\n{does}\n")
+            (self.folder / name).chmod(0o755)
+        path = f"{self.folder}:{os.environ['PATH']}"
+        self.start(PATH=path)
+        (self.lab / "machines").write_text("# machine\ndoor door 64 lan=10.1.0.2\n")
+        (self.lab / "lab.sh").write_text('#!/bin/sh\ncd "$(dirname "$0")"\n[ "$1" = shell ] && [ -e on ] && exec sleep 60\nexit 0\n')
+
+        def window(typed="", port="8191"):
+            """What the Terminal does: a shell that runs the script. The program `script` is its screen and keyboard."""
+            self.assertTrue(self.do("terminal", "door")[1]["ok"])
+            command = (self.folder / "opened").read_text().strip().replace("-8191-", f"-{port}-")
+            Path(command.replace(f"-{port}-", "-8191-")).rename(command)
+            child = subprocess.Popen(["script", "-q", "/dev/null", "/bin/sh", "-c", f"'{command}'; exit"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                     env={**os.environ, "PATH": path, "SHELL": "/bin/sh", "TERM": "dumb"})
+            self.addCleanup(lambda: (child.kill(), child.wait(), child.stdin.close()))
+            time.sleep(0.7)
+            child.stdin.write(typed.encode())
+            child.stdin.flush()
+            return child
+        open_ones = lambda *all: [child.poll() is None for child in all]
+
+        idle, working, of_another_page = window(), window("sleep 60\r"), window(port="8100")
+        (self.lab / "on").touch()
+        inside = window()
+        time.sleep(0.3)
+        self.assertEqual(open_ones(idle, working, inside, of_another_page), [True] * 4)
+        self.assertTrue(self.do("case", "1")[1]["ok"])
+        time.sleep(2)
+        self.assertEqual(open_ones(idle, working, inside, of_another_page), [False, True, True, True])
+        self.assertEqual((self.folder / "closed").read_text(), 'tell application "Terminal" to if (count tabs of window id 7) is 1 then close window id 7\n')
 
     def test_uses_its_own_address(self):
         self.assertEqual(self.address, "127.0.0.1:8191")  # and not that of the learner's page
