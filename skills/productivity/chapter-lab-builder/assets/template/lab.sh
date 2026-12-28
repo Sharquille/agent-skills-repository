@@ -17,6 +17,7 @@ help() {
 	  case 1        start a case, always from a clean lab
 	  $(entrance)  $([ "$(entrance)" = screen ] && echo 'open Windows in your browser' || echo 'go to a machine')
 	  hint          one more hint. For one task, such as task 3: hint 3
+	  show 3        what to type for task 3, in full
 	  check         did it work? If the case asks a question: check ANSWER
 	  ways          other ways to do the case that you solved last. For case 2: ways 2
 	  wireshark     open the recording of this case in Wireshark, on your own computer
@@ -34,11 +35,16 @@ first() { each | awk 'NR == 1 { print $1 }'; }
 entrance() { each | awk 'NR == 1 { print / \+windows/ ? "screen" : "shell " $1 }'; } # how the learner gets to it
 number() { basename "$(dirname "$1")" | cut -d- -f1; }
 # part <heading> prints one part of the case's text. A command at the end of a line
-# gets a line of its own, so it is easy to copy.
+# gets a line of its own, so it is easy to copy. "Your job" leaves out the commands that
+# the learner should try alone first, unless "all" comes after it. See show below.
 part() {
-	awk -v want="## $1" -v me="$me" '/^## / { on = $0 == want; next } !on || !(seen = seen || /./) { next }
+	awk -v want="## $1" -v hide="$([ "$1${2:-}" != 'Your job' ] || echo 1)" -v me="$me" '/^## / { on = $0 == want; next } !on || !(seen = seen || /./) { next }
 		sub(/^### /, "") { $0 = ++count ". " $0 }
 		{ gsub(/\*\*/, ""); gsub(/\.\/lab\.sh/, me) }
+		hide && match($0, /: `[^`]+`$/) && $0 !~ /: `[^ `]+`$/ && index(substr($0, RSTART + 3), me) != 1 {
+			$0 = substr($0, 1, RSTART - 1) "."
+			gsub(/,? in place of [A-Z]+( and [A-Z]+)?/, "")
+		}
 		match($0, /: `[^`]+`$/) { $0 = substr($0, 1, RSTART) "\n     " substr($0, RSTART + 3, RLENGTH - 4) }
 		{ print }' "$dir/case.md"
 }
@@ -121,10 +127,10 @@ if [ $# -gt 0 ]; then
 		[ ! -t 0 ] || tty=-t
 		ssh -o ConnectTimeout=8 "$server" "mkdir -p $there" || unreachable "$1"
 		# Only what changes the progress takes it along, and brings it back.
-		case $1 in case | hint | check) ;; *) keep="--exclude .progress" ;; esac
+		case $1 in case | hint | show | check) ;; *) keep="--exclude .progress" ;; esac
 		rsync -a --delete --exclude '.now*' --exclude .answer --exclude .lock --exclude '.progress.*' --exclude eve $keep ./ "$server:$there/"
 		ssh -q $tty "$server" "$words" && status=0 || status=$?
-		case $1 in case | hint | check) rsync -aI "$server:$there/.progress" ./ 2>/dev/null || true ;; esac
+		case $1 in case | hint | show | check) rsync -aI "$server:$there/.progress" ./ 2>/dev/null || true ;; esac
 		exit $status
 	fi
 fi
@@ -276,9 +282,9 @@ now() {
 	read -r number hints <.now
 	dir=$(echo cases/"$number"-*)
 }
-# note started|hint|solved keeps the learner's progress in .progress, one line per case:
-# case, open (1 = started and not solved since), the numbers of its hints that were shown,
-# as in 1,3 or 0 for none, started, solved, how many hints when solved, times solved.
+# note started|help|solved keeps the learner's progress in .progress, one line per case:
+# case, open (1 = started and not solved since), the help that was shown (hints 1 and 3 and
+# the command of task 2 are 1,3,c2, and 0 is none), started, solved, how often it helped, times solved.
 note() {
 	[ -f .progress ] || : >.progress
 	awk -v this="$number" -v what="$1" -v count="${2:-0}" -v now="$(date +%s)" '
@@ -286,9 +292,9 @@ note() {
 		{ open = $2; hints = $3; started = $4; solved = $5; needed = $6; times = $7 }
 		END {
 			if (what == "started") { open = 1; hints = 0; started = now }
-			if (what == "hint") hints = count
+			if (what == "help") hints = count
 			if (what == "solved" && open) { open = 0; solved = now; needed = count; times++ }
-			print this, open + 0, hints == "" ? 0 : hints, started + 0, solved + 0, needed + 0, times + 0
+			print this, open + 0, (hints == "" ? 0 : hints), started + 0, solved + 0, needed + 0, times + 0
 		}' .progress >.progress.new
 	mv .progress.new .progress
 }
@@ -298,14 +304,14 @@ checked() { # checked [answer]: is the case solved?
 	[ $missing = 0 ]
 }
 
-case ${1:-} in case | hint | check | build | stop | remove | test) lock ;; esac
+case ${1:-} in case | hint | show | check | build | stop | remove | test) lock ;; esac
 case ${1:-} in
 case)
 	echo "Setting up. The first time takes a minute."
 	begin "${2:-1}"
 	now
 	note started
-	printf '\n%s\n\n%s\n\n%s\n\nStuck? Open a second window on your computer. For a hint about task 2, type:\n     %s hint 2\n' "$(sed -n 's/^# //p' "$dir/case.md" | head -1)" "$(part Complaint)" "$(part 'Your job')" "$me"
+	printf '\n%s\n\n%s\n\n%s\n\nStuck? Open a second window on your computer. For a hint about task 2, type:\n     %s hint 2\nOr to see what to type for it:\n     %s show 2\n' "$(sed -n 's/^# //p' "$dir/case.md" | head -1)" "$(part Complaint)" "$(part 'Your job')" "$me" "$me"
 	;;
 shell)
 	name=${2:-$(first)}
@@ -330,14 +336,29 @@ hint)
 	[ -n "$line" ] || { echo "There are no more hints${2:+ for task $2}."; exit 0; }
 	hints=$([ "$hints" = 0 ] || echo "$hints,")${line%%.*}
 	echo "$number $hints" >.now
-	note hint "$hints"
+	note help "$hints"
 	echo "${line#*. }"
+	;;
+show) # what to type for one task. It counts as help, like a hint
+	now
+	task() { awk -v task="$1" '/^[0-9]+\. / { on = $0 + 0 == task } on'; }
+	full=$(part 'Your job' all | task "${2:-}")
+	[ "$full" != "$(part 'Your job' | task "${2:-}")" ] || { echo "Name a task whose command isn't there yet, such as: $me show 2"; exit 1; }
+	case ,$hints, in
+	*",c$2,"*) ;;
+	*)
+		hints=$([ "$hints" = 0 ] || echo "$hints,")c$2
+		echo "$number $hints" >.now
+		note help "$hints"
+		;;
+	esac
+	echo "$full"
 	;;
 check)
 	now
 	box "$(first)" >/dev/null # says so if the lab has stopped
 	used=$([ "$hints" = 0 ] && echo 0 || echo "$hints" | tr , '\n' | grep -c .)
-	if checked "${2:-}"; then note solved "$used"; printf '\nSolved. Hints used: %s.\n\n%s\n\nTo compare your commands with other ways to do it:\n     %s ways\n' "$used" "$(part Afterwards)" "$me"; else printf '\nNot solved yet. The machines are still on. To go back to one:\n     %s %s\nFor a hint:\n     %s hint\n' "$me" "$(entrance)" "$me"; exit 1; fi
+	if checked "${2:-}"; then note solved "$used"; printf '\nSolved, %s.\n\n%s\n\nTo compare your commands with other ways to do it:\n     %s ways\n' "$([ "$used" = 0 ] && echo 'without help' || echo "with help: $used times")" "$(part Afterwards)" "$me"; else printf '\nNot solved yet. The machines are still on. To go back to one:\n     %s %s\nFor a hint:\n     %s hint\n' "$me" "$(entrance)" "$me"; exit 1; fi
 	;;
 where)
 	echo "This lab runs on ${LAB_PLACE:-this computer}, with Docker $(docker version -f '{{.Server.Version}}')."

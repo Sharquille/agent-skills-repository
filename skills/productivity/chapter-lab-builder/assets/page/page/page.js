@@ -3,7 +3,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const HOURS = 3600, AGAIN_AFTER = 21 * 24 * HOURS, MANY_HINTS = 2;
-let course = null, place = [], on = {}, doing = null, result = null, reading = {}, drawn = "", lost = false, answer = "";
+let course = null, place = [], on = {}, doing = null, result = null, reading = {}, drawn = "", lost = false, answer = "", game = null;
 
 function make(tag, about = {}, ...inside) {
   const made = document.createElement(tag);
@@ -79,6 +79,7 @@ const day = (seconds) => new Date(seconds * 1000).toLocaleDateString("en-GB", { 
 const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const all = () => course.labs.flatMap((lab) => lab.cases.map((item) => ({ lab, item })));
 const solved = (item) => item.times > 0;
+const help = (n) => (n ? `with help ${n === 1 ? "once" : n === 2 ? "twice" : n + " times"}` : "without help");
 const short = (lab) => lab.title.split(":")[0];
 const go = (...to) => { location.hash = to.join("/"); };
 function next() { // the case that is open, or else the first one that was never solved
@@ -134,43 +135,44 @@ async function act(lab, action, value = "") {
   draw();
   try {
     const said = await call("api/do", { lab: lab.name, action, value: String(value), case: place[1] });
-    if (action === "case" || action === "hint" ? !said.ok : true) result = { lab: lab.name, action, ...said };
+    if (["case", "hint", "show"].includes(action) ? !said.ok : true) result = { lab: lab.name, action, ...said };
     if (action === "stop" && said.ok) { on[lab.name] = false; result = null; }
   } catch (problem) {
     result = { lab: lab.name, action, ok: false, said: problem.message, checks: [] };
   }
   doing = null;
   await refresh().catch(() => {});
-  if (action !== "hint" && action !== "stop" && !lost) await look(lab.name);
+  if (!["hint", "show", "stop"].includes(action) && !lost) await look(lab.name);
   if (action === "case") for (const name of Object.keys(on)) if (on[name] && name !== lab.name) look(name); // Windows stops the others
   if (location.hash !== from) return; // the learner has gone on already
+  if (action === "show") document.querySelector("#path .command button")?.focus({ preventScroll: true });
   // What is new must be in sight.
   if (action === "case") scrollTo(0, 0);
   else if (action === "check" && document.querySelector(".after")) document.querySelector(".checks, .after").scrollIntoView({ block: "start" });
-  else document.querySelector(action === "check" ? "#path .checks, .trouble" : "#hints > :last-child, .trouble")?.scrollIntoView({ block: "center" });
+  else document.querySelector(action === "check" ? "#path .checks, .trouble" : action === "show" ? "#path .command, .trouble" : "#hints > :last-child, .trouble")?.scrollIntoView({ block: "center" });
 }
 
 // The page
 function home() {
   const todo = next(), done = all().filter(({ item }) => solved(item)).length, repeat = again();
   const page = [make("h2", {}, done ? "Your progress" : "Start here")];
-  if (!done) page.push(...prose("Something is wrong in every case, and you find out what.\n\n1. Read the complaint, and start the case.\n2. Do the tasks, one at a time. Each says what the command does, and you type it in the **Terminal**." + (course.terminal ? " The button **Open the Terminal** opens it on the right machine, and windows that you no longer use close when you start another case." : "") + " Keep it next to this window.\n3. Stuck? Many tasks have a hint, for when it doesn't do what you expect.\n4. Check your work. Then the page explains what happened, shows other ways to do it, and opens the next case."));
+  if (!done) page.push(...prose("Something is wrong in every case, and you find out what.\n\n1. Read the complaint, and start the case.\n2. Do the tasks, one at a time. Each says which program to use and what it can do. Type your command in the **Terminal**." + (course.terminal ? " The button **Open the Terminal** opens it on the right machine, and windows that you no longer use close when you start another case." : "") + " Keep it next to this window.\n3. Try it yourself first. A wrong command can't break anything outside the lab. Stuck? **Show what to type** gives the full command, and many tasks have a hint. Both count as help.\n4. Check your work. Then the page explains what happened, shows other ways to do it, and opens the next case."));
   else page.push(make("p", {}, `You solved ${done} of ${count(all().length, "case")}.`));
   if (todo) page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => (todo.item.open || todo.lab.cases.some(solved) ? go(todo.lab.name, todo.item.number) : go(todo.lab.name)) },
     `${todo.item.open ? "Carry on with" : done ? "Next:" : "Start with"} ${short(todo.lab)}${todo.item.open || todo.lab.cases.some(solved) ? `, case ${todo.item.number}` : ""}`)));
   else page.push(make("p", {}, make("strong", {}, "Every case is solved.")));
   if (done) {
     page.push(make("h3", {}, "Do again"));
-    page.push(make("p", {}, repeat.length ? `These needed ${MANY_HINTS} hints or more, or are more than three weeks ago.` : `Nothing yet. A case comes here if it needed ${MANY_HINTS} hints or more, or after three weeks.`));
+    page.push(make("p", {}, repeat.length ? "These needed help twice or more, or are more than three weeks ago. Try to use less help this time." : "Nothing yet. A case comes here if it needed help twice or more, or after three weeks."));
     if (repeat.length) page.push(make("ul", { class: "again" }, ...repeat.map(({ lab, item }) => make("li", {},
-      make("div", {}, make("strong", {}, item.title), make("small", {}, `${short(lab)}, case ${item.number}. Solved on ${day(item.solved)} with ${count(item.needed, "hint")}.`),
+      make("div", {}, make("strong", {}, item.title), make("small", {}, `${short(lab)}, case ${item.number}. Solved on ${day(item.solved)} ${help(item.needed)}.`),
         item.topics.length > 0 && make("small", {}, "Exam topics: " + item.topics.join(", "))),
       make("button", { type: "button", "aria-label": "Open " + item.title, onclick: () => go(lab.name, item.number) }, "Open")))));
   }
   return page;
 }
 function working(lab) {
-  const saying = { case: "Setting up. The first time takes a minute.", check: "Checking your work.", hint: "Getting the hint.", stop: "Stopping the lab.", wireshark: "Getting the recording. Wireshark opens in a moment.", screen: "Windows opens in a new tab in a moment." };
+  const saying = { case: "Setting up. The first time takes a minute.", check: "Checking your work.", hint: "Getting the hint.", show: "Getting the command.", stop: "Stopping the lab.", wireshark: "Getting the recording. Wireshark opens in a moment.", screen: "Windows opens in a new tab in a moment." };
   return doing && doing.lab === lab.name && make("p", { class: "working", role: "status" }, saying[doing.action]);
 }
 // The step the learner is at. It is only for the eye, so the browser keeps it, for this attempt.
@@ -202,9 +204,10 @@ function path(lab, item, reply) {
     const check = () => act(lab, "check", item.asks ? answer : "");
     const hints = item.hints.filter((hint) => hint.task === n + 1), shown = hints.filter((hint) => hint.text);
     const more = shown.length < hints.length && make("button", { type: "button", "data-key": "hint", disabled: Boolean(doing), onclick: () => act(lab, "hint", String(n + 1)) }, `Hint ${shown.length + 1} of ${hints.length}`);
+    const show = item.hidden.includes(n + 1) && make("button", { type: "button", "data-key": "show", disabled: Boolean(doing), onclick: () => act(lab, "show", String(n + 1)) }, "Show what to type");
     box.append(make("div", { class: "body" }, make("div", {}, ...line(n === last ? stay(lab, step) : step)),
       shown.length > 0 && make("ul", { id: "hints" }, ...shown.map((hint) => make("li", {}, ...line(hint.text)))),
-      n < last && make("div", { class: "buttons" }, make("button", { type: "button", class: "go", "data-key": "done", onclick: () => to(Math.max(at, n + 1), n + 1) }, "Done, next task"), more),
+      n < last && make("div", { class: "buttons" }, make("button", { type: "button", class: "go", "data-key": "done", onclick: () => to(Math.max(at, n + 1), n + 1) }, "Done, next task"), show, more),
       n === last && make("div", { class: "buttons" },
         item.asks && make("label", {}, `Your answer (${item.asks})`, make("input", { id: "answer", autocomplete: "off", autocapitalize: "off", spellcheck: "false", maxlength: 100, value: answer,
           oninput: (event) => { answer = event.target.value; }, onkeydown: (event) => { if (event.key === "Enter") check(); } })),
@@ -233,8 +236,8 @@ function casePage(lab, item) {
     const then = lab.cases.find((one) => !solved(one));
     page.push(working(lab), trouble);
     if (mine?.action === "check" && mine.checks.length) page.push(checks(mine.checks));
-    page.push(make("div", { class: "after" }, make("h3", {}, `Solved, with ${item.needed ? count(item.needed, "hint") : "no hints"}`), ...prose(item.afterwards), item.topics.length > 0 && make("p", { class: "where" }, "Exam topics: " + item.topics.join(", "))));
-    if (item.ways.length) page.push(make("h3", {}, "Ways to do it"), make("p", {}, "Compare them with what you did. To try one, do this case again."), ways(lab, item));
+    page.push(make("div", { class: "after" }, make("h3", {}, `Solved, ${help(item.needed)}`), ...prose(item.afterwards), item.topics.length > 0 && make("p", { class: "where" }, "Exam topics: " + item.topics.join(", "))));
+    if (item.ways.length) page.push(make("h3", {}, "Ways to do it"), make("p", {}, "Compare them with what you did. " + (item.needed ? "Then do this case again without help: that proves you can do it alone." : "To try one, do this case again.")), ways(lab, item));
     page.push(make("div", { class: "buttons" },
       make("button", { type: "button", class: "go", onclick: () => { go(lab.name, ...(then ? [then.number] : [])); if (!then && on[lab.name] && !on[lab.name].eve) act(lab, "stop"); } }, then ? `Next: case ${then.number}, ${then.title}` : `Finish ${short(lab)}`),
       button("Do this case again", "case", item.number), on[lab.name] && button("Stop the lab", "stop")));
@@ -266,12 +269,12 @@ function chapterPage(lab) {
     page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => go(lab.name, todo.number) }, `${todo.open ? "Carry on with" : lab.cases.some(solved) ? "Next:" : "Start with"} case ${todo.number}`)));
   } else {
     page.push(make("div", { class: "after" }, make("h3", {}, `${short(lab)} is finished`), make("p", {}, ...words(lab.about.replace(/^After this lab you can/, "You can now"))),
-      make("p", {}, `${count(lab.cases.length, "case")} solved, with ${count(lab.cases.reduce((sum, item) => sum + item.needed, 0), "hint")} in all.` + (repeat.length ? ` Worth doing again: ${repeat.map(({ item }) => `case ${item.number}`).join(", ")}.` : ""))));
+      make("p", {}, `${count(lab.cases.length, "case")} solved, ${lab.cases.filter((item) => !item.needed).length} without help.` + (repeat.length ? ` Worth doing again: ${repeat.map(({ item }) => `case ${item.number}`).join(", ")}.` : ""))));
     page.push(make("div", { class: "buttons" }, elsewhere && make("button", { type: "button", class: "go", onclick: () => go((after && after.cases.some((item) => !solved(item)) ? after : elsewhere.lab).name) }, `Next: ${short(after && after.cases.some((item) => !solved(item)) ? after : elsewhere.lab)}`),
-      lab.reading && make("button", { type: "button", onclick: () => go(lab.name, "read") }, "Read what the next exam adds")));
+      lab.match.length > 0 && make("button", { type: "button", onclick: () => go(lab.name, "match") }, "Match the words"), lab.reading && make("button", { type: "button", onclick: () => go(lab.name, "read") }, "Read what the next exam adds")));
   }
   page.push(make("h3", {}, "The cases"), make("ul", { class: "again" }, ...lab.cases.map((item) => make("li", {}, make("div", {}, make("strong", {}, `${item.number}. ${item.title}`),
-    make("small", {}, item.open && !solved(item) ? "Started" : solved(item) ? `Solved on ${day(item.solved)}, with ${item.needed ? count(item.needed, "hint") : "no hints"}` : `${count(item.steps.length, "task")}. In your notes: ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}`)),
+    make("small", {}, item.open && !solved(item) ? "Started" : solved(item) ? `Solved on ${day(item.solved)}, ${help(item.needed)}` : `${count(item.steps.length, "task")}. In your notes: ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}`)),
     make("button", { type: "button", "aria-label": "Open " + item.title, onclick: () => go(lab.name, item.number) }, "Open")))));
   return page;
 }
@@ -283,6 +286,27 @@ function readingPage(lab) {
   call("api/reading?lab=" + encodeURIComponent(lab.name)).then(({ text }) => { reading[lab.name] = text; draw(); }).catch(() => {});
   return [make("p", {}, "One moment.")];
 }
+// Like the exam's questions that ask for the right word at each description. Every time other words.
+const mix = (list) => list.map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).map(([, one]) => one);
+function newGame(lab) {
+  const pairs = mix(lab.match).slice(0, 6);
+  game = { lab: lab.name, pairs, words: pairs.map(([word]) => word).sort(), chosen: pairs.map(() => ""), checked: false };
+}
+function matchPage(lab) {
+  if (game?.lab !== lab.name) newGame(lab);
+  const right = game.pairs.filter(([word], n) => game.chosen[n] === word).length, done = game.checked && right === game.pairs.length;
+  return [make("p", { class: "where" }, make("a", { href: "#" + lab.name }, lab.title)), make("h2", {}, "Match the words"), make("p", {}, "Choose the right word for each description. Every word fits once. The exam has questions like this."),
+    make("ol", { class: "match" }, ...game.pairs.map(([word, meaning], n) => {
+      const ok = game.chosen[n] === word;
+      return make("li", {}, make("label", {}, make("span", {}, ...words(meaning)), make("select", { "data-key": "match " + n, onchange: (event) => { game.chosen[n] = event.target.value; game.checked = false; draw(); } },
+        make("option", { value: "" }, "Choose"), ...game.words.map((one) => make("option", { value: one, selected: game.chosen[n] === one }, one)))),
+        game.checked && make("b", { class: ok ? "ok" : "" }, ok ? "OK" : "Not yet"));
+    })),
+    game.checked && make("p", { role: "status" }, done ? "All right." : `${right} of ${game.pairs.length} are right. Change the others, and check again.`),
+    make("div", { class: "buttons" }, done ? make("button", { type: "button", class: "go", "data-key": "match go", onclick: () => { newGame(lab); draw(); scrollTo(0, 0); } }, "Six other words")
+      : make("button", { type: "button", class: "go", "data-key": "match go", disabled: game.chosen.includes(""), onclick: () => { game.checked = true; draw(); } }, "Check my answers"),
+      done && make("button", { type: "button", onclick: () => go(lab.name) }, "Back to " + short(lab)))];
+}
 function chapters(lab, item) {
   return course.labs.flatMap((one) => {
     const done = one.cases.filter(solved).length, open = one === lab;
@@ -290,6 +314,7 @@ function chapters(lab, item) {
     if (!open) return [top];
     return [top, make("ul", {}, ...one.cases.map((c) => make("li", {}, make("button", { type: "button", "data-key": `${one.name}/${c.number}`, class: "case" + (solved(c) ? " done" : c.open ? " started" : ""),
       "aria-current": c === item && "page", onclick: () => go(one.name, c.number) }, make("span", {}, c.title), make("small", {}, solved(c) ? "solved" : c.open ? "started" : "")))),
+      one.match.length > 0 && make("li", {}, make("button", { type: "button", "data-key": one.name + "/match", class: "reading", "aria-current": place[1] === "match" && "page", onclick: () => go(one.name, "match") }, "Match the words")),
       one.reading && make("li", {}, make("button", { type: "button", "data-key": one.name + "/read", class: "reading", "aria-current": place[1] === "read" && "page", onclick: () => go(one.name, "read") }, "Reading: the next exam")))];
   });
 }
@@ -311,7 +336,7 @@ function draw() {
   }
   if (!course) return;
   const lab = course.labs.find((one) => one.name === place[0]), item = lab && lab.cases.find((one) => String(one.number) === place[1]);
-  const state = JSON.stringify([course, place, on, doing, result, way, reading[place[0]], item && steps(lab, item)]);
+  const state = JSON.stringify([course, place, on, doing, result, way, game, reading[place[0]], item && steps(lab, item)]);
   if (state === drawn) return; // so that a click or selected text isn't lost every few seconds
   drawn = state;
   const old = document.activeElement, key = old?.dataset?.key || old?.id, at = old?.selectionStart;
@@ -321,7 +346,7 @@ function draw() {
   $("count").textContent = `${done} of ${all().length} solved`;
   $("on").replaceChildren(...onNow());
   $("chapters").replaceChildren(...chapters(lab, item));
-  $("main").replaceChildren(...(item ? casePage(lab, item) : lab && place[1] === "read" ? readingPage(lab) : lab ? chapterPage(lab) : home()).filter(Boolean));
+  $("main").replaceChildren(...(item ? casePage(lab, item) : lab && place[1] === "read" ? readingPage(lab) : lab && place[1] === "match" && lab.match.length ? matchPage(lab) : lab ? chapterPage(lab) : home()).filter(Boolean));
   document.title = (item ? item.title : lab ? short(lab) : "Progress") + " - " + course.title;
   const same = key && ([...document.querySelectorAll("[data-key]")].find((one) => one.dataset.key === key) || $(key));
   if (same) { same.focus({ preventScroll: true }); if (same.id === "answer") same.setSelectionRange(at, at); }
@@ -329,7 +354,7 @@ function draw() {
 function move() {
   place = location.hash.slice(1).split("/");
   if (!place[0]) place = [];
-  result = null; answer = "";
+  result = null; answer = ""; game = null;
   draw();
   scrollTo(0, 0);
 }

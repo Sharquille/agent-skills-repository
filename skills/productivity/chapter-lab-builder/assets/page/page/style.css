@@ -87,6 +87,12 @@ input { display: block; width: 260px; max-width: 100%; margin-top: 4px; padding:
 .checks .ok b { color: var(--good); }
 .after { padding: 20px 22px; border-radius: 12px; background: #e4f3ea; }
 .after > * + * { margin-top: 12px; }
+.match { padding-left: 1.4em; }
+.match li { padding: 12px 0; border-top: 1px solid var(--line); }
+.match label { font-weight: 400; }
+.match select { display: block; width: 320px; max-width: 100%; margin-top: 6px; padding: 9px 12px; font: inherit; border: 1px solid #8b877a; border-radius: 8px; background: #fff; color: inherit; }
+.match b { display: block; margin-top: 4px; color: var(--bad); }
+.match b.ok { color: var(--good); }
 .again { list-style: none; padding: 0; }
 .again li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); }
 .again small { display: block; font-size: 15px; color: var(--soft); }

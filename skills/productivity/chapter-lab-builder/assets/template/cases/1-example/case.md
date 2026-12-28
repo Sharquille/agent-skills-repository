@@ -11,9 +11,9 @@ new exam: 4.4
 ## Your job
 
 1. Go to the client, in this window. The line will then start with `client:~#`: `./lab.sh shell client`
-2. Try the site: `curl http://server`
-3. Go to the server: `ssh server`
-4. See if the website's program, `nginx`, runs there. `ps` shows what runs, and `grep` only the lines with that name: `ps | grep nginx`
+2. Try the site, `http://server`, with `curl`, a browser without a window: `curl http://server`
+3. Go to the machine `server` with `ssh`: `ssh server`
+4. See if the website's program, `nginx`, runs there. `ps` shows what runs. Send that to `grep` with a `|`, and it shows only the lines with that name: `ps | grep nginx`
 5. Only your own command is in that list, so nobody answers visitors. Start the program. Its name is also the command: `nginx`
 6. Type `exit` until your own computer's name is back. Then see if it worked: `./lab.sh check`
 

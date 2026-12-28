@@ -84,6 +84,7 @@ its title: `# <Course> labs`, then what the labs are and how to start `./page.sh
 | `cases/<n>-<slug>/solve.sh` | The repair from the steps, and `answer=` |
 | `cases/<n>-<slug>/shortcut.sh` | A repair that looks right but isn't. `./lab.sh test` proves that the check refuses it |
 | `cases/<n>-<slug>/play.txt` | What the learner types, taken word for word from the steps and hints, and what must then appear. `scripts/play.py` types it: see step 5 |
+| `match.md` | Optional, for a chapter with words that look alike. One per line: `- **Word**: what it means`, at least six, in one lab per chapter. The page makes matching questions of them, like those on the exam. A meaning must fit only one word of the list, and not contain it |
 | `reading.md` | Optional. What the next exam adds to this chapter: see step 4 |
 | `README.md` | What the learner can do afterwards, how to start, the table of cases, and which sections have no case |
 
@@ -109,13 +110,16 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
   what to do, and explain after it. The command comes last, so what must happen after it,
   such as `exit`, goes at the start of the next step. The step with the last change in
   `nano` says how to save and leave. The last step is the check, and only that one: the page puts its button there;
-- gives the full command in every step, also in one that repeats an earlier step. These are
-  study labs: people learn a command by using it. So each step also says why it is needed,
-  what an unknown option means, and what to look for in the answer. A command alone teaches
-  copying, and "find out what is wrong" alone leaves people lost. Nobody should have to
-  look anything up elsewhere;
+- has the full command at the end of every step, also in one that repeats an earlier step.
+  The learner doesn't see it at first: a command with a space in it stays hidden until they
+  click **Show what to type**, or type `./lab.sh show 3`, and that counts as help. So the text
+  in front of it must be enough to write the command alone: which program, which file, what
+  each unknown option does, and what to look for in the answer. For a step that repeats an earlier one,
+  "as in task 2" is enough. Read each step without its command. "Find out what is wrong" leaves people
+  lost, and nobody should have to look anything up elsewhere;
 - leaves to the learner what they found: the command has a word in capitals there (NAME,
-  PORT, GROUP), the step says what goes in its place, and a hint leads to the answer;
+  PORT, GROUP), the step says so with "in place of NAME", and a hint leads to the answer. While the
+  command is hidden, those three words are hidden too, so the sentence must also read well without them;
 - gives a line for a file its own step, after the step that opens the file. Only a step that
   asks the learner to think has no command;
 - has at least two hints: `1. Task 3: ...`. A hint explains what people misread, or what to

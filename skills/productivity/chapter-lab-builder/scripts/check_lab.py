@@ -138,6 +138,14 @@ def check(lab, kit=None):
         alone = [n for n, step in enumerate(steps, 1) if not command.search(step)]
         only = [n for n in alone if n not in helped or any(int(task or 0) == n and command.search(words) for _, task, words in hints)]
         say(windows or not only, f"a task needs its full command at the end, after a colon, and not only in a hint: {only}. If it only asks to think, give it a hint without a command")
+        # The learner sees a command only after a click, so the text must say which program it is.
+        for n, step in enumerate(steps, 1):
+            whole = command.search(step)
+            words = re.sub(r"^(\w+=\S+ )+", "", whole[0][3:-1]).split() if whole else []
+            if len(words) > 1 and re.fullmatch(r"[a-z][\w-]*", words[0]) and words[0] not in ("for", "return") and words[1] != "=":
+                before = step[:whole.start()]
+                say(f"`{words[0]}" in before or re.search(r"[Aa]s in task \d|[Ss]till as |in the same way|once more|[Tt]ry |same ", before),
+                    f"task {n} must name its program, {words[0]}, because its command stays hidden until the learner asks for it")
         found = re.split(r"^### ", text.partition("\n## Ways\n")[2], flags=re.M)[1:]
         say(len(found) >= 2, "Ways needs at least two ways to do it, each with its name after ###")
         for way in found:

@@ -119,6 +119,38 @@ class PageTest(unittest.TestCase):
         self.assertNotIn("afterwards", self.case())
         self.assertNotIn("ways", self.case())
 
+    def test_keeps_a_command_back_until_the_learner_asks(self):
+        file = self.lab / "cases/1-the-door/case.md"
+        file.write_text(CASE.replace("2. Give the number, in", "2. Shut it with `shut`, and its name in place of NAME: `shut -v NAME`\n3. Look at the `lamp`: `lamp`\n4. Give the number, in"))
+        shutil.copy(PAGE.parent / "template/lab.sh", self.lab / "lab.sh")
+        (self.lab / "machines").write_text("door door 16 lan=10.1.0.10\n")
+        bin = self.folder / "bin"
+        bin.mkdir()
+        (bin / "docker").write_text("#!/bin/sh\n")
+        (bin / "docker").chmod(0o755)
+        self.page("stop")
+        self.start(PATH=f"{bin}:/usr/bin:/bin:/usr/sbin:/sbin", PYTHON=sys.executable)
+        (self.lab / ".progress").write_text("1 1 0 100 0 0 0\n")
+        (self.lab / ".now").write_text("1 0\n")
+        self.assertNotIn("shut -v", self.ask("/api/labs")[1].decode())
+        self.assertEqual((self.case()["hidden"], self.case()["steps"][1:3]), ([2], ["Shut it with `shut`, and its name.", "Look at the `lamp`: `lamp`"]))
+        self.assertFalse(self.do("show", "1")[1]["ok"])  # that one isn't hidden
+        self.assertFalse(self.do("show", "")[1]["ok"])
+        self.assertEqual(self.do("show", "x")[0], 400)
+        for _ in range(2):  # twice is still one time help
+            said = self.do("show", "2")[1]
+            self.assertIn("in place of NAME:\n     shut -v NAME", said["said"])
+            self.assertEqual((self.lab / ".progress").read_text(), "1 1 c2 100 0 0 0\n")
+        self.assertEqual((self.case()["hidden"], self.case()["steps"][1]), ([], "Shut it with `shut`, and its name in place of NAME: `shut -v NAME`"))
+        self.assertTrue(self.do("hint", "1")[1]["ok"])
+        self.assertEqual((self.lab / ".progress").read_text(), "1 1 c2,1 100 0 0 0\n")
+        self.assertEqual(self.case()["hints"][0]["text"], "First hint.")
+
+    def test_finds_the_words_to_match(self):
+        self.assertEqual(json.loads(self.ask("/api/labs")[1])["labs"][0]["match"], [])
+        (self.lab / "match.md").write_text("# Words\n\n- **Lock**: keeps a door shut\n- **Hinge**: lets it `turn`\n")
+        self.assertEqual(json.loads(self.ask("/api/labs")[1])["labs"][0]["match"], [["Lock", "keeps a door shut"], ["Hinge", "lets it `turn`"]])
+
     def test_wireshark_gets_the_recording_of_the_case_that_is_on(self):
         self.assertFalse(self.case()["recording"])
         shutil.copy(PAGE.parent / "template/lab.sh", self.lab / "lab.sh")
