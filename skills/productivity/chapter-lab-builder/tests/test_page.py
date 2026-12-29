@@ -155,11 +155,14 @@ class PageTest(unittest.TestCase):
 
     def test_says_when_the_machines_have_manuals(self):
         manuals = lambda: json.loads(self.ask("/api/labs")[1])["labs"][0]["manuals"]
-        self.assertFalse(manuals())
+        self.assertEqual(manuals(), [])
         (self.lab / "Dockerfile").write_text("FROM alpine\nRUN apk add nano\n")
-        self.assertFalse(manuals())
+        self.assertEqual(manuals(), [])
         shutil.copy(PAGE.parent / "template/Dockerfile", self.lab)
-        self.assertTrue(manuals())
+        self.assertIn("mandoc", manuals())
+        with (self.lab / "Dockerfile").open("a") as file:
+            file.write("RUN apk add git-doc\n")
+        self.assertIn("git-doc", manuals())  # so the page shows how to look up a command of two words
 
     def test_finds_the_words_to_match(self):
         self.assertEqual(json.loads(self.ask("/api/labs")[1])["labs"][0]["match"], [])

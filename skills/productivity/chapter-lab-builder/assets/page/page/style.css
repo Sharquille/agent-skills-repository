@@ -79,6 +79,7 @@ input { display: block; width: 260px; max-width: 100%; margin-top: 4px; padding:
 .ways h4 button::after { content: "Show"; color: var(--good); }
 .ways h4 button[aria-expanded="true"]::after { content: "Hide"; }
 .ways > li > ul { margin-top: 12px; list-style: disc; }
+.ways ol { margin: 12px 0; }
 .trouble { padding: 14px 18px; border-radius: 10px; border: 2px solid var(--bad); white-space: pre-line; overflow-wrap: anywhere; }
 .working { padding: 14px 18px; border-radius: 10px; background: var(--ink); color: #fff; }
 .checks { list-style: none; padding: 0; }

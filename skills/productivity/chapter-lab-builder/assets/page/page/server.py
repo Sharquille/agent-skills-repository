@@ -112,7 +112,7 @@ def everything():
         machines = lab / "Dockerfile"
         about = [line for line in head.splitlines() if line and not line.startswith("#")]
         found.append({"name": lab.name, "title": title, "about": about[0] if about else "", "reading": (lab / "reading.md").is_file(), "match": match(lab),
-                      "manuals": machines.is_file() and "mandoc" in machines.read_text(),
+                      "manuals": re.findall(r"\b(?:mandoc|git-doc|openssl-doc)\b", machines.read_text()) if machines.is_file() else [],
                       "cases": [case(lab, f, done) for f in sorted(folders, key=lambda f: int(f.name.split("-")[0]))]})
     readme = LABS / "README.md"
     return {"title": parts(readme.read_text())[0] if readme.is_file() else LABS.name, "labs": found, "terminal": sys.platform == "darwin",

@@ -217,13 +217,31 @@ function path(lab, item, reply) {
     return box;
   }));
 }
-let way = ""; // the one that is open
+let way = ""; // the one that is open, or "lookup"
 function ways(lab, item) {
   return make("ul", { class: "ways" }, ...item.ways.map(({ name, when, steps }, n) => {
     const key = `way ${lab.name}/${item.number} ${n}`, open = way === key;
     return make("li", {}, make("h4", {}, make("button", { type: "button", "aria-expanded": String(open), "data-key": key, onclick: () => { way = open ? "" : key; draw(); } }, make("span", {}, name))),
       make("p", {}, ...words(when)), open && make("ul", {}, ...steps.map((step) => make("li", {}, ...line(step)))));
   }));
+}
+function lookup(lab, item) {
+  const open = way === "lookup", prompt = `\`${item.steps[0].match(/shell ([a-z0-9-]+)`$/)[1]}:~#\``;
+  const two = lab.manuals.includes("openssl-doc") ? ["openssl req", "openssl-req"] : lab.manuals.includes("git-doc") && ["git log", "git-log"];
+  return make("ul", { class: "ways" }, make("li", {}, make("h4", {}, make("button", { type: "button", "aria-expanded": String(open), "data-key": "lookup", onclick: () => { way = open ? "" : "lookup"; draw(); } }, make("span", {}, "How do I look up a command?"))),
+    open && make("div", {}, ...prose(`Most programs have a manual. Try it once with \`ssh\`. Type this in the Terminal, where the line starts with ${prompt}.
+
+1. Open the manual. Type this, and press Enter: \`man ssh\`
+2. Read on with the arrow keys.
+3. Find a word in it, such as "port". Type a slash and the word, and press Enter. The line with that word moves to the top: \`/port\`
+4. Press \`n\` to go to the next place with that word.
+5. Press \`q\` to close the manual. The line starts with ${prompt} again.
+
+For another program, type its name in place of \`ssh\`.${two ? ` \`${two[0]}\` is two words, so put a dash between them: \`man ${two[1]}\`` : ""}
+
+Small programs, such as \`grep\`, only have a short text. You see it at once, and there is nothing to close.
+
+This doesn't count as help.`))));
 }
 function casePage(lab, item) {
   const button = (say, action, value, about = {}) => make("button", { type: "button", disabled: Boolean(doing), onclick: () => act(lab, action, value), ...about }, say);
@@ -258,7 +276,7 @@ function casePage(lab, item) {
     mine?.checks.length > 0 && !mine.ok && make("div", {}, ...line((onWindows(item) ? "Did you close the tab with Windows? Then open it again: " : "Is the Terminal back at your own computer? Then go to the machine again first: ") + item.steps[0].match(/`[^`]*`$/)))];
   page.push(make("h3", {}, "Your tasks"), path(lab, item, reply));
   if (!checking) page.push(working(lab), trouble);
-  if (lab.manuals) page.push(make("p", { class: "where" }, ...words("**Look something up:** on the lab's machine, type `man` and the program, such as `man ssh`. There, `/word` and Enter searches, `n` goes to the next match, and `q` closes it. A command of two words, such as `git log`, gets a dash: `man git-log`. This doesn't count as help.")));
+  if (lab.manuals.length) page.push(lookup(lab, item));
   page.push(make("div", { class: "buttons" }, button("Start again", "case", item.number), button("Stop the lab", "stop")));
   return page;
 }
