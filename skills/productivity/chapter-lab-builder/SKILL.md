@@ -76,7 +76,7 @@ its title: `# <Course> labs`, then what the labs are and how to start `./page.sh
 | File | What to write |
 | --- | --- |
 | `machines` | One line per machine. Chapter N uses addresses in `10.N.x.0/24`. If another course has those already, add 100 to N |
-| `Dockerfile` | One target per kind of machine, all `FROM base`. Keep the template's pinned Alpine image. Alpine packages for the lab are fetched while the image is built, and nothing after that |
+| `Dockerfile` | One target per kind of machine, all `FROM base`. Keep the template's pinned Alpine image. Alpine packages for the lab are fetched while the image is built, and nothing after that. For each program that the learner uses, add its `-doc` package too, so `man` opens its manual. BusyBox programs need none: there `man` shows their short help |
 | `files/<image>.sh` | Puts that machine's services, or a router's firewall rules, in their first state. It must be safe to run twice |
 | `cases/<n>-<slug>/case.md` | `sections: 3.1, 3.2`, `objectives: 1.4 Hashing; 1.4 Salting` (optional without an exam), `new exam:` (step 4), then Complaint, Your job, Hints, Afterwards, Ways. If the learner reads a recording of network traffic, also `recording: client wire.pcap`, the machine and the file: then the page gets a button that opens it in Wireshark |
 | `cases/<n>-<slug>/break.sh` | Puts the fault in. Random answers go in `.answer` |

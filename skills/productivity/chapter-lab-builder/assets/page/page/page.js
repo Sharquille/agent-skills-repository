@@ -258,6 +258,7 @@ function casePage(lab, item) {
     mine?.checks.length > 0 && !mine.ok && make("div", {}, ...line((onWindows(item) ? "Did you close the tab with Windows? Then open it again: " : "Is the Terminal back at your own computer? Then go to the machine again first: ") + item.steps[0].match(/`[^`]*`$/)))];
   page.push(make("h3", {}, "Your tasks"), path(lab, item, reply));
   if (!checking) page.push(working(lab), trouble);
+  if (lab.manuals) page.push(make("p", { class: "where" }, ...words("**Look something up:** on the lab's machine, type `man` and the program, such as `man ssh`. There, `/word` and Enter searches, `n` goes to the next match, and `q` closes it. A command of two words, such as `git log`, gets a dash: `man git-log`. This doesn't count as help.")));
   page.push(make("div", { class: "buttons" }, button("Start again", "case", item.number), button("Stop the lab", "stop")));
   return page;
 }
