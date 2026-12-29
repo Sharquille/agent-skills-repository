@@ -15,7 +15,7 @@ One subject becomes one published Artifact that the learner drills daily.
 The engines are proven; each new lab is mostly new content data.
 
 ```text
-SKILL_DIR=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/productivity/practice-playground
+SKILL_DIR="$HOME/development/agent-skills-repository/skills/productivity/practice-playground"
 SPEAK=$SKILL_DIR/assets/reference        # Card Desk engine; content.js is local only
 BUILD=$SKILL_DIR/assets/code-bootcamp    # M LAB engine, validator, brief template; example/ is local only
 CASE=$SKILL_DIR/assets/case-labs         # Dispute Desk engine, validator, brief, draft and review scripts; example/ is local only

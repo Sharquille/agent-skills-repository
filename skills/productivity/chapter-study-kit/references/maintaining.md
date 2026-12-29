@@ -3,7 +3,7 @@
 Read this only when editing the skill itself, not when building a kit.
 
 Canonical `SKILL_DIR` (git-tracked in the agent-skills repository):
-`/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/productivity/chapter-study-kit`
+`~/development/agent-skills-repository/skills/productivity/chapter-study-kit`
 
 | Location | Kind | How it updates |
 | --- | --- | --- |

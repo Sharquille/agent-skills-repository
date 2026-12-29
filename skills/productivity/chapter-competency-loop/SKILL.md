@@ -17,7 +17,7 @@ fundamentals that transfer: why an idea matters, how it works, and where it
 shows up in the learner's own field, not recall of the slides.
 
 ```text
-SKILL_DIR=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/productivity/chapter-competency-loop
+SKILL_DIR="$HOME/development/agent-skills-repository/skills/productivity/chapter-competency-loop"
 ```
 
 ## Core stance

@@ -4,12 +4,12 @@
 #
 # Usage:
 #   bootstrap_project.sh --install-root [--apply]
-#       Create ~/Documents/development/projects with category folders + _index.
+#       Create ~/development/projects with category folders + _index.
 #   bootstrap_project.sh --title "<desc/title>" --category <cat> [--apply]
 #       Create one project under projects/<category>/<slug>.
 #
 # Options:
-#   --base <dir>        Override approved base (default ~/Documents/development/projects)
+#   --base <dir>        Override approved base (default ~/development/projects)
 #   --allow-new-category  Permit a category not in the built-in allowlist
 #   --apply             Actually write (otherwise prints a dry-run plan only)
 #
@@ -20,7 +20,7 @@
 
 set -uo pipefail
 
-BASE_DEFAULT="$HOME/Documents/development/projects"
+BASE_DEFAULT="$HOME/development/projects"
 BASE="$BASE_DEFAULT"
 MODE=""
 TITLE=""

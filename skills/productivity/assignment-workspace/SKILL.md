@@ -19,7 +19,7 @@ finds the evidence, and checks the work.
 Workflow version: **1.2.0**
 
 ```text
-SKILL_DIR=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/productivity/assignment-workspace
+SKILL_DIR="$HOME/development/agent-skills-repository/skills/productivity/assignment-workspace"
 ```
 
 ## Non-negotiables

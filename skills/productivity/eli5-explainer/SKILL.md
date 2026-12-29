@@ -15,7 +15,7 @@ One topic becomes one portable `.html` file a beginner can follow without a
 wall of text. Pictures carry the mechanism; words label it.
 
 ```text
-SKILL_DIR=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/productivity/eli5-explainer
+SKILL_DIR="$HOME/development/agent-skills-repository/skills/productivity/eli5-explainer"
 ```
 
 ## Scope

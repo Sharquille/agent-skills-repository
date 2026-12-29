@@ -25,7 +25,7 @@ shaped around avoiding both.
 
 ## 2. Conventions
 
-- **Default root:** `~/Documents/development/projects/<category>/<project-slug>/`
+- **Default root:** `~/development/projects/<category>/<project-slug>/`
   (this tree does **not** exist yet; install phase creates it).
 - **Categories:** `networking-and-cybersecurity`, `software-development`
   (extensible).
@@ -88,7 +88,7 @@ shaped around avoiding both.
 ## 5. Directory & safety model
 
 ```
-~/Documents/development/projects/
+~/development/projects/
   _index/last-active.json                 # global: ONLY the "last active" pointer
   <category>/                             # networking-and-cybersecurity, software-development, …
     <project-slug>/

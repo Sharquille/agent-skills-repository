@@ -23,7 +23,7 @@ retrieved: 2026-09-23
 
 # Chapter study kit
 
-Workflow version: **3.2.0**. Read the canonical version before executing a synced copy.
+Workflow version: **3.2.1**. Read the canonical version before executing a synced copy.
 
 Turn one **section** into a kit: maps + Core notes, Obsidian `Practice.md`
 for self-test, and one GoodNotes notebook PDF that holds the maps and Core. Grow the overall course map only with
@@ -31,7 +31,7 @@ concepts supported by supplied sources. Chapter-Kits stays light: no textbook
 PDFs, no screenshot dumps, no copied slide decks. No per-section HTML quiz.
 
 ```text
-SKILL_DIR=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/productivity/chapter-study-kit
+SKILL_DIR="$HOME/development/agent-skills-repository/skills/productivity/chapter-study-kit"
 ```
 
 Run scripts from `$SKILL_DIR/scripts/`; never fetch them from the network. Edit
@@ -129,7 +129,7 @@ of a chapter:
 ### 1. Register sources and batch state
 
 ```text
-KIT=/Users/sharquilleandrew/Documents/Education/Monroe-University/<TERM>/<COURSE>/Chapter-Kits
+KIT="$HOME/Documents/Education/Monroe-University/<TERM>/<COURSE>/Chapter-Kits"
 ```
 
 `<TERM>` is the current term folder (for example `2026-Fall`); never assume it.

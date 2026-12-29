@@ -1,15 +1,15 @@
 {
   "files": {
-    "SKILL.md": "f1fe419146ae623f62780ffc89450a828f8c29b1e7494d1832728a14958ea162",
+    "SKILL.md": "5c5de5f705514188cd18e6c29eeb87794c4326128583dfb770b4e62c87758d3b",
     "references/closing-a-term.md": "fb2505ae25e9228fed84282b6a3faa0a6b6ad1b245120545ba58fe45275af844",
     "references/course-profiles.md": "445297b38201c2ca5b1a74ea46d2252c11ce1d6b0470fcaba97f7102ff641269",
     "references/expanding-map.md": "d26f27c30aad7486e57036e75de015c92ebfbfed20b7e7a349200585efa71216",
-    "references/maintaining.md": "ce7a7e85288b4259c58dcd0e166898a99ae541ba316905f58dfb6d5ef75e33a3",
+    "references/maintaining.md": "2812200fea8a1586301a7892a345e68c43622961a762797953d195f1a48e6e39",
     "references/notes-contract.md": "9f8394a47efd845084ed1d686e7e4a05dcceebf967c83cb32a1d008cf72fbd0e",
     "references/overwhelm-scaffold.md": "e2e7b93cc14bb08e1dfe527bcc2751ce3fe285f1fe6c28a7f067c9be936dfbc7",
     "references/practice-planning.md": "4d83b2a1e83aa51e51854dd12249d9b319aca71033753b3a9d81194dcf5a2e40",
     "references/relevance-research.md": "180833457800494ec739925ab1647aa231a1ce4aab4466bbe47c537f0b71a1b3",
-    "references/sol-review.md": "7c0dee9174539cb63ffe8dcf6ca5acbfae404df4d1de513e28c0a035cdb8fd3a",
+    "references/sol-review.md": "2e5b924d5e6a00acca54356bb6e2f3fee6d34edec94057b4a6c0fe6f42ebe5d4",
     "references/source-and-batch-contract.md": "8dd9831ffd51fde749f5cae215385ebf7990d48dc1dc904a87719de27f520c94",
     "references/visual-language.md": "c92f00273e410d9fb3a593931d34d08e3d7cea6502a07d6433dbe1537fc3bdd4",
     "scripts/acronym_map.py": "ee959007b2f6262e2b2de49348a4f05d7b71c61b37e01febe1d7ea47db34d79f",
@@ -32,5 +32,5 @@
     "scripts/validate_kit.py": "99d76b910913937371f5397ddeafcfebefb40fded24e1ef8fd919d2918b10389",
     "tests/test_kit.py": "fc170098d44c4f3b930e944807b6e519bef4c58bfbfe32abc8013e19f67532ab"
   },
-  "version": "3.2.0"
+  "version": "3.2.1"
 }

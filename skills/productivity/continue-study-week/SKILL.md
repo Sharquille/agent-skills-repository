@@ -22,8 +22,8 @@ retrieved: 2026-12-25
 Workflow version: **2.0.0**
 
 ```text
-SKILL_DIR=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/productivity/continue-study-week
-MONROE=/Users/sharquilleandrew/Documents/Education/Monroe-University
+SKILL_DIR="$HOME/development/agent-skills-repository/skills/productivity/continue-study-week"
+MONROE="$HOME/Documents/Education/Monroe-University"
 ```
 
 `scripts/study_week.py` needs only Python 3.9+. It never deletes, moves, or

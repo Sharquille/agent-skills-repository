@@ -1,6 +1,6 @@
 ---
 name: project-build-loop
-description: "Run or install a disk-backed project lifecycle workflow (the build-side counterpart to obsidian-study-loop) for cybersecurity/networking labs and coding projects. Use when the user wants to start, bootstrap, plan, track, or resume a project under ~/Documents/development/projects, run a gated discovery interview, generate a dependency-aware roadmap and numbered tasks, work a task with focused task briefs plus observations notes and per-task steps ledgers, classify a project's archetype and dual-use sensitivity tier, run multi-model consults on project artifacts, run an evidence-linked read-only reflection over completed project records, or hand a sanitized write-up to publication. The conductor owns all lifecycle state, task dependencies, git checkpoints, and gates; it routes execution to existing domain skills and treats every consult as advisory. Do not trigger for study/tutoring sessions (use obsidian-study-loop) or for one-off coding edits with no project lifecycle."
+description: "Run or install a disk-backed project lifecycle workflow (the build-side counterpart to obsidian-study-loop) for cybersecurity/networking labs and coding projects. Use when the user wants to start, bootstrap, plan, track, or resume a project under ~/development/projects, run a gated discovery interview, generate a dependency-aware roadmap and numbered tasks, work a task with focused task briefs plus observations notes and per-task steps ledgers, classify a project's archetype and dual-use sensitivity tier, run multi-model consults on project artifacts, run an evidence-linked read-only reflection over completed project records, or hand a sanitized write-up to publication. The conductor owns all lifecycle state, task dependencies, git checkpoints, and gates; it routes execution to existing domain skills and treats every consult as advisory. Do not trigger for study/tutoring sessions (use obsidian-study-loop) or for one-off coding edits with no project lifecycle."
 # --- provenance ---
 category: productivity
 source: self-authored; design in docs/plans/project-orchestra-plan.md, pressure-tested via agent-orchestra, then named consult-orchestrator (Codex + Kimi); artifact dependency/ready-blocked and live-artifact concepts adapted from Fission-AI/OpenSpec v1.6.0 without a runtime dependency
@@ -81,7 +81,7 @@ Helper skills never override the safety rules here.
 
 ## Conventions
 
-- **Default root:** `~/Documents/development/projects/<category>/<project-slug>/`.
+- **Default root:** `~/development/projects/<category>/<project-slug>/`.
 - **Categories:** `networking-and-cybersecurity`, `software-development`
   (extensible). Use **neutral slugs** — never encode sensitivity in a path.
 - **Root resolution:** if `cwd` already has `.git` or a `project.json`, offer to
@@ -329,7 +329,7 @@ This skill is globally available and may be called from any directory. Resolve
 the target project before writing:
 
 1. If `cwd` contains `project.json`, treat it as the active project.
-2. Else read `~/Documents/development/projects/_index/last-active.json`.
+2. Else read `~/development/projects/_index/last-active.json`.
 3. Else this is a new project — go to Phase 1.
 
 Never assume an arbitrary `cwd` is the project root just because the skill was
@@ -356,7 +356,7 @@ invoked there.
 
 ### Phase 0 — Install the orchestra (one-time)
 
-Create `~/Documents/development/projects/` with category subfolders and
+Create `~/development/projects/` with category subfolders and
 `_index/last-active.json` (`{ "last_active": null }`). Idempotent; never
 overwrite. Use `scripts/bootstrap_project.sh --install-root` for the safe,
 dry-run-first creation.

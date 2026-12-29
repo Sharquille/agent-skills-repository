@@ -19,7 +19,7 @@ extension; its drills stay where they are.
 Workflow version: **1.0.0**
 
 ```text
-SKILL_DIR=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/productivity/study-deadlines
+SKILL_DIR="$HOME/development/agent-skills-repository/skills/productivity/study-deadlines"
 ```
 
 ## Non-negotiables

@@ -17,7 +17,7 @@ broken link) does not need a new review.
 ## How
 
 ```sh
-ORCH=/Users/sharquilleandrew/Documents/development/github-local/agent-skills-repository/skills/engineering/agent-orchestra/scripts
+ORCH="$HOME/development/agent-skills-repository/skills/engineering/agent-orchestra/scripts"
 REVIEW=$(mktemp -d)
 python3 "$SKILL_DIR/scripts/review_brief.py" --section "$SECTION" > "$REVIEW/brief.txt"
 # A rewrite also passes the previous Core: --before "$OLD_NOTES"
