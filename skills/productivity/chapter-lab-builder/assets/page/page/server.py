@@ -13,7 +13,8 @@ from urllib.parse import parse_qs, urlparse
 
 HERE = Path(__file__).resolve().parent
 LABS = HERE.parent
-FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/page.js": ("page.js", "text/javascript")}
+FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/page.js": ("page.js", "text/javascript"),
+         **{f"/fonts/{name}.woff2": (f"fonts/{name}.woff2", "font/woff2") for name in ("newsreader", "newsreader-italic", "karla", "jetbrainsmono")}}
 ACTIONS = {"case": 300, "hint": 30, "show": 30, "check": 90, "stop": 60, "where": 20, "wireshark": 60, "screen": 60}  # seconds each may take
 FIRST = int(os.environ.get("LABS_PORT", 8111))  # the tests use their own, so they never answer a page that is open
 PORTS = range(FIRST, FIRST + 9)
@@ -174,7 +175,7 @@ class Page(BaseHTTPRequestHandler):
         self.send_response(code)
         for name, value in {
             "Content-Type": kind + "; charset=utf-8", "Content-Length": len(body), "Cache-Control": "no-store",
-            "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
         }.items():
             self.send_header(name, str(value))

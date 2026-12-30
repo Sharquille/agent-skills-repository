@@ -106,10 +106,12 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
 - says in every step which machine or window it is for, and puts the command at
   the end of the line, after a colon. Write `./lab.sh`: the learner sees the full
   path, on a line of its own;
-- has one thing to do per step, because the page opens one step at a time. Start with
-  what to do, and explain after it. The command comes last, so what must happen after it,
-  such as `exit`, goes at the start of the next step. The step with the last change in
-  `nano` says how to save and leave. The last step is the check, and only that one: the page puts its button there;
+- has one thing to do per step, because the page opens one step at a time. The first sentence
+  is what to do, in at most 100 characters: "Find what starts that program again." The page
+  shows it as the step's headline, and later as its name in the list of finished steps. After it
+  comes why, and then how: never open with the background or with what a program is.
+  The command comes last, so what must happen after it, such as `exit`, goes at the start of
+  the next step. The step with the last change in `nano` says how to save and leave. The last step is the check, and only that one: the page puts its button there;
 - has the full command at the end of every step, also in one that repeats an earlier step.
   The learner doesn't see it at first: a command with a space in it stays hidden until they
   click **Show what to type**, or type `./lab.sh show 3`, and that counts as help. So the text
