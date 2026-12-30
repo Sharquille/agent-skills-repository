@@ -9,7 +9,7 @@ with your hands; the kit's practice questions cover the rest.
 | 2 Attacks, social engineering, malware | Read a mail's hidden lines; find a hidden program and what starts it; match file hashes, quarantine | Docker |
 | 3 Cryptography | Read traffic, check hashes and signatures, replace and revoke certificates | Docker |
 | 4 Identity and access | End a leaver's account; groups and file rights; sudo; SSH keys instead of passwords; two different proofs | Docker |
-| 5 Network architecture | Order of firewall rules, screened subnet, protecting the firewall itself. No VPN: too much equipment. 802.1X is under chapter 8 | Docker and EVE-NG |
+| 5 Network architecture | Order of firewall rules, screened subnet, protecting the firewall itself. No VPN: too much equipment. 802.1X is under chapter 8 | Docker, with a map for EVE-NG as an extra |
 | 6 Monitoring and network attacks | Password spraying in a log; ARP poisoning in recorded traffic; beaconing in flow lists; tune one Suricata rule | Docker |
 | 7 Vulnerabilities, scanning | Find an unknown port, rank findings by a rule, repair and scan again | Docker |
 | 8 Hosts, web applications | Remove what isn't needed; a readable password file; SQL injection; one customer who sees another's order. In a second lab, Wi-Fi without a radio: hostapd's settings file and `eapol_test` stand for the access point, and the logins to FreeRADIUS are real. One password for all or an account each; a new access point that the server doesn't know; an evil twin and a missing certificate check | Docker |

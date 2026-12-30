@@ -1,6 +1,6 @@
 # EVE-NG for a chapter lab
 
-Use it when the learner should see and change the path between machines. The same
+It is an extra: a live map, for a learner who should see the path between machines. The same
 images and cases work in both places: `lab.sh` finds the machines by name,
 whoever started them.
 
@@ -18,8 +18,9 @@ The first command must run where EVE-NG runs, which `lab.sh` does when the
 computer has no Docker. The second writes `eve/<lab>.zip`. In EVE-NG's main list
 the learner chooses Import, picks the zip, opens the lab and starts all machines.
 Then `./lab.sh case 1` works as usual. A console window stays empty until they
-press Enter once. Put these steps in the
-lab's README, under "See it in EVE-NG".
+press Enter once. Put these steps in
+`eve/README.md`, next to the zip. The lab's own README links there in one
+sentence, which says that people without EVE-NG miss only the map.
 
 EVE-NG keeps changes when a machine stops, so `lab.sh` undoes them before each
 case, in `/root`, `/home`, `/etc`, `/srv` and `/usr/local`. Then it runs

@@ -3,7 +3,7 @@ name: chapter-lab-builder
 description: >-
   Builds a small hands-on lab for one finished study chapter: three to
   five break-and-fix cases on a few tiny Docker machines, with hints, a check
-  and an explanation, plus an EVE-NG file when the chapter is about networks.
+  and an explanation, plus an optional EVE-NG map when the chapter is about networks.
   Reads the chapter from a chapter-study-kit Chapter-Kits folder and proves that
   every case fails before the repair and passes after it. Use when the learner
   finished a chapter of Security+, networking, Linux or another technical course and wants a lab for it, says
@@ -53,8 +53,9 @@ For Security+, read `references/security-plus-chapters.md`: it says per chapter
 what a lab can teach and which form fits. In general:
 
 - **Docker** by default.
-- **Docker and EVE-NG** when the path between machines is the subject: firewalls,
-  screened subnets, VPN, switches, routing. Read `references/eve-ng.md` first.
+- **Docker, with a map for EVE-NG as an extra**, when the path between machines is the
+  subject: firewalls, screened subnets, routing. Every case must work without EVE-NG,
+  unless it needs a real router's commands. Read `references/eve-ng.md` first.
 - **No lab** when nothing in the chapter can be done on a machine (mobile device
   policy, radio, physical security). Say so, name the skill that fits better,
   and stop. A made-up lab wastes the learner's evening.
@@ -86,7 +87,7 @@ its title: `# <Course> labs`, then what the labs are and how to start `./page.sh
 | `cases/<n>-<slug>/play.txt` | What the learner types, taken word for word from the steps and hints, and what must then appear. `scripts/play.py` types it: see step 5 |
 | `match.md` | Optional, for a chapter with words that look alike. One per line: `- **Word**: what it means`, at least six, in one lab per chapter. The page makes matching questions of them, like those on the exam. A meaning must fit only one word of the list, and not contain it |
 | `reading.md` | Optional. What the next exam adds to this chapter: see step 4 |
-| `README.md` | What the learner can do afterwards, how to start, the table of cases, and which sections have no case |
+| `README.md` | What the learner can do afterwards, how to start, the table of cases, and which sections have no case. Under "What it needs", name only what every learner must have, and not the server that you happen to use. An extra, such as a map for EVE-NG, gets one sentence elsewhere: what somebody without it misses, and that every case still works |
 
 `lab.sh` runs these scripts where Docker is, not inside a machine. That can be a Mac, so
 use only what every system has there, and do the rest (`shuf`, `date -d`) with `on`:
