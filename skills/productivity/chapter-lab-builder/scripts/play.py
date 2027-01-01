@@ -25,7 +25,9 @@ Wireshark doesn't open. tshark, which comes with it, shows what the learner woul
     + text                 add this line at the end
   work NAME = command      work something out on this computer, as the learner does in their head
   window name      go to another Terminal window
-  stop             press Ctrl+C
+  run command      for a program that goes on by itself, such as tcpdump: type it, and don't wait
+  stop             press Ctrl+C. After run, the last output is all that the program showed
+  unplug           press Ctrl+], which ends the console cable of a Cisco machine
   minute           wait until the next full minute is over, for what cron must, or mustn't, start
   filter text      type this in Wireshark's filter bar, for the recording that was opened last
   known words      words in case.md that look like a command, but aren't one to type
@@ -35,7 +37,8 @@ Wireshark doesn't open. tshark, which comes with it, shows what the learner woul
 import fcntl, os, pty, re, select, shutil, signal, struct, subprocess, sys, tempfile, termios, time
 from pathlib import Path
 
-READY = re.compile(r"(mac\$|[a-z][a-z0-9]*:\S*[#$]|assword: ?|\[y/n\]:?) ?$")
+CISCO = r"(^|\n)\w+(\([\w-]+\))?[>#]|RETURN to get started[.!]|\[yes/no\]:|\[confirm\]|\]\?"  # its messages can come after the prompt
+READY = re.compile(rf"(mac\$|[a-z][a-z0-9]*:\S*[#$]|assword: ?|sername: ?|\[y/n\]:?) ?$|({CISCO})\s*(\*\w{{3}} [^\n]*%[^\n]*(\n[^\n>#]+)*\s*)*$")
 OPENED = re.compile(r"\n[^\n]*\S")  # something came after the command itself, so the program has the keys
 TSHARK = shutil.which("tshark") or "/Applications/Wireshark.app/Contents/MacOS/tshark"
 CODES = re.compile(r"\x1b\][^\x07]*\x07|\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[()][A-Z0-9]|\x1b[=>78]|[\x00\x07\x0e\x0f]")
@@ -45,6 +48,7 @@ class Window:
     def __init__(self, folder):
         self.child, self.file = pty.fork()
         if not self.child:
+            signal.signal(signal.SIGINT, signal.SIG_DFL)  # a script started with & ignores Ctrl+C, and so would the learner's programs
             os.chdir(folder)
             os.execve("/bin/sh", ["sh"], {**os.environ, "PATH": f"{folder.parent}/bin:{os.environ['PATH']}", "PS1": "mac$ ", "TERM": "xterm", "HISTFILE": "/dev/null"})
         fcntl.ioctl(self.file, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 400, 0, 0))  # wide, so nothing wraps
@@ -69,7 +73,9 @@ class Window:
     def type(self, line):
         self.keys(line + "\r")
         time.sleep(0.2)
-        return self.read(READY).partition("\n")[2]  # without the line itself
+        said = self.read(READY)
+        first, _, rest = said.partition("\n")
+        return said if not line and first.strip() else rest  # without the line itself
 
 
 def commands(text):
@@ -196,13 +202,15 @@ def play(lab, case):
                 name = rest
                 if name not in windows:
                     windows[name] = Window(lab)
-                    if name in machines: windows[name].type(f"./lab.sh shell {name}")
+                    if name in machines and "RETURN to get" in windows[name].type(f"./lab.sh shell {name}"): windows[name].type("")
             elif what in ("when", "unless"):
                 pattern, _, new = rest.partition(" => ")
                 if bool(re.search(fill(pattern), said, re.M)) == (what == "when"):
                     key, _, value = new.partition(" ")
                     found[key] = fill(value)
-            elif what == "stop": window.keys("\x03"); said = window.read(READY, 15)
+            elif what == "unplug": window.keys("\x1d"); said = window.read(READY, 15)
+            elif what == "run": window.keys(allowed(rest) + "\r"); window.read(OPENED, 30)
+            elif what == "stop": said = window.read(); window.keys("\x03"); said += window.read(READY, 15)  # first what is still coming
             elif what == "minute": time.sleep(64 - time.time() % 60)
             elif what == "filter":
                 done = subprocess.run([TSHARK, "-r", lab.parent / "recording", "-V", "-Y", allowed(rest)], capture_output=True, text=True, timeout=30)

@@ -61,10 +61,11 @@ a chapter may have been revised.
 | 6 | Built-in tools used by attackers (2.3); user enumeration and altered logs (2.5, 4.8) |
 | 7 | IPAM and CSPM, reading a pen test report (4.3); the life cycle of a threat (2.1) |
 | 8 | Secrets in code and in public repositories (2.4, 4.1); language models inside applications (2.4, 2.6); errors that say too much (2.4) |
-| 9 | Negotiation, who must be told, the post-incident report (4.7); ATT&CK, Kill Chain, Diamond Model (5.5); backups nobody can change (3.4) |
+| 9 | Negotiation, who must be told, the post-incident report (4.7); ATT&CK, Kill Chain, Diamond Model (5.5); backups nobody can change (3.4); memory dumps, bit-level copies, log parsing (4.8) |
 | 10 | BIMI (4.1); public storage and several clouds (2.4, 3.1); posture management (4.3) |
 | 11 | Fail forward (1.2); desired state, guardrails, CI/CD, AI that acts by itself (4.6) |
-| 12 and up | Buying and contracts (5.3), privacy rights (5.4), risk (5.2), awareness measures (5.6) |
+| 12 | Choosing suppliers: RFI, RFQ, RFP and EOI, SLO, vendor registry, return on investment (5.3); audit charter, sampling, functional and behavioral testing (5.5) |
+| 13 | Data steward and subprocessor, data transpose (3.3); opt-in and opt-out, training against money laundering and bribery (5.4); LMS and behavior risk scoring (5.6) |
 
 ## Gone from the list
 

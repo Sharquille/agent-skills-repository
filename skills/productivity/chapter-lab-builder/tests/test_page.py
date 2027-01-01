@@ -169,6 +169,33 @@ class PageTest(unittest.TestCase):
         (self.lab / "match.md").write_text("# Words\n\n- **Lock**: keeps a door shut\n- **Hinge**: lets it `turn`\n")
         self.assertEqual(json.loads(self.ask("/api/labs")[1])["labs"][0]["match"], [["Lock", "keeps a door shut"], ["Hinge", "lets it `turn`"]])
 
+    def test_remembers_words_and_cases_done_without_help(self):
+        (self.lab / "match.md").write_text("- **Lock**: keeps a door shut\n- **Hinge**: lets it turn\n")
+        kept = lambda: json.loads(self.ask("/api/labs")[1])["labs"][0]["kept"]
+        play = lambda right, missed: self.ask("/api/words", {"lab": "ch01-door", "right": right, "missed": missed})[0]
+        self.assertEqual(kept(), {"alone": [], "words": {}})
+        self.assertFalse((self.lab / ".progress.page").exists())  # looking writes nothing
+        self.assertEqual((play(["Lock"], ["Hinge"]), play(["Lock", "Hinge"], [])), (200, 200))
+        self.assertEqual(kept()["words"], {"Lock": [2, 0], "Hinge": [1, 0]})
+        play([], ["Lock"])
+        self.assertEqual(kept()["words"]["Lock"], [2, 1])  # it was right in two rounds, and comes back first
+        for right in (["Window"], "Lock", None, [["Lock"]]):
+            self.assertEqual(play(right, []), 400)
+
+        (self.lab / ".progress").write_text("1 0 3 100 200 1 1\n")
+        self.assertEqual(kept()["alone"], [])
+        (self.lab / ".progress").write_text("1 0 0 300 400 0 2\n")
+        self.assertEqual(kept()["alone"], [1])
+        (self.lab / ".progress").write_text("1 0 3 500 600 1 3\n")  # with help this time: once is enough
+        self.assertEqual((kept()["alone"], kept()["words"]["Hinge"]), ([1], [1, 0]))
+        (self.lab / ".progress").unlink()  # the learner starts afresh
+        self.assertEqual(kept()["alone"], [])
+
+    def test_has_subnets_to_practise_where_the_lab_explains_them(self):
+        self.assertEqual(json.loads(self.ask("/api/labs")[1])["labs"][0]["subnets"], "")
+        (self.lab / "subnets.md").write_text("# Practise subnets\n\nCount in steps.\n")
+        self.assertIn("Count in steps.", json.loads(self.ask("/api/labs")[1])["labs"][0]["subnets"])
+
     def test_wireshark_gets_the_recording_of_the_case_that_is_on(self):
         self.assertFalse(self.case()["recording"])
         shutil.copy(PAGE.parent / "template/lab.sh", self.lab / "lab.sh")

@@ -69,6 +69,8 @@ what a lab can teach and which form fits. In general:
 - **Docker, with a map for EVE-NG as an extra**, when the path between machines is the
   subject: firewalls, screened subnets, routing. Every case must work without EVE-NG,
   unless it needs a real router's commands. Read `references/eve-ng.md` first.
+- **Docker with a real Cisco switch** when the chapter is about Cisco's commands. Read
+  "A case on a Cisco switch" in `references/setups.md`.
 - **No lab** when nothing in the chapter can be done on a machine (mobile device
   policy, radio, physical security). Say so, name the skill that fits better,
   and stop. A made-up lab wastes the learner's evening.
@@ -98,7 +100,8 @@ its title: `# <Course> labs`, then what the labs are and how to start `./page.sh
 | `cases/<n>-<slug>/solve.sh` | The repair from the steps, and `answer=` |
 | `cases/<n>-<slug>/shortcut.sh` | A repair that looks right but isn't. `./lab.sh test` proves that the check refuses it |
 | `cases/<n>-<slug>/play.txt` | What the learner types, taken word for word from the steps and hints, and what must then appear. `scripts/play.py` types it: see step 5 |
-| `match.md` | Optional, for a chapter with words that look alike. One per line: `- **Word**: what it means`, at least six, in one lab per chapter. The page makes matching questions of them, like those on the exam. A meaning must fit only one word of the list, and not contain it |
+| `match.md` | Optional, for a chapter with words that look alike. One per line: `- **Word**: what it means`, at least six, in one lab per chapter. The page makes matching questions of them, like those on the exam, and the chapter's page counts the words that were right in two rounds. Words that no case explains can be read there too. A meaning must fit only one word of the list, and not contain it |
+| `subnets.md` | Optional, for a chapter about dividing networks. The method in at most 300 words, for somebody who has never done it. With this file the page gets **Practise subnets**: six new questions each time, with the steps when an answer is wrong. `assets/subnets.md` is a finished one |
 | `reading.md` | Optional. What the next exam adds to this chapter: see step 4 |
 | `README.md` | What the learner can do afterwards, how to start, the table of cases, and which sections have no case. Under "What it needs", name only what every learner must have, and not the server that you happen to use. An extra, such as a map for EVE-NG, gets one sentence elsewhere: what somebody without it misses, and that every case still works |
 
@@ -126,13 +129,14 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
   shows it as the step's headline, and later as its name in the list of finished steps. After it
   comes why, and then how: never open with the background or with what a program is.
   The command comes last, so what must happen after it, such as `exit`, goes at the start of
-  the next step. The step with the last change in `nano` says how to save and leave. The last step is the check, and only that one: the page puts its button there;
+  the next step. A sentence that starts with "Without the page," is only for the Terminal, and the page leaves it out.
+  The step with the last change in `nano` says how to save and leave. The last step is the check, and only that one: the page puts its button there;
 - has the full command at the end of every step, also in one that repeats an earlier step.
   The learner doesn't see it at first: a command with a space in it stays hidden until they
   click **Show what to type**, or type `./lab.sh show 3`, and that counts as help. So the text
   in front of it must be enough to write the command alone: which program, which file, what
   each unknown option does, and what to look for in the answer. Write out in full what nobody can
-  guess: how a value is written (`-subj "/O=Lab/CN=NAME"`), a pattern, quotation marks. For a step that repeats an earlier one,
+  guess: how a value is written (`-subj "/O=Lab/CN=NAME"`), a pattern, quotation marks, which parts are written as one. When any text, name or number will do, say "in your own words" or "choose one": otherwise people think that they must guess yours. For a step that repeats an earlier one,
   "as in task 2" is enough. Read each step without its command. "Find out what is wrong" leaves people
   lost, and nobody should have to look anything up elsewhere;
 - leaves to the learner what they found: the command has a word in capitals there (NAME,
@@ -154,9 +158,14 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
   commands. The first way is that of the steps. A short command isn't always better: say what
   a fast way misses or risks. Say what a cryptic piece does. The first line names the machine,
   and so does each line where it changes: `- On **pc**, ...` or `- On your own computer, ...`;
-- mentions `./lab.sh wireshark` in Your job if it has a recording, and has a way that uses
-  it, with the text for the filter bar. It opens on the learner's own computer, wherever the
-  lab runs, and somebody without it can do everything with `tcpdump`.
+- shows the messages in Wireshark where they help to find the cause. The last line of `break.sh`,
+  `record pc cable.pcap`, keeps what passes that machine's network card while the learner works.
+  Put the task after a test that failed, when something is there to see: a PC without an address
+  sends nothing. One task opens it with `./lab.sh wireshark`, and the next has a filter of one
+  word, or without spaces (`tcp.port==80`), says which rows to look at, and asks one question
+  that the rows answer. Wireshark gets a copy, so a task after the repair opens it again. It runs
+  on the learner's own computer, and somebody without it can read the file with `tcpdump`. A case
+  about settings needs no recording.
 
 Write for a beginner: short sentences, one new term at a time, and the machine's
 name in each step. Use the words that people in the field use, and explain each one the
@@ -168,7 +177,7 @@ situation at the learner's work. Attacks are recordings, log
 lines or harmless commands aimed at the lab's own machines; never working
 malware. No secrets from the learner's computer. `lab.sh` gives the networks no
 way in or out and limits each machine, so don't publish ports or add rights
-beyond `+router`.
+beyond `+router`, `+address` (this machine may change its own address and routes) and `+cisco`.
 
 ## 4. Write the reading
 
@@ -219,7 +228,7 @@ lines of `play.txt`. In each one:
 When a test fails, find out first which of the two is wrong, the lab or the test. A search for
 `63` also finds a card number with 63 in it.
 
-After a change to the page itself, run `python3 -B tests/test_page.py` in this skill.
+After a change to the page itself, run `python3 -B tests/test_page.py` in this skill, and `tests/test_subnets.py` for its subnet questions.
 
 Then read each case as a beginner, next to what `play.py` saw. The tests don't see what
 stops a beginner. Look for:
@@ -234,8 +243,9 @@ stops a beginner. Look for:
 - a solved task that can be spoiled by clicking or typing once more.
 
 Look at one case on the page too, in a narrow window. Playing a case changes the
-learner's `.progress`. So put that file aside before you start, and put it back
-afterwards. If there was none, delete the one that you made.
+learner's `.progress`, and the page keeps words and cases done without help in
+`.progress.page`. So put those files aside before you start, and put them back
+afterwards. If there were none, delete the ones that you made.
 
 `lab.sh` uses the Docker on this computer. Without it, it uses the server `eve-ng`
 over SSH, or `LAB_SERVER`. Ask before you install anything anywhere.

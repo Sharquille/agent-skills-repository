@@ -108,7 +108,7 @@ label { font: 600 .9rem/1.4 var(--sans); }
 
 /* Lists with a title, a line of small print, and a button or something that opens. */
 .ways, .again, .checks { list-style: none; padding: 0; }
-.ways > li, .again li, .checks li, .match li { margin: 0; padding: 1.2rem 0; border-bottom: 1px solid var(--line); }
+.ways > li, .again li, .checks li, .match li, .subnets > li { margin: 0; padding: 1.2rem 0; border-bottom: 1px solid var(--line); }
 .ways h4 { font-size: 1.2rem; }
 .ways h4 button { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; width: 100%; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-align: left; }
 .ways h4 button::after { content: "Show"; color: var(--good); font: 600 .85rem var(--sans); letter-spacing: 0; }
@@ -129,9 +129,20 @@ label { font: 600 .9rem/1.4 var(--sans); }
 .trouble { border-color: var(--bad); background: var(--card); white-space: pre-line; overflow-wrap: anywhere; }
 .working { padding-block: 1rem; font: .95rem/1.5 var(--sans); }
 .match label { font: inherit; }
-.match b { display: block; margin-top: .4rem; color: var(--bad); font: 600 .85rem var(--sans); }
-.match b.ok { color: var(--good); }
+.subnets label { display: block; font: inherit; }
+.subnets label small { display: block; margin-top: .3rem; color: var(--soft); font: .88rem/1.45 var(--sans); }
+.match b, .subnets b { display: block; margin-top: .4rem; color: var(--bad); font: 600 .85rem var(--sans); }
+.match b.ok, .subnets b.ok { color: var(--good); }
+.subnets > li > button { margin-top: .6rem; padding: .35em .8em; font-size: .82rem; }
+.subnets .how { margin-top: .8rem; font: .95rem/1.5 var(--sans); }
+.subnets .how li + li { margin-top: .3rem; }
+.method { padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.method summary { cursor: pointer; font: 600 .95rem/1.4 var(--sans); color: var(--strong); }
+.method > * + * { margin-top: 1rem; }
+.method h2 { font-size: 1.55rem; }
+.method h3 { font-size: 1.25rem; }
 table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.note > * + * { margin-top: 1rem; }
 td, th { padding: .55em .9em .55em 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { color: var(--soft); font: 600 .85rem var(--sans); }
 #copied { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); padding: .7rem 1.2rem; border-radius: 6px; background: var(--strong); color: var(--paper); font: .92rem var(--sans); }
@@ -147,5 +158,6 @@ th { color: var(--soft); font: 600 .85rem var(--sans); }
   body { font-size: 1.08rem; }
   #path .open { padding: 1rem 1.1rem 1.2rem; }
   .after, .trouble, .working { padding-inline: 1.2rem; }
+  .method { padding-inline: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }

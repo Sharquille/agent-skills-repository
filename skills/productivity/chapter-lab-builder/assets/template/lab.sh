@@ -42,7 +42,8 @@ part() {
 		sub(/^### /, "") { $0 = ++count ". " $0 }
 		{ gsub(/\*\*/, ""); gsub(/\.\/lab\.sh/, me) }
 		hide && match($0, /: `[^`]+`$/) && $0 !~ /: `[^ `]+`$/ && index(substr($0, RSTART + 3), me) != 1 {
-			$0 = substr($0, 1, RSTART - 1) "."
+			$0 = substr($0, 1, RSTART - 1)
+			$0 = $0 (/(^|[.?!] )(What|Which|Whose|Who|Where|Why|How|Do|Does|Did|Is|Are|Has) [^.?!]*$/ ? "?" : ".")
 			gsub(/,? in place of [A-Z]+( and [A-Z]+)?/, "")
 		}
 		match($0, /: `[^`]+`$/) { $0 = substr($0, 1, RSTART) "\n     " substr($0, RSTART + 3, RLENGTH - 4) }
@@ -161,6 +162,12 @@ box() {
 }
 # on <machine> <command> runs a command there.
 on() { where=$(box "$1") && shift && docker exec "$where" sh -c "$*"; }
+# record <machine> <file> [filter] keeps what passes its network card while the learner works, for Wireshark.
+# It ends with the machine, or after 5000 messages.
+record() {
+	on "$1" "pkill tcpdump; rm -f $2; tcpdump --immediate-mode -U -i eth0 -c 5000 -w $2 ${3:-not ip6} >/dev/null 2>&1 &
+		timeout 5 sh -c 'until [ -s $2 ]; do sleep 0.1; done'" || { echo "$1 can't record. Does its image have tcpdump?" >&2; exit 1; }
+}
 # want <words> <command> is one thing that must be true when the case is solved.
 want() {
 	words=$1
@@ -207,6 +214,11 @@ start() {
 	version=$(docker version -f '{{.Server.Version}}')
 	[ "${version%%.*}" -ge 28 ] || { echo "This lab needs Docker 28 or newer. Here is $version." >&2; exit 1; }
 	[ "$(entrance)" != screen ] || [ -f "$HOME/windows-labs/server.state" ] || { echo "The Windows for this lab isn't on ${LAB_PLACE:-this computer} yet. README.md says how to make it." >&2; exit 1; }
+	patience=100
+	for image in $(each | awk '/ \+cisco/ { print $2 }' | sort -u); do
+		patience=500 # without a saved state, a Cisco machine needs a minute
+		[ -f "$HOME/cisco-labs/$image.qcow2" ] && [ -e /dev/kvm ] || { echo "The Cisco $image for this lab isn't on ${LAB_PLACE:-this computer} yet. README.md says what to do." >&2; exit 1; }
+	done
 	stop
 	alone
 	build
@@ -216,10 +228,17 @@ start() {
 			-o com.docker.network.bridge.gateway_mode_ipv4=isolated "$lab-$cable" >/dev/null
 	done
 	each | while read -r name image memory rest; do
-		rights="" via="" first=1
+		rights="" via="" first=1 six=""
 		for word in $rest; do
 			case $word in
 			+router) rights="--cap-add NET_ADMIN --sysctl net.ipv4.ip_forward=1" ;;
+			+address) rights="--cap-add NET_ADMIN" ;;
+			+ipv6) six=",\"driver-opt=com.docker.network.endpoint.sysctls=net.ipv6.conf.IFNAME.disable_ipv6=0,net.ipv6.conf.IFNAME.accept_ra=0\"" ;; # for break.sh to give it addresses
+			+slaac) six=",\"driver-opt=com.docker.network.endpoint.sysctls=net.ipv6.conf.IFNAME.disable_ipv6=0,net.ipv6.conf.IFNAME.accept_ra=1\"" ;; # the same, and it takes what a router offers
+			+cisco)
+				docker volume create --label "$mark" "$lab-$image" >/dev/null # the started machine, so the next case is there at once
+				rights="--cap-add NET_ADMIN --device /dev/kvm --device /dev/net/tun --volume $(readlink -f "$HOME/cisco-labs/$image.qcow2"):/cisco.qcow2:ro --volume $lab-$image:/saved"
+				;;
 			+windows) rights="--device /dev/kvm --cpus 4 --volume $HOME/windows-labs:/windows:ro --volume $HOME/windows-labs/screen:/screen" ;;
 			via=*) via=${word#via=} ;;
 			esac
@@ -231,7 +250,7 @@ start() {
 				docker create --init --label "$mark" --name "$lab-$name" --hostname "$name" $names \
 					--memory "${memory}m" --memory-swap "${memory}m" --cpus 1 --pids-limit 200 $rights \
 					--log-driver json-file --log-opt max-size=1m --log-opt max-file=1 \
-					-e LAB_SECONDS=28800 --network "$cable" --ip "$address" "$lab-$image:1" >/dev/null
+					-e LAB_SECONDS=28800 --network "name=$cable,ip=$address$six" "$lab-$image:1" >/dev/null
 				first=0
 			else
 				docker network connect --ip "$address" "$cable" "$lab-$name"
@@ -244,7 +263,7 @@ start() {
 		tries=0
 		until on "$name" 'test -f /ready'; do
 			tries=$((tries + 1))
-			[ $tries -lt 100 ] || { echo "$name doesn't start:" >&2; docker logs --tail 5 "$lab-$name" >&2; exit 1; }
+			[ $tries -lt $patience ] || { echo "$name doesn't start:" >&2; docker logs --tail 5 "$lab-$name" >&2; exit 1; }
 			sleep 0.2
 		done
 	done
@@ -385,6 +404,8 @@ remove)
 	rm -f .now .answer
 	old=$(docker images -q --filter "label=$mark" | sort -u)
 	[ -z "$old" ] || docker rmi -f $old >/dev/null
+	old=$(docker volume ls -q --filter "label=$mark")
+	[ -z "$old" ] || docker volume rm $old >/dev/null
 	echo "Removed the lab's machines, networks and images."
 	;;
 test) # every case must fail its check before the repair, and after a shortcut that repairs

@@ -66,7 +66,8 @@ Learned by trying it:
 
 ## Real network equipment
 
-Add a Cisco or other router only when the chapter is about its commands. It takes
+For Cisco's switch commands, EVE-NG isn't needed: see "A case on a Cisco switch" in
+`setups.md`. Add other real equipment only when the chapter is about its commands. It can take
 a few GB of memory and minutes to start; a Linux router takes 64 MB. List what
 the server has with `ls /opt/unetlab/addons/qemu /opt/unetlab/addons/iol/bin`,
 never guess an image name, and place it with the `eve-ng-topology` skill.

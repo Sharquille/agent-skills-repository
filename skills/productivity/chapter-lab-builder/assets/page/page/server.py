@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlparse
 HERE = Path(__file__).resolve().parent
 LABS = HERE.parent
 FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/page.js": ("page.js", "text/javascript"),
+         "/subnets.js": ("subnets.js", "text/javascript"),
          **{f"/fonts/{name}.woff2": (f"fonts/{name}.woff2", "font/woff2") for name in ("newsreader", "newsreader-italic", "karla", "jetbrainsmono")}}
 ACTIONS = {"case": 300, "hint": 30, "show": 30, "check": 90, "stop": 60, "where": 20, "wireshark": 60, "screen": 60}  # seconds each may take
 FIRST = int(os.environ.get("LABS_PORT", 8111))  # the tests use their own, so they never answer a page that is open
@@ -61,6 +62,25 @@ def progress(lab):
     return found
 
 
+def kept(lab, right=(), missed=()):
+    """What .progress doesn't say: the cases that were solved without help at least once, and for
+    each word in how many rounds it was right at the first try, and whether it was missed the last time."""
+    file, done = lab / ".progress.page", progress(lab)
+    with guard:
+        try:
+            old = json.loads(file.read_text())
+        except (OSError, ValueError):
+            old = {"alone": [], "words": {}}
+        alone = {n for n, one in done.items() if n in old["alone"] or one["times"] and not one["needed"]}
+        words = {**old["words"], **{w: [old["words"].get(w, [0])[0] + (w in right), int(w in missed)] for w in [*right, *missed]}}
+        new = {"alone": sorted(alone), "words": words}
+        if new != old:
+            fresh = lab / ".progress.page.new"
+            fresh.write_text(json.dumps(new))
+            fresh.replace(file)
+    return new
+
+
 def case(lab, folder, done):
     title, head, part = parts((folder / "case.md").read_text())
     number = int(folder.name.split("-")[0])
@@ -82,7 +102,8 @@ def case(lab, folder, done):
         whole = re.search(r": `([^`]+ [^`]*)`$", step)
         if whole and not whole[1].startswith(command) and f"c{n}" not in state["hints"]:
             hidden.append(n)
-            steps[n - 1] = re.sub(r",? in place of [A-Z]+( and [A-Z]+)?", "", step[:whole.start()]) + "."
+            steps[n - 1] = re.sub(r",? in place of [A-Z]+( and [A-Z]+)?", "", step[:whole.start()])
+            steps[n - 1] += "?" if re.search(r"(^|[.?!] )(What|Which|Whose|Who|Where|Why|How|Do|Does|Did|Is|Are|Has) [^.?!]*$", steps[n - 1]) else "."
     notes = re.search(r"^sections: (.+)$", head, re.M)
     page = {**state, "number": number, "title": title, "complaint": say("Complaint"), "brief": brief, "steps": steps, "hidden": hidden, "asks": last[2] if last else "", "notes": notes[1] if notes else "",
             "hints": hints, "recording": bool(re.search(r"^recording: ", head, re.M))}
@@ -112,7 +133,9 @@ def everything():
         folders = [f.parent for f in lab.glob("cases/*/case.md")]
         machines = lab / "Dockerfile"
         about = [line for line in head.splitlines() if line and not line.startswith("#")]
-        found.append({"name": lab.name, "title": title, "about": about[0] if about else "", "reading": (lab / "reading.md").is_file(), "match": match(lab),
+        found.append({"name": lab.name, "title": title, "about": about[0] if about else "", "reading": (lab / "reading.md").is_file(), "match": match(lab), "kept": kept(lab),
+                      "subnets": (lab / "subnets.md").read_text() if (lab / "subnets.md").is_file() else "",
+                      "cisco": (lab / "files/switch.py").is_file(),
                       "manuals": re.findall(r"\b(?:mandoc|git-doc|openssl-doc)\b", machines.read_text()) if machines.is_file() else [],
                       "cases": [case(lab, f, done) for f in sorted(folders, key=lambda f: int(f.name.split("-")[0]))]})
     readme = LABS / "README.md"
@@ -234,6 +257,11 @@ class Page(BaseHTTPRequestHandler):
             self.answer({"ok": True})
             return threading.Thread(target=self.server.shutdown).start()
         lab = self.lab(name)
+        if self.path == "/api/words" and lab:  # a round of matching words, as it was at the first try
+            right, missed, known = asked.get("right"), asked.get("missed"), [word for word, _ in match(lab)]
+            if not (isinstance(right, list) and isinstance(missed, list) and all(word in known for word in right + missed)):
+                return self.wrong(400, "That can't be right.")
+            return self.answer(kept(lab, right, missed))
         if self.path == "/api/do" and lab and action == "terminal" and sys.platform == "darwin":
             if value not in re.findall(r"^([a-z][a-z0-9-]*)\s", (lab / "machines").read_text(), re.M):
                 return self.wrong(400, "This lab has no such machine.")

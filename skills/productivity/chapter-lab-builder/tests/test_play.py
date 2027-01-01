@@ -56,8 +56,18 @@ GOOD = r"""> ./lab.sh shell box
 """
 
 
+# The same with a stand-in for a Cisco switch: it starts after Enter, asks questions, and a message can come after its prompt.
+SWITCH = LAB.replace("""PS1='box:~# ' exec sh ;;""", r"""printf 'Press RETURN to get started.\n\n'; read x
+	while printf 'SW1#' && read x; do case $x in
+		echo*) echo number 42 ;;
+		end) printf 'SW1#\n*Jan  1 00:00:00.000: %%SYS-5-CONFIG_I: Configured from console\n'; read x ;;
+		copy*) printf 'Destination filename [startup-config]? '; read x ;;
+		exit) break ;;
+	esac; done ;;""")
+
+
 class Play(unittest.TestCase):
-    def play(self, script, case=CASE):
+    def play(self, script, case=CASE, program=LAB):
         with tempfile.TemporaryDirectory() as folder:
             place = Path(folder) / "ch01-test" / "cases" / "1-a"
             place.mkdir(parents=True)
@@ -65,7 +75,7 @@ class Play(unittest.TestCase):
             (place / "play.txt").write_text(script)
             (place.parents[1] / "machines").write_text("# machine\nbox box 64 lan=10.1.0.2\n")
             lab = place.parents[1] / "lab.sh"
-            lab.write_text(LAB)
+            lab.write_text(program)
             lab.chmod(0o755)
             done = subprocess.run([sys.executable, "-B", PLAY, lab.parent], capture_output=True, text=True, timeout=60)
             return done.returncode, done.stdout + done.stderr
@@ -103,6 +113,17 @@ class Play(unittest.TestCase):
     def test_wireshark_never_opens(self):
         ended, said = self.play(GOOD + "way In one go\n> ./lab.sh wireshark\n< It is open\nfilter arp\n< Sender IP address: 10.1.0.1\nfilter tcp\n! Sender\n", CASE + "- `./lab.sh wireshark`, `arp` and `tcp`\n")
         self.assertEqual((ended, "in the way" in said), (1, False), said)  # only the command that nobody typed is left
+
+    def test_a_cisco_switch(self):
+        case = CASE.replace("2. Look:", "2. Type `copy this there`, `end`, and look:")
+        ended, said = self.play(GOOD.replace("> echo", "&\n> copy this there\n< filename\n&\n> end\n< Configured\n&\n> echo"), case, SWITCH)
+        self.assertEqual(ended, 0, said)
+
+    def test_a_program_that_goes_on(self):
+        case = CASE.replace("2. Look:", "2. Listen with `tail -f said`, type `echo heard >>said`, and look:")
+        script = GOOD.replace("> echo", "run tail -f said\nwindow 2\n> ./lab.sh shell box\n> echo heard >>said\nwindow 1\nstop\n< heard\n> echo", 1)
+        ended, said = self.play(script, case, LAB.replace("PS1='box", "[ -f said ] || echo start >said; PS1='box"))
+        self.assertEqual(ended, 0, said)
 
     def test_something_else_appears(self):
         ended, said = self.play(GOOD.replace("< Solved", "! Solved"))

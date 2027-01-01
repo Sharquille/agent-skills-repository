@@ -12,7 +12,7 @@ reading page and the "new exam:" lines.
 import argparse, ipaddress, json, re
 from pathlib import Path
 
-MOST_MACHINES, MOST_MEMORY, MOST_WINDOWS = 5, 512, 5000  # MB
+MOST_MACHINES, MOST_MEMORY, MOST_WINDOWS, MOST_CISCO = 5, 512, 5000, 900  # MB
 PARTS = ["Complaint", "Your job", "Hints", "Afterwards", "Ways"]
 SKILL = Path(__file__).resolve().parent.parent
 TEMPLATE = SKILL / "assets/template"
@@ -32,7 +32,7 @@ def machines(lab):
                 [ipaddress.IPv4Address(w.split("=", 1)[1]) for w in rest if "=" in w]
             except ValueError:
                 right = False
-            if not right or any("=" not in w and w not in ("+router", "+windows") for w in rest):
+            if not right or any("=" not in w and w not in ("+router", "+address", "+windows", "+cisco", "+ipv6", "+slaac") for w in rest):
                 raise SystemExit(f"WRONG: I don't understand this line in machines: {line}")
             yield name, image, int(memory), cables, [w for w in rest if w[0] == "+" or w.startswith("via=")]
 
@@ -44,7 +44,7 @@ def topics(kit):
     for line in page.read_text().splitlines() if page.is_file() else []:
         cells = [c.strip() for c in line.split("|")]
         if len(cells) > 4 and re.fullmatch(r"\d\.\d+", cells[1]):
-            found.setdefault(cells[1], set()).add(cells[2].lower())
+            found.setdefault(cells[1], set()).add(cells[2].rstrip(" †").lower())
     return found
 
 
@@ -84,10 +84,14 @@ def check(lab, kit=None):
     need("the example" not in (lab / "README.md").read_text(), "README.md is still the example")
 
     boxes = list(machines(lab))
-    need(len(boxes) <= MOST_MACHINES, f"{len(boxes)} machines; the most is {MOST_MACHINES}")
     windows = boxes[0][0] if "+windows" in boxes[0][4] else None  # then its cases are clicks, not commands
     need(all("+windows" not in b[4] for b in boxes[1:]), "a machine with Windows must be the first, and the only one")
-    memory = sum(b[2] for b in boxes if b[0] != windows)
+    cisco = [b for b in boxes if "+cisco" in b[4]]
+    most = MOST_MACHINES + (len(cisco) == 2)  # a router and a switch together leave too few computers
+    need(len(boxes) <= most, f"{len(boxes)} machines; the most is {most}")
+    need(all(b[2] <= MOST_CISCO for b in cisco), f"a Cisco machine gets at most {MOST_CISCO} MB")
+    need(not cisco or (lab / "files/switch.py").read_bytes() == (SKILL / "assets/cisco/switch.py").read_bytes(), "files/switch.py differs from the skill's version")
+    memory = sum(b[2] for b in boxes if b[0] != windows and b not in cisco)
     need(memory <= MOST_MEMORY and (not windows or boxes[0][2] <= MOST_WINDOWS), f"{memory} MB of memory; the most is {MOST_MEMORY}, and {MOST_WINDOWS} for Windows")
     addresses = [a for b in boxes for a in b[3].values()]
     need(len(addresses) == len(set(addresses)), "two machines have the same address")
@@ -146,6 +150,9 @@ def check(lab, kit=None):
                 before = step[:whole.start()]
                 say(f"`{words[0]}" in before or re.search(r"[Aa]s in task \d|[Ss]till as |in the same way|once more|[Tt]ry |same ", before),
                     f"task {n} must name its program, {words[0]}, because its command stays hidden until the learner asks for it")
+            if whole and " " in whole[0][3:-1] and "./lab.sh" not in whole[0]:
+                say(not re.search(r"\b(type|write|use|add) (this|the following)\b|\bfor example$", step[:whole.start()], re.I),
+                    f"task {n} points at something that stays hidden until the learner asks for it: name its parts, or say that they may choose")
         found = re.split(r"^### ", text.partition("\n## Ways\n")[2], flags=re.M)[1:]
         say(len(found) >= 2, "Ways needs at least two ways to do it, each with its name after ###")
         for way in found:

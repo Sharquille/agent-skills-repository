@@ -3,7 +3,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const HOURS = 3600, AGAIN_AFTER = 21 * 24 * HOURS, MANY_HINTS = 2;
-let course = null, place = [], on = {}, doing = null, result = null, reading = {}, drawn = "", lost = false, answer = "", game = null;
+let course = null, place = [], on = {}, doing = null, result = null, reading = {}, drawn = "", lost = false, answer = "", game = null, subs = null;
 
 function make(tag, about = {}, ...inside) {
   const made = document.createElement(tag);
@@ -199,11 +199,13 @@ function steps(lab, item) {
     now?.closest("li").scrollIntoView({ block: "nearest" });
   } };
 }
+// Wireshark has no button in the bar before the task that needs it.
+const reached = (lab, item) => !item.open || steps(lab, item).at >= item.steps.findIndex((step) => /lab\.sh wireshark`$/.test(step));
 const first = (text) => text.replace(COMMAND, "$1").match(SENTENCE)[0].replace(/[`*]|\.$/g, "");
 // A task that is still to come has only its number: its words could give the answer away.
 // The page checks from outside, so the learner can stay on the machine. Only EVE-NG's
 // machines stay on when the next case starts, so there it says to leave.
-const stay = (lab, text) => (on[lab.name].eve ? text : text.replace(/Type `exit`[^.]*\. (?:Then )?(\w)/, (_, letter) => letter.toUpperCase()));
+const stay = (lab, text) => (on[lab.name].eve ? text : text.replace(/ Without the page,[^.]*\./, "").replace(/Type `exit`[^.]*\. (?:Then )?(\w)/, (_, letter) => letter.toUpperCase()));
 function path(lab, item, reply) {
   const { at, open, to } = steps(lab, item), last = item.steps.length - 1;
   return make("ol", { id: "path" }, ...item.steps.map((step, n) => {
@@ -234,11 +236,23 @@ function ways(lab, item) {
       make("p", {}, ...words(when)), open && make("ul", {}, ...steps.map((step) => make("li", {}, ...line(step)))));
   }));
 }
+const CISCO = `A Cisco switch or router explains itself. Try it at any prompt.
+
+1. Type a question mark, without Enter. You get every word that you can type here: \`?\`
+2. To see what can come after a word, type a space and a question mark behind it: \`show ip ?\`
+3. To find a word that you half remember, leave out the space: \`sh?\`
+4. Press the Tab key, and it finishes the word for you.
+
+After the list, the words that you typed are still there. Finish the line, or delete it with Ctrl and U.
+
+Does it stop at \`--More--\`? The space bar shows the next part, and \`q\` ends it.
+
+This doesn't count as help.`;
 function lookup(lab, item) {
   const open = way === "lookup", prompt = `\`${item.steps[0].match(/shell ([a-z0-9-]+)`$/)[1]}:~#\``;
   const two = lab.manuals.includes("openssl-doc") ? ["openssl req", "openssl-req"] : lab.manuals.includes("git-doc") && ["git log", "git-log"];
   return make("ul", { class: "ways" }, make("li", {}, make("h4", {}, make("button", { type: "button", "aria-expanded": String(open), "data-key": "lookup", onclick: () => { way = open ? "" : "lookup"; draw(); } }, make("span", {}, "How do I look up a command?"))),
-    open && make("div", {}, ...prose(`Most programs have a manual. Try it once with \`ssh\`. Type this in the Terminal, where the line starts with ${prompt}.
+    open && make("div", {}, ...prose(lab.cisco ? CISCO : `Most programs have a manual. Try it once with \`ssh\`. Type this in the Terminal, where the line starts with ${prompt}.
 
 1. Open the manual. Type this, and press Enter: \`man ssh\`
 2. Read on with the arrow keys.
@@ -285,9 +299,27 @@ function casePage(lab, item) {
     mine?.checks.length > 0 && !mine.ok && make("div", {}, ...line((onWindows(item) ? "Did you close the tab with Windows? Then open it again: " : "Is the Terminal back at your own computer? Then go to the machine again first: ") + item.steps[0].match(/`[^`]*`$/)))];
   page.push(make("h3", {}, "Your tasks"), path(lab, item, reply));
   if (!checking) page.push(working(lab), trouble);
-  if (lab.manuals.length) page.push(lookup(lab, item));
+  if (lab.cisco || lab.manuals.length) page.push(lookup(lab, item));
   page.push(make("div", { class: "buttons" }, button("Start again", "case", item.number), button("Stop the lab", "stop")));
   return page;
+}
+let meanings = false; // is the list of words open?
+// What these labs can tell about the learner. It locks nothing.
+function ready(lab, after) {
+  if (!lab.kept) return []; // page.sh was started before this was here
+  const terms = lab.match.map(([word]) => word), cases = lab.cases.map((item) => item.number);
+  const state = (what, all, left, name) => ({ ok: !left.length, words: `${all.length - left.length} of ${all.length} ${what}.` + (left.length && left.length < 5 ? ` Still to go: ${left.map(name).join(", ")}.` : "") });
+  const rounds = (word) => lab.kept.words[word]?.[0] || 0, once = terms.filter((word) => rounds(word) === 1).length;
+  const known = state("words right in two rounds", terms, terms.filter((word) => rounds(word) < 2), (word) => word);
+  if (once) known.words += ` Right once so far: ${once}.`;
+  const list = [
+    terms.length > 0 && known,
+    state("cases solved", cases, lab.cases.filter((item) => !solved(item)), (item) => `case ${item.number}`),
+    state("cases solved without help", cases, cases.filter((number) => !lab.kept.alone.includes(number)), (number) => `case ${number}`)].filter(Boolean);
+  return [make("h3", {}, after ? "Ready for the next chapter?" : `Finished with ${short(lab)}?`), checks(list),
+    make("p", {}, list.every((one) => one.ok) ? "Yes, you are." : "You can go on at any time. This only shows how far you are."),
+    terms.length > 0 && make("details", { class: "method", open: meanings, ontoggle: (event) => { meanings = event.target.open; } }, make("summary", {}, "The words of this chapter"),
+      make("ul", {}, ...lab.match.map(([word, meaning]) => make("li", {}, ...words(`**${word}**: ${meaning}`)))))];
 }
 function chapterPage(lab) {
   const todo = lab.cases.filter((item) => item.open && !solved(item)).sort((a, b) => b.started - a.started)[0] || lab.cases.find((item) => !solved(item)), repeat = again().filter((one) => one.lab === lab);
@@ -295,13 +327,14 @@ function chapterPage(lab) {
   const after = course.labs[course.labs.indexOf(lab) + 1], elsewhere = next();
   if (todo) {
     page.push(make("p", {}, ...words(lab.about)));
-    page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => go(lab.name, todo.number) }, `${todo.open ? "Carry on with" : lab.cases.some(solved) ? "Next:" : "Start with"} case ${todo.number}`)));
+    page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => go(lab.name, todo.number) }, `${todo.open ? "Carry on with" : lab.cases.some(solved) ? "Next:" : "Start with"} case ${todo.number}`), lab.match.length > 0 && make("button", { type: "button", onclick: () => go(lab.name, "match") }, "Match the words"), lab.subnets && make("button", { type: "button", onclick: () => go(lab.name, "subnets") }, "Practise subnets")));
   } else {
     page.push(make("div", { class: "after" }, make("h3", {}, `${short(lab)} is finished`), make("p", {}, ...words(lab.about.replace(/^After this lab you can/, "You can now"))),
-      make("p", {}, `${count(lab.cases.length, "case")} solved, ${lab.cases.filter((item) => !item.needed).length} without help.` + (repeat.length ? ` Worth doing again: ${repeat.map(({ item }) => `case ${item.number}`).join(", ")}.` : ""))));
+      repeat.length > 0 && make("p", {}, `Worth doing again: ${repeat.map(({ item }) => `case ${item.number}`).join(", ")}.`)));
     page.push(make("div", { class: "buttons" }, elsewhere && make("button", { type: "button", class: "go", onclick: () => go((after && after.cases.some((item) => !solved(item)) ? after : elsewhere.lab).name) }, `Next: ${short(after && after.cases.some((item) => !solved(item)) ? after : elsewhere.lab)}`),
-      lab.match.length > 0 && make("button", { type: "button", onclick: () => go(lab.name, "match") }, "Match the words"), lab.reading && make("button", { type: "button", onclick: () => go(lab.name, "read") }, "Read what the next exam adds")));
+      lab.match.length > 0 && make("button", { type: "button", onclick: () => go(lab.name, "match") }, "Match the words"), lab.subnets && make("button", { type: "button", onclick: () => go(lab.name, "subnets") }, "Practise subnets"), lab.reading && make("button", { type: "button", onclick: () => go(lab.name, "read") }, "Read what the next exam adds")));
   }
+  page.push(...ready(lab, after));
   page.push(make("h3", {}, "The cases"), make("ul", { class: "again" }, ...lab.cases.map((item) => make("li", {}, make("div", {}, make("strong", {}, `${item.number}. ${item.title}`),
     make("small", {}, item.open && !solved(item) ? "Started" : solved(item) ? `Solved on ${day(item.solved)}, ${help(item.needed)}` : `${count(item.steps.length, "task")}.${item.notes && ` Course ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}`}`)),
     make("button", { type: "button", "aria-label": "Open " + item.title, onclick: () => go(lab.name, item.number) }, "Open")))));
@@ -315,16 +348,26 @@ function readingPage(lab) {
   call("api/reading?lab=" + encodeURIComponent(lab.name)).then(({ text }) => { reading[lab.name] = text; draw(); }).catch(() => {});
   return [make("p", {}, "One moment.")];
 }
-// Like the exam's questions that ask for the right word at each description. Every time other words.
+// Like the exam's questions that ask for the right word at each description. The words that were
+// missed the last time come first, and then those that were right least often.
 const mix = (list) => list.map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).map(([, one]) => one);
 function newGame(lab) {
-  const pairs = mix(lab.match).slice(0, 6);
+  const [right, missed] = [0, 1].map((n) => (word) => lab.kept?.words[word]?.[n] || 0);
+  const pairs = mix(mix(lab.match).sort(([a], [b]) => missed(b) - missed(a) || right(a) - right(b)).slice(0, 6));
   game = { lab: lab.name, pairs, words: pairs.map(([word]) => word).sort(), chosen: pairs.map(() => ""), checked: false };
+}
+function checkWords(lab) {
+  if (!game.sent) { // only the first try tells what the learner knew
+    const [right, missed] = [true, false].map((ok) => game.pairs.filter(([word], n) => (game.chosen[n] === word) === ok).map(([word]) => word));
+    call("api/words", { lab: lab.name, right, missed }).then(refresh).catch(() => {});
+  }
+  game.checked = game.sent = true;
+  draw();
 }
 function matchPage(lab) {
   if (game?.lab !== lab.name) newGame(lab);
   const right = game.pairs.filter(([word], n) => game.chosen[n] === word).length, done = game.checked && right === game.pairs.length;
-  return [make("p", { class: "where" }, make("a", { href: "#" + lab.name }, lab.title)), make("h2", {}, "Match the words"), make("p", {}, "Choose the right word for each description. Every word fits once." + (lab.cases.some((one) => one.notes) ? " The exam has questions like this." : "")),
+  return [make("p", { class: "where" }, make("a", { href: "#" + lab.name }, lab.title)), make("h2", {}, "Match the words"), make("p", {}, "Choose the right word for each description. Every word fits once. Your first try counts, and words that you miss come back first. New to these words? Read them first, on the chapter's page." + (lab.cases.some((one) => one.notes) ? " The exam has questions like this." : "")),
     make("ol", { class: "match" }, ...game.pairs.map(([word, meaning], n) => {
       const ok = game.chosen[n] === word;
       return make("li", {}, make("label", {}, make("span", {}, ...words(meaning)), make("select", { disabled: done, "data-key": "match " + n, onchange: (event) => { game.chosen[n] = event.target.value; game.checked = false; draw(); } },
@@ -332,9 +375,39 @@ function matchPage(lab) {
         game.checked && make("b", { class: ok ? "ok" : "" }, ok ? "OK" : "Not yet"));
     })),
     game.checked && make("p", { role: "status" }, done ? "All right." : `${right} of ${game.pairs.length} are right. Change the others, and check again.`),
-    make("div", { class: "buttons" }, done ? make("button", { type: "button", class: "go", "data-key": "match go", onclick: () => { newGame(lab); draw(); scrollTo(0, 0); } }, "Six other words")
-      : make("button", { type: "button", class: "go", "data-key": "match go", disabled: game.chosen.includes(""), onclick: () => { game.checked = true; draw(); } }, "Check my answers"),
+    make("div", { class: "buttons" }, done ? make("button", { type: "button", class: "go", "data-key": "match go", onclick: () => { newGame(lab); draw(); scrollTo(0, 0); } }, "Six more words")
+      : make("button", { type: "button", class: "go", "data-key": "match go", disabled: game.chosen.includes(""), onclick: () => checkWords(lab) }, "Check my answers"),
       done && make("button", { type: "button", onclick: () => go(lab.name) }, "Back to " + short(lab)))];
+}
+// A round of subnet questions. Nothing is saved, and the answers stay while the page redraws.
+function newSubs(lab, level) {
+  const questions = Subnets.round(level);
+  subs = { lab: lab.name, level, questions, method: subs?.method === true, typed: questions.map(() => ""), checked: false, shown: questions.map(() => false) };
+}
+function subnetsPage(lab) {
+  if (subs?.lab !== lab.name) newSubs(lab, "easy");
+  const filled = () => subs.typed.every((text) => text.trim() !== "");
+  const check = () => { if (!filled()) return; subs.checked = true; subs.shown = subs.questions.map(() => false); draw(); };
+  const another = (level) => { newSubs(lab, level); draw(); scrollTo(0, 0); };
+  const right = subs.questions.map((question, n) => Subnets.right(question, subs.typed[n]));
+  const rightCount = right.filter(Boolean).length, done = subs.checked && rightCount === subs.questions.length;
+  return [make("p", { class: "where" }, make("a", { href: "#" + lab.name }, lab.title)), make("h2", {}, "Practise subnets"),
+    make("details", { class: "method", open: subs.method, ontoggle: (event) => { subs.method = event.target.open; } }, make("summary", {}, "How do I calculate this?"), ...prose(lab.subnets.replace(/^# .+\n/, ""))),
+    make("ol", { class: "subnets" }, ...subs.questions.map((question, n) => {
+      const ok = subs.checked && right[n], wrong = subs.checked && !right[n];
+      return make("li", {}, make("label", {}, question.ask, make("small", {}, question.label),
+          make("input", { value: subs.typed[n], autocomplete: "off", autocapitalize: "off", spellcheck: "false", "data-key": "subnet answer " + n, disabled: done,
+            oninput: (event) => { subs.typed[n] = event.target.value; if (subs.checked) { subs.checked = false; subs.shown = subs.questions.map(() => false); } draw(); },
+            onkeydown: (event) => { if (event.key === "Enter") check(); } })),
+        subs.checked && make("b", { class: ok ? "ok" : "" }, ok ? "OK" : "Not yet"),
+        wrong && make("button", { type: "button", "data-key": "subnet how " + n, onclick: () => { subs.shown[n] = !subs.shown[n]; draw(); } }, subs.shown[n] ? "Hide how" : "Show how"),
+        wrong && subs.shown[n] && make("ol", { class: "how" }, ...question.how.map((step) => make("li", {}, step))));
+    })),
+    subs.checked && make("p", { role: "status" }, done ? "All six are right." : `${rightCount} of ${subs.questions.length} are right. Change the others, and check again.`),
+    make("div", { class: "buttons" },
+      done && make("button", { type: "button", class: "go", "data-key": "subnet again", onclick: () => another(subs.level) }, "Six new questions"),
+      done && make("button", { type: "button", "data-key": "subnet level", onclick: () => another(subs.level === "easy" ? "hard" : "easy") }, subs.level === "easy" ? "Six harder ones" : "Six easier ones"),
+      !done && make("button", { type: "button", class: "go", "data-key": "subnet check", disabled: !filled(), onclick: check }, "Check my answers"))];
 }
 function chapters(lab, item) {
   return course.labs.flatMap((one) => {
@@ -345,6 +418,7 @@ function chapters(lab, item) {
     return [top, make("ul", {}, ...one.cases.map((c) => make("li", {}, make("button", { type: "button", "data-key": `${one.name}/${c.number}`, class: "case" + (solved(c) ? " done" : c.open ? " started" : ""),
       "aria-current": c === item && "page", onclick: () => go(one.name, c.number) }, make("span", {}, c.title), make("small", {}, solved(c) ? "solved" : c.open ? "started" : "")))),
       one.match.length > 0 && make("li", {}, make("button", { type: "button", "data-key": one.name + "/match", class: "reading", "aria-current": place[1] === "match" && "page", onclick: () => go(one.name, "match") }, "Match the words")),
+      one.subnets && make("li", {}, make("button", { type: "button", "data-key": one.name + "/subnets", class: "reading", "aria-current": place[1] === "subnets" && "page", onclick: () => go(one.name, "subnets") }, "Practise subnets")),
       one.reading && make("li", {}, make("button", { type: "button", "data-key": one.name + "/read", class: "reading", "aria-current": place[1] === "read" && "page", onclick: () => go(one.name, "read") }, "Reading: the next exam")))];
   });
 }
@@ -352,7 +426,7 @@ function onNow() {
   return Object.entries(on).filter(([, state]) => state).map(([name, state]) => {
     const lab = course.labs.find((one) => one.name === name), item = lab.cases.reduce((a, b) => (b.started > a.started ? b : a));
     return make("p", {}, make("span", {}, "On now: ", make("a", { href: `#${name}/${item.number}` }, `${short(lab)}, case ${item.number}`), state.eve ? ", in EVE-NG" : `, on ${state.place}`),
-      onWindows(item) ? screen(name) : course.terminal && opener(name, item.steps[0].match(/shell ([a-z0-9-]+)`$/)[1]), item.recording && shark(name),
+      onWindows(item) ? screen(name) : course.terminal && opener(name, item.steps[0].match(/shell ([a-z0-9-]+)`$/)[1]), item.recording && reached(lab, item) && shark(name),
       state.eve ? "To stop it, go to EVE-NG: More actions, Stop all nodes." : make("button", { type: "button", disabled: Boolean(doing), "data-key": "stop " + name, onclick: () => act(lab, "stop") }, "Stop"));
   });
 }
@@ -366,7 +440,7 @@ function draw() {
   }
   if (!course) return;
   const lab = course.labs.find((one) => one.name === place[0]), item = lab && lab.cases.find((one) => String(one.number) === place[1]);
-  const state = JSON.stringify([course, place, on, doing, result, way, game, reading[place[0]], item && steps(lab, item)]);
+  const state = JSON.stringify([course, place, on, doing, result, way, game, subs, reading[place[0]], item && steps(lab, item)]);
   if (state === drawn) return; // so that a click or selected text isn't lost every few seconds
   drawn = state;
   const old = document.activeElement, key = old?.dataset?.key || old?.id, at = old?.selectionStart;
@@ -376,15 +450,15 @@ function draw() {
   $("count").textContent = `${done} of ${all().length} solved`;
   $("on").replaceChildren(...onNow());
   $("chapters").replaceChildren(...chapters(lab, item));
-  $("main").replaceChildren(...(item ? casePage(lab, item) : lab && place[1] === "read" ? readingPage(lab) : lab && place[1] === "match" && lab.match.length ? matchPage(lab) : lab ? chapterPage(lab) : home()).filter(Boolean));
+  $("main").replaceChildren(...(item ? casePage(lab, item) : lab && place[1] === "read" ? readingPage(lab) : lab && place[1] === "match" && lab.match.length ? matchPage(lab) : lab && place[1] === "subnets" && lab.subnets ? subnetsPage(lab) : lab ? chapterPage(lab) : home()).filter(Boolean));
   document.title = (item ? item.title : lab ? short(lab) : "Progress") + " - " + course.title;
   const same = key && ([...document.querySelectorAll("[data-key]")].find((one) => one.dataset.key === key) || $(key));
-  if (same) { same.focus({ preventScroll: true }); if (same.id === "answer") same.setSelectionRange(at, at); }
+  if (same) { same.focus({ preventScroll: true }); if (typeof at === "number" && same.setSelectionRange) same.setSelectionRange(at, at); }
 }
 function move() {
   place = location.hash.slice(1).split("/");
   if (!place[0]) place = [];
-  result = null; answer = ""; game = null;
+  result = null; answer = ""; game = null; subs = null; meanings = false;
   draw();
   scrollTo(0, 0);
 }
