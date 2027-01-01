@@ -3,8 +3,8 @@
 
   check_lab.py ~/development/<course>-labs/ch03-crypto --kit <Chapter-Kits>
 
-It checks size, safety and structure, that each case comes from the kit, and that the
-page for all labs is there.
+It checks size, safety and structure, that each case comes from the kit or has a public
+source, and that the page for all labs is there.
 While the kit follows an exam that has a successor (see NEXT), it also checks the
 reading page and the "new exam:" lines.
 `./lab.sh test` proves that the cases work. Both must pass.
@@ -161,8 +161,15 @@ def check(lab, kit=None):
         say(all("Ctrl+X" in " ".join(steps[n:n + 3]) for n, step in enumerate(steps) if re.search(r"`[^`]*\bnano ", step)) and (not re.search(r"`[^`]*\bnano ", text) or "Ctrl+X" in text), "nano is used, but not how to save and leave it: Ctrl+O and Enter, then Ctrl+X")
         say(not windows or steps[0].endswith(": `./lab.sh screen`"), "the first task opens Windows, and ends with `./lab.sh screen`")
         say(steps and [n for n, step in enumerate(steps) if "`./lab.sh check" in step] == [len(steps) - 1] and steps[-1].endswith("`"), "only the last step of Your job must be the check, and end with its command")
-        for field in ["**In a real job:**"] + ["**On the exam:**"] * bool(exam or not kit):
+        # A lab about a subject has no chapter and no exam. Its cases name a public page instead.
+        source = re.search(r"^source: (.+)$", text, re.M)
+        for field in ["**In a real job:**"] + ["**On the exam:**"] * bool(exam or not (kit or source)):
             say(field in text, f"has no {field}")
+        if source and not kit:
+            say(re.fullmatch(r"https://[^\s/]+\.[^\s]+", source[1]), "source: must be the address of a public page, https://...")
+            say(source[1] in text.partition("\n## Afterwards\n")[2], "must link its source under Afterwards")
+            say(not re.search(r"^(sections|objectives|new exam): ", text, re.M), "has a source: line, so leave out sections:, objectives: and new exam:")
+            continue
         sections = re.search(r"^sections: (.+)$", text, re.M)
         objectives = re.search(r"^objectives: (.+)$", text, re.M)
         say(sections, "needs a sections: line")

@@ -50,6 +50,20 @@ Learned by trying it:
 - Forwarding between networks is already on, so a Linux router works.
 - It shows only images that are on the server under the exact name in the file.
 
+## Working in its web page
+
+- It remembers one open lab for each sign-in, whatever the tab shows. After a reload you can
+  be in another lab. So read the lab's name before **Stop all nodes**. Never use **Wipe all
+  nodes** without a yes: it deletes what is on the machines.
+- Its map can say that machines run when they don't, for instance after the server
+  installed updates. Ask Docker or the process list on the server.
+- A newer version is a second lab next to the old one, so put the version in its name and in the
+  tags of its images. The old one may hold solved lessons. Look before you say that it is
+  empty, and delete it only after a yes: it can't be undone.
+- It refuses to delete a folder, even an empty one, while a lab runs whose name starts with the
+  name of that folder. Stop that lab first.
+- Two labs at once cost the memory of both. Stop the old one before you start the new one.
+
 ## Real network equipment
 
 Add a Cisco or other router only when the chapter is about its commands. It takes

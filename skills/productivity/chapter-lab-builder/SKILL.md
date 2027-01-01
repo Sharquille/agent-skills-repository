@@ -1,17 +1,17 @@
 ---
 name: chapter-lab-builder
 description: >-
-  Builds a small hands-on lab for one finished study chapter: three to
-  five break-and-fix cases on a few tiny Docker machines, with hints, a check
-  and an explanation, plus an optional EVE-NG map when the chapter is about networks.
-  Reads the chapter from a chapter-study-kit Chapter-Kits folder and proves that
-  every case fails before the repair and passes after it. Use when the learner
-  finished a chapter of Security+, networking, Linux or another technical course and wants a lab for it, says
-  chapter lab, docker lab, hands-on practice or /chapter-lab-builder with a
-  chapter number, or wants an existing chapter lab repaired or extended.
-  Do not use for the notes themselves (chapter-study-kit), quizzing
-  (chapter-competency-loop), practice in a web page without real machines
-  (practice-playground), or drawing an existing EVE-NG lab (eve-ng-topology).
+  Builds a small hands-on lab with real machines: break-and-fix cases on a few tiny
+  Docker machines, with hints, a check and an explanation, plus an optional EVE-NG map.
+  Works from a finished study chapter (chapter-study-kit) or from a subject such as card
+  payments or DNS, settles with a few questions what to build, for whom and where it
+  runs, and proves that every case fails before the repair and passes after it. Use when
+  the learner finished a chapter of Security+, networking, Linux or another technical
+  course, says chapter lab, docker lab, build me a lab, hands-on practice or
+  /chapter-lab-builder, or wants an existing lab repaired or extended. Do not use for
+  notes (chapter-study-kit), quizzing (chapter-competency-loop), practice in a web page
+  without real machines (practice-playground), or drawing an existing EVE-NG lab
+  (eve-ng-topology).
 # --- provenance ---
 category: productivity
 source: self-authored (this repository); script and case format distilled from the author's earlier labs
@@ -22,10 +22,23 @@ retrieved: 2026-12-27
 
 # Chapter lab builder
 
-One finished chapter becomes one **small lab**: at most 5 machines and 512 MB of
-memory, usually far less. The learner gets a complaint, finds the cause, repairs
+One finished chapter, or one subject, becomes one **small lab**: at most 5 machines and
+512 MB of memory, usually far less. The learner gets a complaint, finds the cause, repairs
 it, and gets proof. `assets/template/` is a working lab with one case, so start
 from a copy and change it.
+
+## First: agree what to build
+
+Read `references/scoping.md`. It says what you can find out yourself, which questions are
+left, and how to sum up the plan in six lines.
+
+- **A chapter with a ready kit, or a repair:** ask nothing. Say in two sentences what you
+  will build and where it runs, and start.
+- **A subject without a chapter:** ask at most four questions in one go, show the six
+  lines, and wait for a yes. Then `references/subject-labs.md` takes the place of steps 1
+  and 4, and of everything about sections and the exam in step 3.
+
+Done when you can say who it is for, what they can do afterwards, and what isn't in it.
 
 ## 1. Read the chapter
 
@@ -33,7 +46,7 @@ The kit is **read-only**. For chapter N, read in `Chapter-Kits/Chapter-NN/<secti
 `state.json`, the Core notes (`*-Study-Notes.md`), above all their **TEST MOVE** lines,
 and `practice-plan.md`. Read the kit's `hub.json` for the exam, and `objectives.md`
 for the exam topics. A kit may have no exam or no list of topics. Then leave out what
-the table in step 3 calls optional. No kit at all? Offer to make one with
+the table in step 3 calls optional. A chapter without a kit? Offer to make one with
 chapter-study-kit first: without checked notes, a case has nothing to stand on.
 
 For Security+, also read the decision in the kit's `relevance.md`: which version of
@@ -101,7 +114,8 @@ use only what every system has there, and do the rest (`shuf`, `date -d`) with `
 
 Three to five cases, easiest first, or two if the chapter has only two decisions. Each case:
 
-- comes from a TEST MOVE line, and names its section and exam topic;
+- comes from a TEST MOVE line, and names its section and exam topic. In a lab about a
+  subject it has a `source:` line instead;
 - opens with a **complaint** in the words of a colleague or customer, which may be wrong;
 - never names the cause before the learner could have seen it: not in the title, the text or an earlier step;
 - says in every step which machine or window it is for, and puts the command at
@@ -145,10 +159,12 @@ Three to five cases, easiest first, or two if the chapter has only two decisions
   lab runs, and somebody without it can do everything with `tcpdump`.
 
 Write for a beginner: short sentences, one new term at a time, and the machine's
-name in each step. A finished lab in the same `<course>-labs` folder is a
+name in each step. Use the words that people in the field use, and explain each one the
+first time: a homemade word has to be unlearned later. A finished lab in the same `<course>-labs` folder is a
 good example, if there is one.
 
-**Safety.** Only made-up people, data and companies. Attacks are recordings, log
+**Safety.** Only made-up people, data and companies, and no case that looks like a real
+situation at the learner's work. Attacks are recordings, log
 lines or harmless commands aimed at the lab's own machines; never working
 malware. No secrets from the learner's computer. `lab.sh` gives the networks no
 way in or out and limits each machine, so don't publish ports or add rights
@@ -200,6 +216,9 @@ lines of `play.txt`. In each one:
 - after the repair, wait again if something could undo it;
 - type what the learner sees, not what you know: take names and numbers from the output.
 
+When a test fails, find out first which of the two is wrong, the lab or the test. A search for
+`63` also finds a card number with 63 in it.
+
 After a change to the page itself, run `python3 -B tests/test_page.py` in this skill.
 
 Then read each case as a beginner, next to what `play.py` saw. The tests don't see what
@@ -210,7 +229,9 @@ stops a beginner. Look for:
 - a list that opens in a viewer and wants `q`;
 - output that seems to say the opposite, such as a rule that looks wide open;
 - a hint that would also fit a harmless line;
-- an error message that comes from your `break.sh`, and not from the fault.
+- an error message that comes from your `break.sh`, and not from the fault;
+- something that only works after a case has started, and fails without a word before that;
+- a solved task that can be spoiled by clicking or typing once more.
 
 Look at one case on the page too, in a narrow window. Playing a case changes the
 learner's `.progress`. So put that file aside before you start, and put it back
@@ -218,6 +239,9 @@ afterwards. If there was none, delete the one that you made.
 
 `lab.sh` uses the Docker on this computer. Without it, it uses the server `eve-ng`
 over SSH, or `LAB_SERVER`. Ask before you install anything anywhere.
+
+Test what the learner gets: if they download or clone the lab, do the last round on such a
+copy in an empty folder, and in each place where you say that it runs.
 
 Done when the test says every case fails before the repair and passes after it,
 the checker is satisfied, and each case was solved once by hand.
@@ -230,8 +254,8 @@ End with `./lab.sh stop`. Then tell the learner, in plain words:
   and that the same works without it, with `lab.sh`;
 - where the lab runs: this computer, a server, or EVE-NG (`./lab.sh where`);
 - what they can do afterwards that they couldn't before;
-- which sections have no case, and why;
-- that `read` shows what the next exam adds, and that it isn't on theirs;
+- which sections have no case, and why, or what you left out of a subject;
+- for an exam: that `read` shows what the next one adds, and that it isn't on theirs;
 - anything you didn't test, such as an EVE-NG file that nobody imported yet.
 
 Don't write to the kit's study log, commit, or publish unless they ask.

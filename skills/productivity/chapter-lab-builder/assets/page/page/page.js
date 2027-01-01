@@ -303,7 +303,7 @@ function chapterPage(lab) {
       lab.match.length > 0 && make("button", { type: "button", onclick: () => go(lab.name, "match") }, "Match the words"), lab.reading && make("button", { type: "button", onclick: () => go(lab.name, "read") }, "Read what the next exam adds")));
   }
   page.push(make("h3", {}, "The cases"), make("ul", { class: "again" }, ...lab.cases.map((item) => make("li", {}, make("div", {}, make("strong", {}, `${item.number}. ${item.title}`),
-    make("small", {}, item.open && !solved(item) ? "Started" : solved(item) ? `Solved on ${day(item.solved)}, ${help(item.needed)}` : `${count(item.steps.length, "task")}. Course ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}`)),
+    make("small", {}, item.open && !solved(item) ? "Started" : solved(item) ? `Solved on ${day(item.solved)}, ${help(item.needed)}` : `${count(item.steps.length, "task")}.${item.notes && ` Course ${item.notes.includes(",") ? "sections" : "section"} ${item.notes}`}`)),
     make("button", { type: "button", "aria-label": "Open " + item.title, onclick: () => go(lab.name, item.number) }, "Open")))));
   return page;
 }
@@ -324,10 +324,10 @@ function newGame(lab) {
 function matchPage(lab) {
   if (game?.lab !== lab.name) newGame(lab);
   const right = game.pairs.filter(([word], n) => game.chosen[n] === word).length, done = game.checked && right === game.pairs.length;
-  return [make("p", { class: "where" }, make("a", { href: "#" + lab.name }, lab.title)), make("h2", {}, "Match the words"), make("p", {}, "Choose the right word for each description. Every word fits once. The exam has questions like this."),
+  return [make("p", { class: "where" }, make("a", { href: "#" + lab.name }, lab.title)), make("h2", {}, "Match the words"), make("p", {}, "Choose the right word for each description. Every word fits once." + (lab.cases.some((one) => one.notes) ? " The exam has questions like this." : "")),
     make("ol", { class: "match" }, ...game.pairs.map(([word, meaning], n) => {
       const ok = game.chosen[n] === word;
-      return make("li", {}, make("label", {}, make("span", {}, ...words(meaning)), make("select", { "data-key": "match " + n, onchange: (event) => { game.chosen[n] = event.target.value; game.checked = false; draw(); } },
+      return make("li", {}, make("label", {}, make("span", {}, ...words(meaning)), make("select", { disabled: done, "data-key": "match " + n, onchange: (event) => { game.chosen[n] = event.target.value; game.checked = false; draw(); } },
         make("option", { value: "" }, "Choose"), ...game.words.map((one) => make("option", { value: one, selected: game.chosen[n] === one }, one)))),
         game.checked && make("b", { class: ok ? "ok" : "" }, ok ? "OK" : "Not yet"));
     })),
