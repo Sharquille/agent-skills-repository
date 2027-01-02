@@ -102,6 +102,8 @@ its title: `# <Course> labs`, then what the labs are and how to start `./page.sh
 | `cases/<n>-<slug>/play.txt` | What the learner types, taken word for word from the steps and hints, and what must then appear. `scripts/play.py` types it: see step 5 |
 | `match.md` | Optional, for a chapter with words that look alike. One per line: `- **Word**: what it means`, at least six, in one lab per chapter. The page makes matching questions of them, like those on the exam, and the chapter's page counts the words that were right in two rounds. Words that no case explains can be read there too. A meaning must fit only one word of the list, and not contain it |
 | `subnets.md` | Optional, for a chapter about dividing networks. The method in at most 300 words, for somebody who has never done it. With this file the page gets **Practise subnets**: six new questions each time, with the steps when an answer is wrong. `assets/subnets.md` is a finished one |
+| `exam.json` | Optional, one for the whole course, in the `<course>-labs` folder itself. Tasks in the style of an exam's hands-on questions, done on the page without a machine: a drawing with a device to choose for each place (`drawing`, `rows`), firewall rules (`rules`), a log (`lines`), steps to put in order (`steps`), and lists (`rows`). Copy `assets/exam.json`, which has each kind. Firewall rules are judged by the test traffic in `allow` and `deny`, so any correct set counts. `"next": false` hides every `reading.md` on the page, for a learner who takes only this exam. Check it with `node page/exam.js exam.json`. Own stories only, never questions from a real exam |
+| `practice-exam.json` | Optional, one for the whole course, next to `exam.json`. A practice exam with a clock: as many questions and minutes as the real one, divided over its domains in the same way. Copy `assets/practice-exam.json`. `tasks` have the form of those in `exam.json`, with one `topic`; `questions` have `right` and `wrong` answers, a `why` that also says what is wrong with the closest wrong answer, and `lines` for a log. The page mixes the order. Check it with `node page/timed.js practice-exam.json`, and have another model take it without the answers: where it differs, the question or the answer is wrong. Own questions only, and none that is already in the notes |
 | `reading.md` | Optional. What the next exam adds to this chapter: see step 4 |
 | `README.md` | What the learner can do afterwards, how to start, the table of cases, and which sections have no case. Under "What it needs", name only what every learner must have, and not the server that you happen to use. An extra, such as a map for EVE-NG, gets one sentence elsewhere: what somebody without it misses, and that every case still works |
 
@@ -228,7 +230,7 @@ lines of `play.txt`. In each one:
 When a test fails, find out first which of the two is wrong, the lab or the test. A search for
 `63` also finds a card number with 63 in it.
 
-After a change to the page itself, run `python3 -B tests/test_page.py` in this skill, and `tests/test_subnets.py` for its subnet questions.
+After a change to the page itself, run `python3 -B tests/test_page.py` in this skill, `tests/test_subnets.py` for its subnet questions, `tests/test_exam.py` for its exam-style tasks, and `tests/test_timed.py` for its practice exam.
 
 Then read each case as a beginner, next to what `play.py` saw. The tests don't see what
 stops a beginner. Look for:

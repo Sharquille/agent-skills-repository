@@ -1,0 +1,116 @@
+{
+ "exam": "this exam",
+ "minutes": 5,
+ "aim": 80,
+ "domains": {
+  "1": "Devices",
+  "2": "Attacks"
+ },
+ "tasks": [
+  {
+   "slug": "log",
+   "title": "Read the log",
+   "about": "Somebody tried many accounts. The office has the addresses that start with 10.1.",
+   "job": [
+    "Mark the attacker's lines, and answer the question."
+   ],
+   "how": "Click a line to mark it.",
+   "lines": [
+    {
+     "time": "09:01",
+     "address": "10.1.0.7",
+     "account": "ann",
+     "result": "failed"
+    },
+    {
+     "time": "09:02",
+     "address": "203.0.113.5",
+     "account": "ann",
+     "result": "failed"
+    },
+    {
+     "time": "09:04",
+     "address": "203.0.113.5",
+     "account": "bo",
+     "result": "failed"
+    }
+   ],
+   "marked": [
+    1,
+    2
+   ],
+   "linesWhy": "Both come from outside, from one address.",
+   "rows": [
+    {
+     "text": "What is it?",
+     "asks": [
+      {
+       "label": "Attack",
+       "options": [
+        "Brute force on one account",
+        "Password spraying"
+       ],
+       "answer": "Password spraying",
+       "why": "One try on each account."
+      }
+     ]
+    }
+   ],
+   "sections": "1.3",
+   "topic": "2.1"
+  }
+ ],
+ "questions": [
+  {
+   "id": "q01",
+   "topic": "1.1",
+   "sections": "1.1",
+   "ask": "A firm wants to block traffic by port and address. What does it need?",
+   "right": [
+    "A firewall"
+   ],
+   "wrong": [
+    "A load balancer",
+    "A mirror port",
+    "A switch"
+   ],
+   "why": "A firewall follows rules about ports and addresses. A switch only forwards."
+  },
+  {
+   "id": "q02",
+   "topic": "1.2",
+   "sections": "1.2, 1.3",
+   "ask": "Which two are ways to prove who you are? (Choose two.)",
+   "right": [
+    "A fingerprint",
+    "A password"
+   ],
+   "wrong": [
+    "A firewall rule",
+    "A subnet",
+    "A user name"
+   ],
+   "why": "A user name says who you are, but doesn't prove it."
+  },
+  {
+   "id": "q03",
+   "topic": "2.2",
+   "sections": "2.1",
+   "ask": "What happened here?",
+   "lines": [
+    "10:01  sign-in failed  ann",
+    "10:01  sign-in failed  bob",
+    "10:02  sign-in failed  cas"
+   ],
+   "right": [
+    "Somebody tried many accounts"
+   ],
+   "wrong": [
+    "A cable was pulled out",
+    "A certificate expired",
+    "Ann forgot a password"
+   ],
+   "why": "Three accounts failed within a minute. With a forgotten password, it would be one account."
+  }
+ ]
+}

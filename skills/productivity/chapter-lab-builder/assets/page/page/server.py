@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 HERE = Path(__file__).resolve().parent
 LABS = HERE.parent
 FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/page.js": ("page.js", "text/javascript"),
-         "/subnets.js": ("subnets.js", "text/javascript"),
+         "/subnets.js": ("subnets.js", "text/javascript"), "/exam.js": ("exam.js", "text/javascript"), "/timed.js": ("timed.js", "text/javascript"), "/practice.js": ("practice.js", "text/javascript"),
          **{f"/fonts/{name}.woff2": (f"fonts/{name}.woff2", "font/woff2") for name in ("newsreader", "newsreader-italic", "karla", "jetbrainsmono")}}
 ACTIONS = {"case": 300, "hint": 30, "show": 30, "check": 90, "stop": 60, "where": 20, "wireshark": 60, "screen": 60}  # seconds each may take
 FIRST = int(os.environ.get("LABS_PORT", 8111))  # the tests use their own, so they never answer a page that is open
@@ -125,21 +125,31 @@ def match(lab):
     return re.findall(r"^- \*\*(.+?)\*\*: (.+)$", file.read_text(), re.M) if file.is_file() else []
 
 
+def exam(name="exam.json"):
+    """The tasks in the style of an exam, for the whole course. They need no machines."""
+    try:
+        return json.loads((LABS / name).read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def everything():
-    found = []
+    found, tasks = [], exam()
+    following = not tasks or tasks.get("next", True)  # exam.json can say that the next exam is no subject here
     for lab in labs():
         title, head, _ = parts((lab / "README.md").read_text())
         done = progress(lab)
         folders = [f.parent for f in lab.glob("cases/*/case.md")]
         machines = lab / "Dockerfile"
         about = [line for line in head.splitlines() if line and not line.startswith("#")]
-        found.append({"name": lab.name, "title": title, "about": about[0] if about else "", "reading": (lab / "reading.md").is_file(), "match": match(lab), "kept": kept(lab),
+        found.append({"name": lab.name, "title": title, "about": about[0] if about else "", "reading": following and (lab / "reading.md").is_file(), "match": match(lab), "kept": kept(lab),
                       "subnets": (lab / "subnets.md").read_text() if (lab / "subnets.md").is_file() else "",
                       "cisco": (lab / "files/switch.py").is_file(),
                       "manuals": re.findall(r"\b(?:mandoc|git-doc|openssl-doc)\b", machines.read_text()) if machines.is_file() else [],
                       "cases": [case(lab, f, done) for f in sorted(folders, key=lambda f: int(f.name.split("-")[0]))]})
+    timed = exam("practice-exam.json")  # the page asks for its questions only when they are needed
     readme = LABS / "README.md"
-    return {"title": parts(readme.read_text())[0] if readme.is_file() else LABS.name, "labs": found, "terminal": sys.platform == "darwin",
+    return {"title": parts(readme.read_text())[0] if readme.is_file() else LABS.name, "labs": found, "exam": tasks, "practice": timed and {"minutes": timed["minutes"], "count": len(timed["tasks"]) + len(timed["questions"])}, "terminal": sys.platform == "darwin",
             "version": max((HERE / name).stat().st_mtime for name, _ in FILES.values()),  # a tab that is still open loads a newer page by itself
             "start": SERVER + str(LABS / "page.sh").replace(str(Path.home()), "~", 1)}
 
@@ -230,6 +240,9 @@ class Page(BaseHTTPRequestHandler):
             return self.answer({"labs": str(LABS)})
         if url.path == "/api/labs":  # the page asks this every few seconds, so it doesn't count as use
             return self.answer(everything())
+        if url.path == "/api/practice" and exam("practice-exam.json"):
+            used = time.monotonic()
+            return self.answer(exam("practice-exam.json"))
         if url.path == "/api/reading":
             lab = self.lab(parse_qs(url.query).get("lab", [""])[0])
             if lab and (lab / "reading.md").is_file():

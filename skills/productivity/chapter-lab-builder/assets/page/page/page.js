@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const HOURS = 3600, AGAIN_AFTER = 21 * 24 * HOURS, MANY_HINTS = 2;
 let course = null, place = [], on = {}, doing = null, result = null, reading = {}, drawn = "", lost = false, answer = "", game = null, subs = null;
+const tries = {}; // the exam-style tasks that the learner is at
 
 function make(tag, about = {}, ...inside) {
   const made = document.createElement(tag);
@@ -171,6 +172,8 @@ function home() {
   if (todo) page.push(make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => (todo.item.open || todo.lab.cases.some(solved) ? go(todo.lab.name, todo.item.number) : go(todo.lab.name)) },
     `${todo.item.open ? "Carry on with" : done ? "Next:" : "Start with"} ${short(todo.lab)}${todo.item.open || todo.lab.cases.some(solved) ? `, case ${todo.item.number}` : ""}`)));
   else page.push(make("p", {}, make("strong", {}, "Every case is solved.")));
+  if (course.exam) page.push(make("h3", {}, "Exam-style tasks"), make("p", {}, `${course.exam.tasks.length} short tasks like the hands-on questions of ${course.exam.exam}: a drawing, a list of rules, a log. You do them on this page, without a lab.`),
+    make("div", { class: "buttons" }, make("button", { type: "button", onclick: () => go("exam") }, "Open the tasks")));
   if (done) {
     page.push(make("h3", {}, "Do again"));
     page.push(make("p", {}, repeat.length ? "You needed help twice or more for these, or solved them more than three weeks ago. Try them again with less help." : "Nothing yet. A case comes back here if you needed help twice or more, or after three weeks."));
@@ -409,8 +412,91 @@ function subnetsPage(lab) {
       done && make("button", { type: "button", "data-key": "subnet level", onclick: () => another(subs.level === "easy" ? "hard" : "easy") }, subs.level === "easy" ? "Six harder ones" : "Six easier ones"),
       !done && make("button", { type: "button", class: "go", "data-key": "subnet check", disabled: !filled(), onclick: check }, "Check my answers"))];
 }
+// Tasks in the style of an exam. exam.js says what is right. The browser keeps the results.
+const EXAM = () => `${course.start} exam`;
+function scores() { try { return JSON.parse(localStorage.getItem(EXAM())) || {}; } catch { return {}; } }
+const full = (score) => score && score.right === score.of;
+function examList() {
+  if (!course.exam) return [];
+  const open = place[0] === "exam", kept = scores(), done = course.exam.tasks.filter((one) => full(kept[one.slug])).length, all = course.exam.tasks.length;
+  const top = make("button", { type: "button", class: "chapter" + (done === all ? " done" : ""), "aria-expanded": String(open), "aria-current": open && !place[1] && "page", "aria-label": `Exam-style tasks, ${done} of ${all} right at the first try`, "data-key": "exam", onclick: () => go("exam") }, make("b", {}, ""), make("span", {}, "Exam-style tasks"), make("small", {}, `${done}/${all}`));
+  return !open ? [top] : [top, make("ul", {}, ...course.exam.tasks.map((one) => make("li", {}, make("button", { type: "button", "data-key": "exam/" + one.slug, class: "case" + (full(kept[one.slug]) ? " done" : kept[one.slug] ? " started" : ""), "aria-current": place[1] === one.slug && "page", onclick: () => go("exam", one.slug) },
+    make("span", {}, one.title), make("small", {}, kept[one.slug] ? `${kept[one.slug].right}/${kept[one.slug].of}` : "")))))];
+}
+function examPage() {
+  const kept = scores(), tasks = course.exam.tasks, todo = tasks.find((one) => !kept[one.slug]) || tasks.find((one) => !full(kept[one.slug]));
+  return [make("h2", {}, "Exam-style tasks"), make("p", {}, `Besides multiple choice, ${course.exam.exam} has a few tasks that you do with the mouse, usually at the start. These are made in the same style. They aren't questions from the real exam.`),
+    make("p", {}, "Read what is needed, fill in everything, and check. Only your first try counts, as on the exam. After it you can correct your answers, or see the right ones."),
+    todo && make("div", { class: "buttons" }, make("button", { type: "button", class: "go", onclick: () => go("exam", todo.slug) }, `${Object.keys(kept).length ? "Next" : "Start"}: ${todo.title}`)),
+    !todo && make("p", {}, make("strong", {}, "You had everything right at the first try.")),
+    make("h3", {}, "The tasks"), make("ul", { class: "again" }, ...tasks.map((one, n) => make("li", {}, make("div", {}, make("strong", {}, `${n + 1}. ${one.title}`),
+      make("small", {}, (kept[one.slug] ? `${kept[one.slug].right} of ${kept[one.slug].of} right at the first try, in ${minutes(kept[one.slug].seconds)}. ` : "") + `Course ${one.sections.includes(",") ? "sections" : "section"} ${one.sections}`)),
+      make("button", { type: "button", "aria-label": "Open " + one.title, onclick: () => go("exam", one.slug) }, "Open"))))].filter(Boolean);
+}
+const minutes = (seconds) => (seconds < 90 ? "about a minute" : `${Math.round(seconds / 60)} minutes`);
+// What is asked, and the places for the answers. With marks, it also says what is right. When it's over, it shows the right answers too.
+function taskParts(task, t, marks, change, done, over = false) {
+  const list = Object.values(marks);
+  const say = (key) => marks[key] && make("p", { class: "mark" + (marks[key].ok ? " ok" : ""), role: "note" }, make("b", {}, marks[key].ok ? "OK" : over ? "Wrong" : "Not yet"), marks[key].ok && " " + marks[key].why, !marks[key].ok && over && ` ${marks[key].answer ? `Right: ${marks[key].answer}. ` : ""}${marks[key].why}`);
+  const pick = (key, label, options, value, set, hint) => make("select", { "aria-label": label, "data-key": `exam ${key}`, disabled: done, onchange: (event) => change(() => set(event.target.value)) },
+    make("option", { value: "" }, hint || "Choose"), ...options.map((one) => make("option", { value: one, selected: one === value }, one)));
+  const choose = (r) => task.rows[r].asks.map((ask, a) => { const key = `${r} ${a}`; return make("div", { class: "ask" }, pick(key, `${ask.label}${task.rows[r].spot || task.rows[r].asks.length < 2 ? "" : ` in story ${r + 1}`}`, Exam.options(task, ask), t.chosen[key], (value) => { t.chosen[key] = value; }, task.rows[r].asks.length > 1 && `${ask.label}: choose`), say(key)); });
+  const page = [make("p", {}, ...words(task.about)),
+    make(task.job.length > 1 ? "ol" : "p", { class: "job" }, ...(task.job.length > 1 ? task.job.map((one) => make("li", {}, ...words(one))) : words(task.job[0]))), make("p", { class: "where" }, task.how)];
+  if (task.table) page.push(make("table", {}, make("tr", {}, ...task.table[0].map((one) => make("th", { scope: "col" }, one))), ...task.table.slice(1).map((row) => make("tr", {}, ...row.map((one) => make("td", {}, one))))));
+  if (task.drawing) page.push(examDrawing(task, choose));
+  if (task.lines) page.push(make("ul", { class: "log" }, ...task.lines.map((one, n) => { const on = t.marked.includes(n);
+    return make("li", {}, make("button", { type: "button", "aria-pressed": String(on), disabled: done, "data-key": "line " + n, onclick: () => change(() => { t.marked = on ? t.marked.filter((m) => m !== n) : [...t.marked, n]; }) }, ...Object.values(one).map((word) => make("span", {}, word)))); })), say("lines"));
+  if (task.rules) page.push(examRules(task, t, pick, change, done), list.length > 0 && make("h3", {}, "What your rules do"), list.length > 0 && make("ul", { class: "checks" }, ...list.map((mark) => make("li", { class: mark.ok ? "ok" : "" }, make("b", {}, mark.ok ? "OK" : "Not yet"), make("span", {}, mark.name + ".", mark.ok && " " + mark.why)))));
+  if (task.steps) page.push(make("ol", { class: "order" }, ...t.order.map((n, at) => make("li", {}, make("div", {}, make("span", {}, task.steps[n].text), done && make("strong", {}, task.steps[n].name), say("step " + n)), arrows("step", at, t.order, task.steps[n].text, change, done)))));
+  if (task.rows && !task.drawing) page.push(make("ol", { class: "asks" + (task.rows[0].asks.length > 1 ? " two" : "") }, ...task.rows.map((row, r) => make("li", {}, make("p", {}, ...words(row.text)), make("div", {}, ...choose(r))))));
+  return page;
+}
+function examTask(task) {
+  const t = tries[task.slug];
+  const marks = t.checked ? Object.fromEntries(Exam.marks(task, t).map((mark) => [mark.key, mark])) : {}, list = Object.values(marks), right = list.filter((mark) => mark.ok).length, done = t.checked && right === list.length;
+  const change = (how) => { how(); t.checked = false; draw(); };
+  const check = () => {
+    t.checked = true;
+    const found = Exam.marks(task, t);
+    if (!t.first) { // like the exam, only this one counts
+      t.first = { right: found.filter((mark) => mark.ok).length, of: found.length, seconds: Math.round(Date.now() / 1000 - t.since) };
+      try { localStorage.setItem(EXAM(), JSON.stringify({ ...scores(), [task.slug]: t.first })); } catch { /* only shown now */ }
+    }
+    draw();
+    document.querySelector(".result")?.scrollIntoView({ block: "center" });
+  };
+  const again = () => { delete tries[task.slug]; draw(); scrollTo(0, 0); };
+  const page = [make("p", { class: "where" }, make("a", { href: "#exam" }, "Exam-style tasks"), `. Task ${course.exam.tasks.indexOf(task) + 1} of ${course.exam.tasks.length}`), make("h2", {}, task.title), ...taskParts(task, t, marks, change, done)];
+  const following = course.exam.tasks[course.exam.tasks.indexOf(task) + 1];
+  if (t.checked) page.push(make("div", { class: "after result", role: "status" }, make("h3", {}, done ? (t.shown ? "These are the right answers" : "All right") : `${right} of ${list.length} right`),
+    make("p", {}, `Your first try: ${t.first.right} of ${t.first.of}, in ${minutes(t.first.seconds)}.` + (done ? "" : " Change what isn't right yet, and check again.")), done && task.after && make("p", {}, ...words(task.after)), done && make("p", { class: "where" }, `Exam topics: ${task.topics.join(", ")}. Course ${task.sections.includes(",") ? "sections" : "section"} ${task.sections}.`)));
+  const ready = Exam.filled(task, t);
+  if (!ready && !t.checked && task.rules && t.rules.some((rule) => Exam.PARTS.some((part) => rule[part]))) page.push(make("p", { class: "where" }, "Fill in all four parts of each rule that you use."));
+  page.push(make("div", { class: "buttons" }, !done && make("button", { type: "button", class: "go", "data-key": "exam check", disabled: !ready || t.checked, onclick: check }, "Check my answers"),
+    !done && t.first && make("button", { type: "button", "data-key": "exam show", onclick: () => { Object.assign(t, Exam.solution(task), { checked: true, shown: true }); draw(); } }, "Show the right answers"),
+    done && following && make("button", { type: "button", class: "go", "data-key": "exam next", onclick: () => go("exam", following.slug) }, `Next: ${following.title}`), done && !following && make("button", { type: "button", class: "go", "data-key": "exam next", onclick: () => go("exam") }, "Back to the tasks"),
+    done && make("button", { type: "button", "data-key": "exam again", onclick: again }, "Do this task again")));
+  return page;
+}
+function arrows(what, at, list, name, change, done) {
+  const by = (step) => change(() => { [list[at], list[at + step]] = [list[at + step], list[at]]; });
+  return make("div", { class: "arrows" }, make("button", { type: "button", disabled: done || at === 0, "aria-label": `Move up: ${name}`, "data-key": `${what} up ${name}`, onclick: () => by(-1) }, "\u2191"),
+    make("button", { type: "button", disabled: done || at === list.length - 1, "aria-label": `Move down: ${name}`, "data-key": `${what} down ${name}`, onclick: () => by(1) }, "\u2193"));
+}
+function examDrawing(task, choose) {
+  const spot = (letter) => { const r = task.rows.findIndex((row) => row.spot === letter), row = task.rows[r];
+    return make("div", { class: "spot" }, make("p", {}, make("b", {}, letter), row.note), ...choose(r)); };
+  return make("div", { class: "drawing" }, ...task.drawing.map((part) => part.place ? make("p", { class: "place" }, part.place) : part.spot ? spot(part.spot) :
+    make("section", {}, make("h4", {}, part.zone), part.top && make("p", { class: "place" }, part.top), make("div", {}, ...part.parts.map(([letter]) => { const then = task.rows.find((row) => row.spot === letter).then;
+      return make("div", {}, spot(letter), then && make("p", { class: "place" }, then)); })), part.foot && make("p", { class: "where" }, part.foot))));
+}
+function examRules(task, t, pick, change, done) {
+  const NAMES = { action: "Action", from: "From", to: "To", service: "Service" }, lists = { action: ["Allow", "Deny"], from: task.rules.hosts, to: task.rules.hosts, service: task.rules.services };
+  return make("ol", { class: "rules" }, ...t.rules.map((rule, n) => make("li", {}, make("div", {}, ...Exam.PARTS.map((part) => make("label", {}, NAMES[part], pick(`rule ${n} ${part}`, `${NAMES[part]} in rule ${n + 1}`, lists[part], rule[part], (value) => { rule[part] = value; })))), arrows("rule", n, t.rules, `rule ${n + 1}`, change, done))));
+}
 function chapters(lab, item) {
-  return course.labs.flatMap((one) => {
+  return [...course.labs.flatMap((one) => {
     const done = one.cases.filter(solved).length, open = one === lab;
     const [, number = "", name] = one.title.match(/^Chapter (\d+):? (.+)$/) || [, , one.title];
     const top = make("button", { type: "button", class: "chapter" + (done === one.cases.length ? " done" : ""), "aria-expanded": String(open), "aria-current": open && !place[1] && "page", "aria-label": `${one.title}, ${done} of ${one.cases.length} solved`, "data-key": one.name, onclick: () => go(one.name) }, make("b", {}, number), make("span", {}, name[0].toUpperCase() + name.slice(1)), make("small", {}, `${done}/${one.cases.length}`));
@@ -420,7 +506,7 @@ function chapters(lab, item) {
       one.match.length > 0 && make("li", {}, make("button", { type: "button", "data-key": one.name + "/match", class: "reading", "aria-current": place[1] === "match" && "page", onclick: () => go(one.name, "match") }, "Match the words")),
       one.subnets && make("li", {}, make("button", { type: "button", "data-key": one.name + "/subnets", class: "reading", "aria-current": place[1] === "subnets" && "page", onclick: () => go(one.name, "subnets") }, "Practise subnets")),
       one.reading && make("li", {}, make("button", { type: "button", "data-key": one.name + "/read", class: "reading", "aria-current": place[1] === "read" && "page", onclick: () => go(one.name, "read") }, "Reading: the next exam")))];
-  });
+  }), ...examList(), ...timedLink()];
 }
 function onNow() {
   return Object.entries(on).filter(([, state]) => state).map(([name, state]) => {
@@ -439,8 +525,12 @@ function draw() {
     return;
   }
   if (!course) return;
+  timeUp();
+  const exam = place[0] === "exam" && course.exam, job = exam && exam.tasks.find((one) => one.slug === place[1]);
+  const practice = place[0] === "practice" && course.practice;
   const lab = course.labs.find((one) => one.name === place[0]), item = lab && lab.cases.find((one) => String(one.number) === place[1]);
-  const state = JSON.stringify([course, place, on, doing, result, way, game, subs, reading[place[0]], item && steps(lab, item)]);
+  if (job) tries[job.slug] ||= { ...Exam.blank(job), since: Date.now() / 1000, checked: false, first: null, shown: false };
+  const state = JSON.stringify([course, timed, sure, shown, Boolean(questions), place, on, doing, result, way, game, subs, tries, reading[place[0]], item && steps(lab, item)]);
   if (state === drawn) return; // so that a click or selected text isn't lost every few seconds
   drawn = state;
   const old = document.activeElement, key = old?.dataset?.key || old?.id, at = old?.selectionStart;
@@ -449,16 +539,16 @@ function draw() {
   $("bar").max = all().length; $("bar").value = done;
   $("count").textContent = `${done} of ${all().length} solved`;
   $("on").replaceChildren(...onNow());
-  $("chapters").replaceChildren(...chapters(lab, item));
-  $("main").replaceChildren(...(item ? casePage(lab, item) : lab && place[1] === "read" ? readingPage(lab) : lab && place[1] === "match" && lab.match.length ? matchPage(lab) : lab && place[1] === "subnets" && lab.subnets ? subnetsPage(lab) : lab ? chapterPage(lab) : home()).filter(Boolean));
-  document.title = (item ? item.title : lab ? short(lab) : "Progress") + " - " + course.title;
+  $("chapters").replaceChildren(...(practice && timed.running && questions ? timedNumbers() : chapters(lab, item)));
+  $("main").replaceChildren(...(practice ? timedPage() : job ? examTask(job) : exam ? examPage() : item ? casePage(lab, item) : lab && place[1] === "read" ? readingPage(lab) : lab && place[1] === "match" && lab.match.length ? matchPage(lab) : lab && place[1] === "subnets" && lab.subnets ? subnetsPage(lab) : lab ? chapterPage(lab) : home()).filter(Boolean));
+  document.title = (practice ? "Practice exam" : job ? job.title : exam ? "Exam-style tasks" : item ? item.title : lab ? short(lab) : "Progress") + " - " + course.title;
   const same = key && ([...document.querySelectorAll("[data-key]")].find((one) => one.dataset.key === key) || $(key));
   if (same) { same.focus({ preventScroll: true }); if (typeof at === "number" && same.setSelectionRange) same.setSelectionRange(at, at); }
 }
 function move() {
   place = location.hash.slice(1).split("/");
   if (!place[0]) place = [];
-  result = null; answer = ""; game = null; subs = null; meanings = false;
+  result = null; answer = ""; game = null; subs = null; meanings = false; sure = false;
   draw();
   scrollTo(0, 0);
 }

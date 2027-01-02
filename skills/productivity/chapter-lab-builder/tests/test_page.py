@@ -196,6 +196,27 @@ class PageTest(unittest.TestCase):
         (self.lab / "subnets.md").write_text("# Practise subnets\n\nCount in steps.\n")
         self.assertIn("Count in steps.", json.loads(self.ask("/api/labs")[1])["labs"][0]["subnets"])
 
+    def test_sends_the_practice_exam_only_when_asked(self):
+        self.assertEqual((self.ask("/api/practice")[0], json.loads(self.ask("/api/labs")[1])["practice"]), (404, None))
+        example = (PAGE.parent / "practice-exam.json").read_text()
+        (self.folder / "practice-exam.json").write_text(example)
+        self.assertEqual(json.loads(self.ask("/api/labs")[1])["practice"], {"minutes": 5, "count": 4})
+        self.assertEqual(json.loads(self.ask("/api/practice")[1]), json.loads(example))
+        for name in ("timed.js", "practice.js"):
+            self.assertEqual(self.ask("/" + name)[0], 200)
+
+    def test_has_exam_tasks_and_can_leave_the_next_exam_out(self):
+        (self.lab / "reading.md").write_text("# The next exam\n")
+        said = json.loads(self.ask("/api/labs")[1])
+        self.assertEqual((said["exam"], said["labs"][0]["reading"]), (None, True))
+        example = json.loads((PAGE.parent / "exam.json").read_text())
+        (self.folder / "exam.json").write_text(json.dumps({**example, "next": False}))
+        said = json.loads(self.ask("/api/labs")[1])
+        self.assertEqual((said["exam"]["tasks"], said["labs"][0]["reading"]), (example["tasks"], False))
+        (self.folder / "exam.json").write_text("{")  # a mistake in the file doesn't stop the page
+        self.assertEqual(self.ask("/api/labs")[0], 200)
+        self.assertIn(b"const Exam", self.ask("/exam.js")[1])
+
     def test_wireshark_gets_the_recording_of_the_case_that_is_on(self):
         self.assertFalse(self.case()["recording"])
         shutil.copy(PAGE.parent / "template/lab.sh", self.lab / "lab.sh")

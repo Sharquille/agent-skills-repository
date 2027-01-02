@@ -1,0 +1,274 @@
+{
+ "exam": "XY-100",
+ "next": true,
+ "tasks": [
+  {
+   "slug": "drawing",
+   "title": "Place the devices",
+   "about": "A small office gets its first server.",
+   "job": [
+    "Strangers on the internet reach only the web server.",
+    "The team sees attacks, and nothing stops if their device breaks."
+   ],
+   "how": "Choose a device for each place. One isn't needed.",
+   "lists": {
+    "devices": [
+     "Firewall",
+     "IDS sensor",
+     "Load balancer"
+    ]
+   },
+   "drawing": [
+    {
+     "place": "Internet"
+    },
+    {
+     "spot": "A"
+    },
+    {
+     "zone": "Inside",
+     "top": "Switch",
+     "parts": [
+      [
+       "B"
+      ]
+     ],
+     "foot": "The office computers are here too."
+    }
+   ],
+   "rows": [
+    {
+     "spot": "A",
+     "note": "On the cable from the internet",
+     "asks": [
+      {
+       "label": "Device at A",
+       "options": "devices",
+       "answer": "Firewall",
+       "why": "It opens only the port of the web server."
+      }
+     ]
+    },
+    {
+     "spot": "B",
+     "note": "On the mirror port of the switch",
+     "then": "Web server",
+     "asks": [
+      {
+       "label": "Device at B",
+       "options": "devices",
+       "answer": "IDS sensor",
+       "why": "It gets a copy, so the traffic goes on without it."
+      }
+     ]
+    }
+   ],
+   "sections": "1.1",
+   "topics": [
+    "1.2 Devices"
+   ]
+  },
+  {
+   "slug": "rules",
+   "title": "Write the rules",
+   "about": "The first rule that fits decides. This firewall lets everything through that no rule names.",
+   "table": [
+    [
+     "Name",
+     "Address"
+    ],
+    [
+     "Web server",
+     "10.1.20.10"
+    ],
+    [
+     "Guest",
+     "10.1.50.0/24"
+    ]
+   ],
+   "job": [
+    "Everybody can open the web server, but not the guests.",
+    "Everything else is blocked."
+   ],
+   "how": "You have three rules.",
+   "rules": {
+    "count": 3,
+    "hosts": [
+     "Any",
+     "Web server",
+     "Guest"
+    ],
+    "services": [
+     "Any",
+     "HTTPS, 443"
+    ],
+    "groups": {
+     "Any": [
+      "*"
+     ],
+     "Web server": [
+      "web"
+     ],
+     "Guest": [
+      "guest"
+     ],
+     "HTTPS, 443": [
+      "https"
+     ]
+    },
+    "solution": [
+     [
+      "Deny",
+      "Guest",
+      "Any",
+      "Any"
+     ],
+     [
+      "Allow",
+      "Any",
+      "Web server",
+      "HTTPS, 443"
+     ],
+     [
+      "Deny",
+      "Any",
+      "Any",
+      "Any"
+     ]
+    ],
+    "wants": [
+     {
+      "name": "Everybody can open the web server",
+      "allow": [
+       [
+        "internet",
+        "web",
+        "https"
+       ]
+      ],
+      "deny": [],
+      "why": "Only this port is open."
+     },
+     {
+      "name": "Guests can't",
+      "allow": [],
+      "deny": [
+       [
+        "guest",
+        "web",
+        "https"
+       ]
+      ],
+      "why": "This rule stands above the wider one."
+     },
+     {
+      "name": "Everything else is blocked",
+      "allow": [],
+      "deny": [
+       [
+        "internet",
+        "web",
+        "other"
+       ],
+       [
+        "web",
+        "internet",
+        "https"
+       ]
+      ],
+      "why": "The last rule is Deny, Any, Any, Any."
+     }
+    ]
+   },
+   "sections": "1.2",
+   "topics": [
+    "1.3 Rules"
+   ]
+  },
+  {
+   "slug": "log",
+   "title": "Read the log",
+   "about": "Somebody tried many accounts. The office has the addresses that start with 10.1.",
+   "job": [
+    "Mark the attacker's lines, and answer the question."
+   ],
+   "how": "Click a line to mark it.",
+   "lines": [
+    {
+     "time": "09:01",
+     "address": "10.1.0.7",
+     "account": "ann",
+     "result": "failed"
+    },
+    {
+     "time": "09:02",
+     "address": "203.0.113.5",
+     "account": "ann",
+     "result": "failed"
+    },
+    {
+     "time": "09:04",
+     "address": "203.0.113.5",
+     "account": "bo",
+     "result": "failed"
+    }
+   ],
+   "marked": [
+    1,
+    2
+   ],
+   "linesWhy": "Both come from outside, from one address.",
+   "rows": [
+    {
+     "text": "What is it?",
+     "asks": [
+      {
+       "label": "Attack",
+       "options": [
+        "Brute force on one account",
+        "Password spraying"
+       ],
+       "answer": "Password spraying",
+       "why": "One try on each account."
+      }
+     ]
+    }
+   ],
+   "sections": "1.3",
+   "topics": [
+    "1.4 Attacks"
+   ]
+  },
+  {
+   "slug": "order",
+   "title": "Put it in order",
+   "about": "Three things that a team did.",
+   "job": [
+    "Put them in order."
+   ],
+   "how": "Move a line with its arrows.",
+   "after": "First stop it, then repair it.",
+   "steps": [
+    {
+     "text": "An alert arrives.",
+     "name": "Detection",
+     "why": "The first sign."
+    },
+    {
+     "text": "Take the computer off the network.",
+     "name": "Containment",
+     "why": "Now it can't spread."
+    },
+    {
+     "text": "Put the files back.",
+     "name": "Recovery",
+     "why": "Only on a clean system."
+    }
+   ],
+   "sections": "1.4",
+   "topics": [
+    "1.5 Process"
+   ]
+  }
+ ]
+}
